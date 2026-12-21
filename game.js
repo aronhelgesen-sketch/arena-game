@@ -1234,15 +1234,14 @@ const uname = id => DATA.units[id].name + (figs(id) > 1 ? ' ×' + figs(id) : '')
 
 // Startskjerm: velg første unit
 function renderStarts() {
-  const ok = startChoices();
+  // Startskjermen viser bare en oversikt over alle units. Man starter uten units og låser opp den første i spillet.
   $('facs').innerHTML = allUnits().map(id => {
-    const d = DATA.units[id], can = ok.includes(id);
-    if (d.art) return `<button class="fac art${id === G.start ? ' on' : ''}" data-start="${id}" ${can ? '' : 'disabled'} style="background-image:url('${d.art}')">
+    const d = DATA.units[id], tag = squadCost(id) + ' supply per squad';
+    if (d.art) return `<div class="fac info art" style="background-image:url('${d.art}')">
       <span class="top"><h3>${uname(id)}</h3><p>${d.role}</p></span>
-      <span class="bot"><span class="chips">${chip(d.dmgType, d.dmgType)}${chip(d.armor, d.armor)}</span><span class="tag">${can ? squadCost(id) + ' supply per squad' : 'Cannot be your first unit (does not move)'}</span></span></button>`;
-    return `<button class="fac${id === G.start ? ' on' : ''}" data-start="${id}" ${can ? '' : 'disabled'}>
-      <span class="tag">${can ? squadCost(id) + ' supply per squad' : 'Cannot be your first unit (does not move)'}</span><h3>${uname(id)}</h3>
-      <p>${d.role}</p><span class="chips">${chip(d.dmgType, d.dmgType)}${chip(d.armor, d.armor)}</span></button>`;
+      <span class="bot"><span class="chips">${chip(d.dmgType, d.dmgType)}${chip(d.armor, d.armor)}</span><span class="tag">${tag}</span></span></div>`;
+    return `<div class="fac info"><span class="tag">${tag}</span><h3>${uname(id)}</h3>
+      <p>${d.role}</p><span class="chips">${chip(d.dmgType, d.dmgType)}${chip(d.armor, d.armor)}</span></div>`;
   }).join('');
 }
 // Butikken: bare opplåste units nederst. Pluss-feltet åpner hele unit-menyen der du låser opp nye (maks 6).
@@ -1394,12 +1393,13 @@ function setupArmies(mode, starts) {
 function startMatch(seed, mode) {
   G.online = false; G.me = 0; G.mode = mode || '1v1'; G.human = [0]; G.left = false; netLeave();
   G.seed = seed; G.round = 0; G.last = null; G.foe = null; G.rng = makeRng(seed);
-  const ch = startChoices(), starts = [G.start];
+  const ch = startChoices(), starts = [null];   // du starter uten units; AI-ene får en tilfeldig (og betaler for den)
   for (let i = 1; i < (G.mode === '2v2' ? 4 : 2); i++) starts.push(ch[Math.floor(G.rng() * ch.length)]);
   setupArmies(G.mode, starts);
   $('start').hidden = true; $('end').hidden = true;
   placeCamera(); colorForts(); renderShop(); enterDeploy();
-  toast('You start with ' + DATA.units[G.start].name + '.' + (G.mode === '2v2' ? ' Your AI teammate builds on the right.' : ' Unlock up to 5 more units with supply.'));
+  toast('Unlock your first unit: pick one in the menu (' + A.unlockCost + ' supply).' + (G.mode === '2v2' ? ' Your AI teammate builds on the right.' : ''));
+  toggleUnlock(true);
 }
 function enterDeploy() {
   G.phase = 'deploy'; G.timer = A.deployTime; G.sel = null; G.ready = false;
@@ -1492,7 +1492,7 @@ async function netOpen(role, code, mode) {
   if (!code) { netStatus('Type the code your friend gave you.'); return; }
   try { NET.room = await NET.api.join('arena-' + code); } catch (e) { netStatus('Could not open the game room. Try again.'); return; }
   NET.role = role; NET.code = code; NET.mode = mode || '1v1';
-  NET.room.presence({ v: 1, role, mode: NET.mode, start: UIDX(G.start), go: false, round: -1, ready: false });
+  NET.room.presence({ v: 1, role, mode: NET.mode, go: false, round: -1, ready: false });
   NET.room.onPeers(() => netCheck());
   netCheck();
 }
@@ -1505,10 +1505,10 @@ function netStart() {
   const me = netSelf(); if (!me || NET.role !== 'host') return;
   const n = NET.mode === '2v2' ? 4 : 2, order = NET.mode === '2v2' ? [2, 1, 3] : [1];
   const roster = Array(n).fill(null), starts = Array(n).fill(-1);
-  roster[0] = me.peer; starts[0] = UIDX(G.start);
-  netGuests().slice(0, order.length).forEach((g, k) => { roster[order[k]] = g.peer; starts[order[k]] = UID(g.presence.start) ? g.presence.start : 0; });
+  roster[0] = me.peer; starts[0] = -2;   // -2 = menneske uten startunit, -1 = AI-plass som får en tilfeldig unit
+  netGuests().slice(0, order.length).forEach((g, k) => { roster[order[k]] = g.peer; starts[order[k]] = -2; });
   const seed = Math.floor(Math.random() * 1e9), rng = makeRng(seed), ch = startChoices();
-  for (let i = 0; i < n; i++) if (starts[i] < 0) starts[i] = UIDX(ch[Math.floor(rng() * ch.length)]);
+  for (let i = 0; i < n; i++) if (starts[i] === -1) starts[i] = UIDX(ch[Math.floor(rng() * ch.length)]);
   const d = { go: true, mode: NET.mode, seed, roster, starts };
   NET.room.presence(d);
   startOnlineMatch(d);
@@ -1519,11 +1519,12 @@ function startOnlineMatch(d) {
   G.roster = d.roster; G.me = d.roster.indexOf(me.peer);
   G.human = d.roster.map((p, i) => p ? i : -1).filter(i => i >= 0);
   G.seed = d.seed; G.round = 0; G.last = null; G.rng = makeRng(d.seed + 1);
-  setupArmies(G.mode, d.starts.map(i => UID(i) || 'shieldbearer'));
+  setupArmies(G.mode, d.starts.map(i => i >= 0 ? (UID(i) || 'shieldbearer') : null));
   $('start').hidden = true; $('end').hidden = true;
   placeCamera(); colorForts(); renderShop(); enterDeploy();
   const mate = G.mode === '2v2' ? G.armies.findIndex((a, i) => i !== G.me && a.side === SIDE()) : -1;
-  toast('Connected! ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? 'a friend' : 'the AI') + '.' : 'Good luck.'));
+  toast('Connected! ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? 'a friend' : 'the AI') + '.' : 'Good luck.') + ' Unlock your first unit in the menu.');
+  toggleUnlock(true);
 }
 function netSendReady() {
   if (!NET.room) return;
@@ -1620,7 +1621,6 @@ document.addEventListener('click', ev => {
   }
   else if (b.id === 'bPlus') toggleUnlock($('unlock').hidden);
   else if (b.id === 'bClose') toggleUnlock(false);
-  else if (b.dataset.start) { G.start = b.dataset.start; renderStarts(); if (NET.room && !G.online) NET.room.presence({ start: UIDX(G.start) }); }
   else if (b.dataset.speed) { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b)); }
   else if (b.id === 'bStart') startBattle();
   else if (b.id === 'bRnd') $('seed').value = newSeed();

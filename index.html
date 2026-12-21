@@ -101,6 +101,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
 .fac.art .tag{color:var(--gold)}
 .fac.art.on{box-shadow:inset 0 0 0 2px var(--gold)}
 .fac.art:disabled{filter:saturate(.35) brightness(.75)}
+.fac.info{cursor:default;background-color:var(--panel);border:1px solid var(--line)}.fac.art.info{background-color:#111}
 .go{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:18px}
 .go label{display:flex;flex-direction:column;font-size:13px;color:var(--dim);gap:4px}
 .go input{font:inherit;font-size:16px;color:var(--ink);background:#2a221a;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;width:9em}
@@ -194,7 +195,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
 <div class="ov" id="start">
   <div class="box">
     <h1>Arena: prototype</h1>
-    <p class="sub">Two armies, one battlefield. Pick your first unit below. During the match you can unlock up to 6 unit types in total from the whole roster. Each round you spend supply on squads and place them in your half, then both armies fight on their own. Your squads stay for the rest of the match and come back at full health every round.</p>
+    <p class="sub">Two armies, one battlefield. Below are all the units. You start with none: in round 1 you unlock your first unit for 75 supply, and during the match you can unlock up to 6 unit types in total. Each round you spend supply on squads and place them in your half, then both armies fight on their own. Your squads stay for the rest of the match and come back at full health every round.</p>
     <div class="facs" id="facs"></div>
     <div class="go">
       <label for="seed">Seed<input id="seed" inputmode="numeric" autocomplete="off"></label>
@@ -204,7 +205,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
     </div>
     <div class="online" id="online">
       <h3>Play online with a friend</h3>
-      <p>Pick your first unit above. The host creates a game and sends the code. Friends type it and press Join. In 2 vs 2 the first friend becomes your teammate, the next ones your enemies, and empty places are played by the AI. Friends need access to this page.</p>
+      <p>The host creates a game and sends the code. Friends type it and press Join. In 2 vs 2 the first friend becomes your teammate, the next ones your enemies, and empty places are played by the AI. Friends need access to this page.</p>
       <div class="go">
         <button id="bHost">Create 1 vs 1</button>
         <button id="bHost2">Create 2 vs 2</button>

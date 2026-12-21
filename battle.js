@@ -51,13 +51,14 @@ function setPlayersPerSide(n) { ARENA.perSide = n; ARENA.width = ARENA.cols * AR
 function Army(side, startUnit, slot) {
   this.side = side;                     // lag: 0 = nederst, 1 = øverst
   this.slot = slot || 0;                // plass i lagets sone (0 = venstre, 1 = høyre i 2 mot 2)
-  this.unlocked = [startUnit];          // unit-typer denne spilleren kan kjøpe
+  this.unlocked = startUnit ? [startUnit] : [];   // unit-typer denne spilleren kan kjøpe (Aron: spillere starter uten units)
   this.techs = [];                      // kjøpte oppgraderinger, 'type:techId'
   this.placed = [];                     // squads: {id, type, gx, gz, level, round, growth}
   this.supply = ARENA.startSupply;
   this.hp = ARENA.startHp;
   this.nextId = 1;
   this.wins = 0;
+  if (startUnit) this.supply -= ARENA.unlockCost;   // en ferdig valgt startunit (AI) koster det samme som å låse den opp selv
 }
 Army.prototype.canUnlock = function (type) {
   return this.unlocked.indexOf(type) < 0 && this.unlocked.length < ARENA.maxUnlocked && this.supply >= ARENA.unlockCost;
