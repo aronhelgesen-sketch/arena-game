@@ -970,7 +970,7 @@ function createMesh(e) {
   blob.scale.setScalar(scale * (e.flying ? 0.9 : 1.1));
   const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: mine(e) ? COLORS.you : COLORS.foe, transparent: true, opacity: 0.9, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.scale.setScalar(scale); root.add(ring); root.userData.ring = ring;
-  const top = (e.type === 'watchtower' ? 2.4 : e.type === 'catapult' ? 1.4 : 1.15) * scale + (e.flying ? 1.2 : 0);
+  const top = (e.type === 'watchtower' ? 2.4 : e.type === 'catapult' ? 1.5 : 1.45) * scale + 0.35 + (e.flying ? 1.2 : 0);   // HP-baren godt over hodet (Aron: mer synlig)
   const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTex[e.dmgType], depthWrite: false }));
   icon.scale.setScalar(0.34); icon.position.y = top + 0.22; root.add(icon);
   const hb = new THREE.Group(); hb.position.y = top;
