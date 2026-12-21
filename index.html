@@ -22,7 +22,7 @@ button:disabled{opacity:.45;cursor:default}
 #app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 #view{position:relative;overflow:hidden}
 #view canvas{display:block;width:100%;height:100%;touch-action:none}
-#hud{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);z-index:2}
+#hud{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);z-index:5}
 #hud .wave{font-size:22px}
 #hud .phase{color:var(--dim);font-size:15px;min-width:9em}
 .stat{display:flex;align-items:center;gap:8px;font-weight:700}
@@ -38,6 +38,15 @@ button:disabled{opacity:.45;cursor:default}
 .bar{width:70px;height:10px;border-radius:5px;background:#3a3027;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--you);transition:width .3s}
 .king.ai .bar i{background:var(--foe)}
+#hud .dmgt{position:relative;cursor:help;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:14px;font-weight:700;color:var(--gold);user-select:none}
+#hud .dmgt .tip{display:none;position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:12px 14px;z-index:20;width:max-content;color:var(--text,#eee);font-weight:400;box-shadow:0 8px 24px rgba(0,0,0,.5);cursor:default}
+#hud .dmgt:hover .tip,#hud .dmgt:focus .tip,#hud .dmgt:focus-within .tip,#hud .dmgt.open .tip{display:block}
+.tip table{border-collapse:collapse;font-size:14px}.tip th,.tip td{padding:4px 9px;text-align:center}.tip th{font-weight:700}
+.tip td.hi{color:#5dff7a;font-weight:800}.tip td.lo{color:#ff6a5a}.tip td.mid{color:var(--dim)}
+.tip p{margin:8px 0 0;font-size:13px;color:var(--dim);max-width:330px}
+#foe{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid #c0392b;border-radius:12px;padding:10px 14px;z-index:2;display:none;min-width:190px}
+#foe h3{font-size:20px;margin:0}#foe .who{font-size:12px;color:#ff8a7a;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+#foe .chips{margin-top:8px}
 #hud .sp{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 #hud .sp button{min-width:44px;padding:0 10px}
 #hud .sp button.on{background:#4a3c2e;border-color:var(--gold)}
@@ -164,6 +173,8 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
     <span class="inc" id="hInc"></span>
     <span class="cmd"><span id="hMeL">You</span><span class="bar"><i id="hMe"></i></span><span id="hMeN"></span></span>
     <span class="cmd ai"><span id="hOppL">AI</span><span class="bar"><i id="hAi"></i></span><span id="hAiN"></span></span>
+    <span class="dmgt" tabindex="0" id="dmgT">⚔ Damage types
+      <span class="tip" id="dmgTip"></span></span>
     <span class="sp">
       <button data-speed="1" class="on">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button>
       <button id="bRestart" title="Start a new match">Restart</button>
@@ -173,6 +184,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
   <div id="view">
     <div id="info"></div>
     <div id="sel"></div>
+    <div id="foe"></div>
     <div id="msg"></div>
     <div id="unlock" hidden></div>
   </div>

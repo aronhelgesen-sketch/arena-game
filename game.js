@@ -1349,7 +1349,32 @@ function renderSel() {
   const c = squadCenter(SIDE(), p, ME().slot);
   rangeRing.visible = true; rangeRing.scale.setScalar(s.range + 0.3); rangeRing.position.set(c.x, 0.05, c.z);
 }
-function refresh() { renderHud(); updateShop(); renderSel(); renderInfo(); }
+// Tooltip i topplinjen: hvilke damage-typer er gode mot hvilke armor-typer (fra DATA.matrix)
+function renderDmgTip() {
+  const arm = ['Heavy', 'Medium', 'Light'], typ = Object.keys(DATA.matrix);
+  let h = '<table><tr><th></th>' + arm.map(a => `<th>${chip(a, a)}</th>`).join('') + '</tr>';
+  typ.forEach(t => { h += `<tr><th style="text-align:left">${chip(t, t)}</th>` + arm.map(a => { const v = DATA.matrix[t][a]; return `<td class="${v > 1 ? 'hi' : v < 1 ? 'lo' : 'mid'}">${Math.round(v * 100)}%</td>`; }).join('') + '</tr>'; });
+  h += '</table><p>' + arm.map(a => `<b>${DATA.counter[a]}</b> beats ${a}`).join(' · ') + '. Green = strong, red = weak.</p>';
+  $('dmgTip').innerHTML = h;
+}
+// Klikk på en fiende: vis bare navn, damage-type og armor-type
+function renderFoe() {
+  const box = $('foe'), e = G.foe;
+  if (!e || (G.phase !== 'deploy' && G.phase !== 'battle')) { box.style.display = 'none'; return; }
+  const d = DATA.units[e.type];
+  box.innerHTML = `<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${chip(d.armor + ' armor', d.armor)}</span>`;
+  box.style.display = 'block';
+}
+function pickFoe(ev) {
+  const h = groundAt(ev); if (!h || !G.battle) return null;
+  let best = null, bd = 1.2;
+  G.battle.entities.forEach(e => {
+    if (mine(e) || !(e.alive) || (G.phase === 'deploy' && e.fresh === G.round)) return;   // nye fiende-squads er skjult i deploy
+    const r = Math.max(bd, (e.radius || 0.4) + 0.4), dd = Math.hypot(e.x - h.x, e.z - h.z); if (dd < r && dd < (best ? best.d : 99)) best = { e, d: dd };
+  });
+  return best ? best.e : null;
+}
+function refresh() { renderHud(); renderFoe(); updateShop(); renderSel(); renderInfo(); }
 
 // ---------- Spillflyt ----------
 function newSeed() { return Math.floor(Math.random() * 900000) + 100000; }
@@ -1368,7 +1393,7 @@ function setupArmies(mode, starts) {
 }
 function startMatch(seed, mode) {
   G.online = false; G.me = 0; G.mode = mode || '1v1'; G.human = [0]; G.left = false; netLeave();
-  G.seed = seed; G.round = 0; G.last = null; G.rng = makeRng(seed);
+  G.seed = seed; G.round = 0; G.last = null; G.foe = null; G.rng = makeRng(seed);
   const ch = startChoices(), starts = [G.start];
   for (let i = 1; i < (G.mode === '2v2' ? 4 : 2); i++) starts.push(ch[Math.floor(G.rng() * ch.length)]);
   setupArmies(G.mode, starts);
@@ -1564,6 +1589,9 @@ renderer.domElement.addEventListener('pointermove', ev => {
   rangeRing.visible = true; rangeRing.scale.setScalar(DATA.units[G.sel].range + 0.3); rangeRing.position.copy(hover.position);
 });
 renderer.domElement.addEventListener('pointerdown', ev => {
+  const foe = pickFoe(ev);
+  if (foe && !(G.phase === 'deploy' && G.sel && cellAt(ev))) { G.foe = foe; G.selPid = null; renderSel(); renderFoe(); return; }
+  if (G.foe) { G.foe = null; renderFoe(); }
   if (G.phase === 'battle') {
     const h = groundAt(ev); if (!h) return;
     let best = null, bd = 1.4;
@@ -1656,10 +1684,11 @@ function frame(now) {
 }
 // Hjelp for automatiske tester: skjermposisjon for midten av en rute i din sone
 window.__cell = (gx, gz) => { const c = cellCenter(SIDE(), gx, gz, ME().slot), v = new THREE.Vector3(c.x, 0, c.z).project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; };
+window.__pt = (x, z) => { const v = new THREE.Vector3(x, 0, z).project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; };
 window.__G = G; window.__meshes = meshes; window.__NET = NET;   // hjelp for automatiske tester
 
 // ---------- Start ----------
-renderStarts();
+renderStarts(); renderDmgTip();
 $('seed').value = newSeed();
 placeCamera();
 // En liten demo bak startskjermen
