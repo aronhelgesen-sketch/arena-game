@@ -1,0 +1,532 @@
+// Arena-modus (Mechabellum-aktig): to hærer på én slagmark, runde for runde.
+// Bygger på DATA (units, matrix) og hjelpefunksjoner fra sim.js (makeRng, growMult).
+
+var ARENA = {
+  cols: 16, rows: 8, cell: 1,           // utplasseringssone per spiller: 16 x 8 ruter à 1 x 1 meter, én figur per rute
+  width: 16, depth: 26,                 // hele slagmarken i meter
+  startHp: 100,                         // Commander HP
+  startSupply: 400,
+  income: function (round) { return 150 + 40 * round; },   // supply etter hver runde (Aron 21.12: nye priser 100/150/200/300, så økonomien er skalert ca. x1,6)
+  deployTime: 45, battleTime: 60, maxRounds: 12,
+  maxUnlocked: 6, unlockCost: 75,       // alle units i én pool: start med én type, lås opp flere (maks 6)
+  // hvor mange figurer en kjøpt squad har. Prisen (cost i data.js) gjelder hele squaden, og stats (hp, dmg) gjelder hver figur.
+  squad: { shieldbearer: 4, crossbowman: 3, mortar: 3, priest: 1, greatsword: 2, catapult: 1,
+           barkbear: 2, grove: 1, wolfpack: 1, berserker: 1, owl: 1,
+           cinderknight: 2, ogre: 1, flamepriest: 1, dragon: 1, pitfiend: 1 }
+};
+
+// Små justeringer av stats som bare gjelder arena-modus (fra AI-mot-AI-simulering)
+ARENA.tune = {};
+Object.keys(ARENA.tune).forEach(function (k) { Object.assign(DATA.units[k], ARENA.tune[k]); });
+
+function squadSize(type) { return ARENA.squad[type] || 1; }
+function squadCost(type) { return DATA.units[type].cost; }   // cost = pris for hele squaden
+// ---------- Ranks (Mechabellum-aktig) ----------
+// Hver rank gir +100 % av Rank 1-stats (Rank 2 = 200 %, Rank 3 = 300 %).
+// Rank up i deploy koster 50 % av squadens grunnpris. Units får også XP i kamp og ranker opp av seg selv.
+ARENA.maxRank = 9;
+ARENA.xpNeedMul = 4;                    // XP som trengs for neste rank = 4 x grunnpris x nåværende rank (antatt, lett å justere)
+// Rank up (Aron): squaden må først ha samlet 100 % XP i kamp. Da kan man ranke den opp i neste deploy-fase for 50 % av grunnprisen.
+// Man kan ikke kjøpe rank-ups uten XP. XP går til 0 når man ranker opp.
+function squadUpCost(type, level) { return level >= ARENA.maxRank ? null : Math.round(squadCost(type) * 0.5); }
+function rankReady(p) { return p.level < ARENA.maxRank && (p.xp || 0) >= xpNeed(p); }
+function figures(type) { return squadSize(type) * (DATA.units[type].pack || 1); }
+function xpNeed(p) { return ARENA.xpNeedMul * squadCost(p.type) * p.level; }
+// XP en squad er verdt når den dør: 2 x grunnpris per rank, delt på figurene i squaden
+function xpValue(type, rank) { return 2 * squadCost(type) * rank / figures(type); }
+function rankStats(type, rank, growth) {
+  var d = DATA.units[type], m = rank * growMult(d, growth);
+  return { hp: Math.round(d.hp * m), dmg: d.dmg * m, cd: d.cd, range: d.range, heal: d.heal ? d.heal * m : 0 };
+}
+
+// Alle units fra alle factions er med i poolen
+function allUnits() { var out = []; DATA.factions.forEach(function (f) { out = out.concat(f.units); }); return out; }
+
+// Units som kan velges som første unit (tårn som står stille kan ikke holde stand alene)
+function startChoices() { return allUnits().filter(function (id) { return DATA.units[id].speed > 0; }); }
+
+// 1 mot 1 eller 2 mot 2: i 2 mot 2 får hver spiller sin egen halvdel av lagets sone, og slagmarken blir dobbelt så bred
+function setPlayersPerSide(n) { ARENA.perSide = n; ARENA.width = ARENA.cols * ARENA.cell * n; }
+
+function Army(side, startUnit, slot) {
+  this.side = side;                     // lag: 0 = nederst, 1 = øverst
+  this.slot = slot || 0;                // plass i lagets sone (0 = venstre, 1 = høyre i 2 mot 2)
+  this.unlocked = [startUnit];          // unit-typer denne spilleren kan kjøpe
+  this.techs = [];                      // kjøpte oppgraderinger, 'type:techId'
+  this.placed = [];                     // squads: {id, type, gx, gz, level, round, growth}
+  this.supply = ARENA.startSupply;
+  this.hp = ARENA.startHp;
+  this.nextId = 1;
+  this.wins = 0;
+}
+Army.prototype.canUnlock = function (type) {
+  return this.unlocked.indexOf(type) < 0 && this.unlocked.length < ARENA.maxUnlocked && this.supply >= ARENA.unlockCost;
+};
+Army.prototype.unlock = function (type) {
+  if (!this.canUnlock(type)) return false;
+  this.supply -= ARENA.unlockCost; this.unlocked.push(type); return true;
+};
+// Tech-oppgraderinger (som i Mechabellum): kjøpes én gang per unit-type, gjelder alle squads av typen
+function techsOf(type) { return DATA.units[type].techs || []; }
+Army.prototype.hasTech = function (type, id) { return this.techs.indexOf(type + ':' + id) >= 0; };
+Army.prototype.canBuyTech = function (type, id) {
+  var t = techsOf(type).find(function (x) { return x.id === id; });
+  return !!t && this.unlocked.indexOf(type) >= 0 && !this.hasTech(type, id) && this.supply >= t.cost;
+};
+Army.prototype.buyTech = function (type, id) {
+  if (!this.canBuyTech(type, id)) return false;
+  var t = techsOf(type).find(function (x) { return x.id === id; });
+  this.supply -= t.cost; this.techs.push(type + ':' + id); return true;
+};
+// Hver figur står på sin egen rute, alle på én rekke: 1 figur 1x1, 2 figurer 2x1, 3 figurer 3x1, 4 figurer 4x1.
+function footprint(type) { return { w: Math.min(figures(type), 4), h: 1 }; }
+// Ankerruten (gx, gz) er fremste rute til venstre sett fra din side
+function covers(p, gx, gz) { var f = footprint(p.type); return gx >= p.gx && gx < p.gx + f.w && gz >= p.gz && gz < p.gz + f.h; }
+Army.prototype.squadAt = function (gx, gz) { return this.placed.find(function (p) { return covers(p, gx, gz); }) || null; };
+Army.prototype.cellFree = function (gx, gz) { return !this.squadAt(gx, gz); };
+Army.prototype.canPlace = function (type, gx, gz) {
+  var f = footprint(type);
+  if (gx < 0 || gz < 0 || gx + f.w > ARENA.cols || gz + f.h > ARENA.rows) return false;
+  for (var x = gx; x < gx + f.w; x++) for (var z = gz; z < gz + f.h; z++) if (!this.cellFree(x, z)) return false;
+  return true;
+};
+Army.prototype.buy = function (type, gx, gz, round) {
+  var c = squadCost(type);
+  if (this.unlocked.indexOf(type) < 0 || this.supply < c || !this.canPlace(type, gx, gz)) return null;
+  this.supply -= c;
+  var p = { id: this.nextId++, type: type, gx: gx, gz: gz, level: 1, round: round, growth: 0, xp: 0, paid: 0 };
+  this.placed.push(p); return p;
+};
+Army.prototype.upgrade = function (id) {
+  var p = this.placed.find(function (q) { return q.id === id; }); if (!p) return false;
+  var c = squadUpCost(p.type, p.level); if (c === null || !rankReady(p) || this.supply < c) return false;
+  this.supply -= c; p.level++; p.xp = 0; p.readyShown = false; p.paid = (p.paid || 0) + 1; return true;
+};
+// Bare squads kjøpt denne runden kan angres (full refusjon). Eldre squads står der de står.
+Army.prototype.refund = function (id, round) {
+  var i = this.placed.findIndex(function (q) { return q.id === id; }); if (i < 0) return 0;
+  var p = this.placed[i]; if (p.round !== round) return 0;
+  var v = squadCost(p.type) + (p.paid || 0) * Math.round(squadCost(p.type) * 0.5);
+  this.supply += v; this.placed.splice(i, 1); return v;
+};
+Army.prototype.value = function () {
+  return this.placed.reduce(function (a, p) { return a + squadCost(p.type) * p.level; }, 0);
+};
+
+// Verdenskoordinater for midten av en rute. Rad 0 er fremste rad (mot midten).
+function cellCenter(side, gx, gz, slot) {
+  var c = ARENA.cell, x = (slot || 0) * ARENA.cols * c + gx * c + c / 2;
+  var z = side === 0 ? ARENA.depth - ARENA.rows * c + gz * c + c / 2 : ARENA.rows * c - gz * c - c / 2;
+  return { x: x, z: z };
+}
+// Midten av en squads felt (for range-ring og markering)
+function squadCenter(side, p, slot) {
+  var f = footprint(p.type), a = cellCenter(side, p.gx, p.gz, slot), b = cellCenter(side, p.gx + f.w - 1, p.gz + f.h - 1, slot);
+  return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+}
+
+function Battle(armies) {
+  this.armies = armies;
+  this.entities = [];
+  this.events = [];
+  this.active = false;
+  this.t = 0;
+  this.reset();
+}
+Battle.prototype.reset = function () {
+  var out = [];
+  this.armies.forEach(function (A, ai) {
+    A.placed.forEach(function (p) {
+      var d = DATA.units[p.type], s = rankStats(p.type, p.level, p.growth);
+      var pack = d.pack || 1, n = squadSize(p.type) * pack, fp = footprint(p.type);
+      var projRes = 0, sweep = 0; techsOf(p.type).forEach(function (t) { if (!A.hasTech(p.type, t.id)) return; if (t.projectileResist) projRes += t.projectileResist; if (t.sweep) sweep = t.sweep; });
+      for (var k = 0; k < n; k++) {
+        var c = cellCenter(A.side, p.gx + (k % fp.w), p.gz + Math.floor(k / fp.w) % fp.h, A.slot);
+        var hp = Math.round(s.hp / pack);
+        out.push({
+          id: 'a' + ai + '_' + p.id + '_' + k, owner: ai, side: A.side, team: A.side === 0 ? 'u' : 'e',
+          pid: p.id, place: p, type: p.type, def: d, level: p.level, growth: p.growth || 0, fresh: p.round,
+          x: c.x, z: c.z, hx: c.x, hz: c.z,
+          hp: hp, maxHp: hp, dmg: s.dmg / pack, cd: s.cd, range: s.range, heal: s.heal,
+          speed: d.speed, dmgType: d.dmgType, armor: d.armor, radius: d.radius || 0.35 * 1.5 * d.size * (pack > 1 ? 0.8 : 1),   // kollisjonsradius (+50 %)
+          cdT: 0.2 + k * 0.07, healT: 0, rootT: d.root ? 1 : 0, stun: 0, charm: 0, alive: true,
+          target: null, retarget: 0, flying: !!d.flying, moving: false, curseT: 0, curseAmt: 0, hasteT: 0,
+          projRes: projRes, sweep: sweep, swings: 0, deathDmg: d.deathBlast ? d.deathBlast * s.dmg / d.dmg : 0, curseCdT: 1, atk: 0, face: A.side === 0 ? Math.PI : 0
+        });
+      }
+    });
+  });
+  this.entities = out;
+};
+Battle.prototype.start = function () {
+  this.armies.forEach(function (A) { A.placed.forEach(function (p) { p.waveDmg = 0; p.waveKills = 0; }); });
+  this.reset(); this.active = true; this.t = 0;
+};
+
+Battle.prototype.damage = function (src, t, amount, raw, effect) {
+  if (!t.alive) return;
+  var a = raw ? amount : amount * DATA.matrix[src.dmgType][t.armor];
+  if (!raw && src.def.vsFlying && t.flying) a *= src.def.vsFlying;
+  if (t.curseT > 0) a *= 1 + t.curseAmt;                       // Seeress-curse
+  if (t.projRes && !raw && !effect && src.range >= 2) a *= 1 - t.projRes;   // Shield Wall: mindre skade fra prosjektiler (alle angrep med range 2+)
+  // Thorns (Cinder Knight): nærkampangripere får en del av skaden tilbake
+  if (!raw && t.def.thorns && src.alive && src.range < 2) this.damage(t, src, a * t.def.thorns, true);
+  var done = Math.min(a, Math.max(0, t.hp));
+  if (src.place) { src.place.dmgDone = (src.place.dmgDone || 0) + done; src.place.waveDmg = (src.place.waveDmg || 0) + done; }
+  // husk hvem som har skadet målet (for XP-deling); effekter (raw) teller ikke som assist
+  if (src.place && !raw && !effect) { t.hitBy = t.hitBy || []; if (t.hitBy.indexOf(src.place) < 0) t.hitBy.push(src.place); }
+  t.hp -= a; t.hitT = 0.15;
+  if (t.hp <= 0) {
+    t.alive = false; t.hp = 0; t.deadT = 0;
+    if (src.place) { src.place.kills = (src.place.kills || 0) + 1; src.place.waveKills = (src.place.waveKills || 0) + 1; }
+    this.events.push({ k: 'death', e: t });
+    this.giveXp(t, src, !!(raw || effect));
+    // Blast Demon eksploderer når den dør
+    if (t.def.deathBlast) {
+      var r = t.def.blastRadius, dmg = t.deathDmg;
+      this.events.push({ k: 'blast', x: t.x, z: t.z, r: r });
+      for (var i = 0; i < this.entities.length; i++) {
+        var o = this.entities[i];
+        if (o.alive && o.side !== t.side && !o.flying && d2(o, t) <= r * r) this.damage(t, o, dmg, false, true);
+      }
+    }
+  }
+};
+
+// Bakkenære nærkampunits og units som bare skyter på bakken når ikke flygende units
+function canHit(a, t) { return !t.flying || (a.range >= 2 && !a.def.groundOnly); }
+// XP: 50 % til den som drepte, 50 % delt på alle andre som skadet målet.
+// Drept av en effekt (eksplosjon eller thorns): XP deles likt på alle overlevende squads på drapssiden.
+Battle.prototype.giveXp = function (t, src, effect) {
+  var xp = xpValue(t.type, t.level), side = src.side;
+  if (effect) {
+    var alive = [];
+    this.entities.forEach(function (e) { if (e.alive && e.side === side && alive.indexOf(e.place) < 0) alive.push(e.place); });
+    alive.forEach(function (p) { p.xp = (p.xp || 0) + xp / alive.length; });
+    return;
+  }
+  var killer = src.place, assists = (t.hitBy || []).filter(function (p) { return p !== killer; });
+  if (!assists.length) { killer.xp = (killer.xp || 0) + xp; return; }
+  killer.xp = (killer.xp || 0) + xp / 2;
+  assists.forEach(function (p) { p.xp = (p.xp || 0) + xp / 2 / assists.length; });
+};
+// Etter kampen: squads med nok XP går opp i rank (kan bli flere ranks på én gang)
+Battle.prototype.rankUps = function () {
+  var ups = [];
+  this.armies.forEach(function (A, ai) {
+    A.placed.forEach(function (p) {
+      var n = 0;
+      // ingen automatisk rank-up lenger: XP stopper på 100 %, og squaden er klar til å ranke opp i neste runde
+      if (p.level < ARENA.maxRank && (p.xp || 0) >= xpNeed(p)) { if (!p.readyShown) ups.push({ owner: ai, p: p, n: 1 }); p.readyShown = true; p.xp = xpNeed(p); }
+    });
+  });
+  return ups;
+};
+
+function d2(a, b) { var dx = a.x - b.x, dz = a.z - b.z; return dx * dx + dz * dz; }
+
+Battle.prototype.step = function (dt) {
+  if (!this.active) return;
+  var ents = this.entities, self = this;
+  this.t += dt;
+  for (var i = 0; i < ents.length; i++) {
+    var e = ents[i];
+    if (!e.alive) { e.deadT = (e.deadT || 0) + dt; continue; }
+    e.cdT -= dt; e.stun -= dt; e.atk -= dt; e.retarget -= dt; e.curseT -= dt; e.hasteT -= dt;
+    // Blood Singer: ofrer egen HP for raskere angrep hos naboer
+    if (e.def.aura) {
+      var gave = false, ar = e.def.aura;
+      for (var b = 0; b < ents.length; b++) {
+        var al = ents[b];
+        if (al !== e && al.alive && al.side === e.side && d2(al, e) < ar * ar) { al.hasteT = 0.3; al.haste = e.def.haste; gave = true; }
+      }
+      if (gave && e.hp > e.maxHp * 0.25) e.hp -= e.def.bleed * dt;
+    }
+    // Seeress: forbanner den tøffeste fienden innenfor rekkevidde
+    if (e.def.curse) {
+      e.curseCdT -= dt;
+      if (e.curseCdT <= 0) {
+        var cr = e.def.curseRange, ct = null;
+        for (var c0 = 0; c0 < ents.length; c0++) {
+          var o1 = ents[c0];
+          if (o1.alive && o1.side !== e.side && d2(o1, e) < cr * cr && o1.curseT <= 0 && (!ct || o1.maxHp > ct.maxHp)) ct = o1;
+        }
+        if (ct) { ct.curseT = e.def.curseDur; ct.curseAmt = e.def.curse; e.curseCdT = e.def.curseCd; this.events.push({ k: 'curse', from: e, e: ct }); }
+      }
+    }
+    if (e.hitT) e.hitT -= dt;
+    if (e.stun > 0) { e.moving = false; continue; }
+
+    // nærmeste fiende
+    if (!e.target || !e.target.alive || e.retarget <= 0) {
+      e.retarget = 0.4;
+      var best = null, bd = 1e9;
+      for (var j = 0; j < ents.length; j++) {
+        var t = ents[j]; if (!t.alive || t.side === e.side || !canHit(e, t)) continue;
+        var dd = d2(e, t); if (dd < bd) { bd = dd; best = t; }
+      }
+      e.target = best;
+    }
+    // healer: helbreder egen side
+    if (e.heal) {
+      e.healT -= dt;
+      if (e.healT <= 0) {
+        var hr = e.def.healRange, low = null, lr = 0.999;
+        for (var h = 0; h < ents.length; h++) {
+          var a = ents[h];
+          if (a.alive && a.side === e.side && d2(a, e) < hr * hr && a.hp / a.maxHp < lr) { lr = a.hp / a.maxHp; low = a; }
+        }
+        if (low) { low.hp = Math.min(low.maxHp, low.hp + e.heal); e.healT = e.def.healCd; this.events.push({ k: 'heal', from: e, to: low }); }
+      }
+    }
+    // root: binder nærmeste fiende fast
+    if (e.def.root) {
+      e.rootT -= dt;
+      if (e.rootT <= 0) {
+        var rr = e.def.rootRange, rt = null, rd = rr * rr;
+        for (var q = 0; q < ents.length; q++) {
+          var o0 = ents[q];
+          if (o0.alive && o0.side !== e.side && !o0.flying && o0.stun <= 0 && o0.speed > 0 && d2(o0, e) < rd) { rd = d2(o0, e); rt = o0; }
+        }
+        if (rt) { rt.stun = e.def.root; e.rootT = e.def.rootCd; this.events.push({ k: 'root', from: e, e: rt }); }
+      }
+    }
+
+    var t3 = e.target; e.moving = false;
+    if (!t3) continue;
+    var dx = t3.x - e.x, dz = t3.z - e.z, dist = Math.sqrt(dx * dx + dz * dz) || 0.001;
+    var reach = e.range + t3.radius + e.radius * 0.5;
+    e.face = Math.atan2(dx, dz);
+    if (dist > reach) {
+      if (e.speed > 0) {
+        var mv = Math.min(e.speed * dt, dist - reach + 0.01);
+        e.x += dx / dist * mv; e.z += dz / dist * mv; e.moving = true;
+      } else e.target = null;   // står fast (tårn): vent på at noen kommer innenfor rekkevidde
+    } else if (e.cdT <= 0) {
+      // Berserker-frenzy: +10 % angrepsfart per slag på samme fiende (maks +100 %), starter på nytt ved ny fiende
+      var fr = 1;
+      if (e.def.frenzy) { e.frenzyN = e.lastHit === t3 ? Math.min(Math.round(e.def.frenzyMax / e.def.frenzy), (e.frenzyN || 0) + 1) : 0; e.lastHit = t3; fr = 1 + e.frenzyN * e.def.frenzy; }
+      e.cdT = e.cd / (e.hasteT > 0 ? 1 + e.haste : 1) / fr; e.atk = 0.25;
+      // Sweeping Strikes (Greatsword-tech): hvert tredje slag treffer alle fiender i en bue foran figuren
+      if (e.sweep && ++e.swings % e.sweep === 0) {
+        var sr = reach + 0.8, fx0 = dx / dist, fz0 = dz / dist;
+        for (var wi = 0; wi < ents.length; wi++) {
+          var o2 = ents[wi];
+          if (!o2.alive || o2.side === e.side || o2.flying !== t3.flying || !canHit(e, o2)) continue;
+          var ox2 = o2.x - e.x, oz2 = o2.z - e.z, od = Math.sqrt(ox2 * ox2 + oz2 * oz2) || 0.001;
+          if (o2 === t3 || (od <= sr + o2.radius && (ox2 * fx0 + oz2 * fz0) / od > -0.1)) this.damage(e, o2, e.dmg);
+        }
+        this.events.push({ k: 'sweep', from: e, x: e.x, z: e.z, r: sr, face: Math.atan2(dx, dz) });
+        continue;
+      }
+      if (e.def.splash) {
+        var r = e.def.splash;
+        for (var s = 0; s < ents.length; s++) {
+          var o = ents[s];
+          if (o.alive && o.side !== e.side && (o === t3 || o.flying === t3.flying) && d2(o, t3) <= r * r) this.damage(e, o, e.dmg);
+        }
+        this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, splash: r });
+      } else {
+        this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z });
+        this.damage(e, t3, e.dmg);
+      }
+    }
+  }
+  // skyv fra hverandre
+  var live = ents.filter(function (e) { return e.alive; });
+  var ground = live.filter(function (e) { return !e.flying; }), air = live.filter(function (e) { return e.flying; });
+  [ground, air].forEach(function (live) {
+  for (var p = 0; p < live.length; p++) for (var q2 = p + 1; q2 < live.length; q2++) {
+    var A = live[p], B = live[q2];
+    var ddx = B.x - A.x, ddz = B.z - A.z, dd3 = ddx * ddx + ddz * ddz, min = A.radius + B.radius;
+    if (dd3 < min * min && dd3 > 1e-8) {
+      var d3 = Math.sqrt(dd3), push = (min - d3) / 2, nx = ddx / d3, nz = ddz / d3;
+      // Ingen dytting: en figur som står stille (angriper, venter eller er tårn) kan ikke flyttes.
+      // Bare den som går, må vike, og den glir sidelengs rundt den som står.
+      var wa = A.moving ? 1 : 0, wb = B.moving ? 1 : 0; if (wa + wb === 0) continue;
+      var tot = push * 2 / (wa + wb);
+      var side = (A.id < B.id) ? 1 : -1;               // fast retning, så simuleringen er lik på alle maskiner
+      var tx = -nz * side * 0.5, tz = nx * side * 0.5;  // sidelengs glid
+      if (wa && !wb) { A.x -= (nx + tx) * tot; A.z -= (nz + tz) * tot; }
+      else if (wb && !wa) { B.x += (nx - tx) * tot; B.z += (nz - tz) * tot; }
+      else { A.x -= nx * tot * wa; A.z -= nz * tot * wa; B.x += nx * tot * wb; B.z += nz * tot * wb; }
+    }
+  }
+  });
+  live.forEach(function (e) { e.x = Math.max(0.2, Math.min(ARENA.width - 0.2, e.x)); e.z = Math.max(0.2, Math.min(ARENA.depth - 0.2, e.z)); });
+
+  var alive0 = live.some(function (e) { return e.side === 0; }), alive1 = live.some(function (e) { return e.side === 1; });
+  if (!alive0 || !alive1 || this.t >= ARENA.battleTime) this.active = false;
+};
+
+// Etter kampen: hver overlevende fiende-figur skader Commander. Den som taper mister i tillegg runde-nummeret.
+Battle.prototype.result = function (round) {
+  var surv = [0, 0], dmg = [0, 0];
+  this.entities.forEach(function (e) {
+    if (!e.alive) return;
+    surv[e.side]++;
+    var per = squadCost(e.type) * e.level / figures(e.type);
+    dmg[1 - e.side] += Math.max(1, Math.ceil(per / 40));
+  });
+  var winner = surv[0] && !surv[1] ? 0 : surv[1] && !surv[0] ? 1 : -1;
+  if (winner >= 0) dmg[1 - winner] += round + 1;
+  return { surv: surv, dmg: dmg, winner: winner };
+};
+// Overlevende Antler Stags vokser
+Battle.prototype.grow = function () {
+  var alive = {};
+  this.entities.forEach(function (e) { if (e.alive) alive[e.owner + ':' + e.pid] = true; });
+  this.armies.forEach(function (A, ai) {
+    A.placed.forEach(function (p) { var d = DATA.units[p.type]; if (d.grow && alive[ai + ':' + p.id]) p.growth = Math.min((p.growth || 0) + 1, d.maxGrow || 5); });
+  });
+};
+
+// ---------- AI ----------
+// Ser på motstanderens hær (slik den var forrige runde) og kjøper units som kontrer armor typen den har mest av.
+// Enkel AI (brukes i runde 1, når AI-en ennå ikke har sett motstanderen)
+function arenaAIBasic(me, opps, round, rng) {
+  opps = [].concat(opps);
+  var U = DATA.units;
+  var armorVal = { Heavy: 0, Medium: 0, Light: 0 };
+  opps.forEach(function (opp) { opp.placed.forEach(function (p) { if (p.round < round) armorVal[U[p.type].armor] += squadCost(p.type) * p.level; }); });
+  var top = Object.keys(armorVal).sort(function (a, b) { return armorVal[b] - armorVal[a]; })[0];
+  var ctr = round === 0 ? null : DATA.counter[top];
+  var oppAir = opps.some(function (opp) { return opp.placed.some(function (p) { return p.round < round && U[p.type].flying; }); });
+  var antiAir = function (id) { return U[id].range >= 2 && !U[id].groundOnly; };
+  // lås opp én ny unit per runde: en tank hvis vi mangler, ellers en som kontrer motstanderen
+  if (me.unlocked.length < ARENA.maxUnlocked && me.supply >= ARENA.unlockCost + 60) {
+    var pool = allUnits().filter(function (id) { return me.unlocked.indexOf(id) < 0; });
+    var hasTank = me.unlocked.some(function (id) { return U[id].role === 'Tank'; });
+    var hasAA = me.unlocked.some(antiAir);
+    var pick = pool.filter(function (id) { return !hasTank ? U[id].role === 'Tank' : oppAir && !hasAA ? antiAir(id) : ctr && U[id].dmgType === ctr; });
+    if (!pick.length) pick = pool;
+    me.unlock(pick[Math.floor(rng() * pick.length)]);
+  }
+  // kjøp tech når fienden har mange skyttere og vi har råd
+  var oppRanged = 0; opps.forEach(function (opp) { opp.placed.forEach(function (p) { if (U[p.type].range >= 2) oppRanged++; }); });
+  me.unlocked.forEach(function (type) {
+    techsOf(type).forEach(function (t) {
+      var have = me.placed.filter(function (p) { return p.type === type; }).length;
+      if (have >= 2 && oppRanged >= 2 && me.supply >= t.cost + 100) me.buyTech(type, t.id);
+    });
+  });
+  var ids = me.unlocked;
+  var tank = ids.filter(function (id) { return U[id].role === 'Tank'; })[0] || ids[0];
+  var good = ids.filter(function (id) { return id !== tank && (!ctr || U[id].dmgType === ctr); });
+  var others = ids.filter(function (id) { return id !== tank && U[id].speed > 0; });
+  var guard = 0;
+  while (guard++ < 40) {
+    // oppgrader eldre squads av og til, de som er nærmest neste rank først (billigst)
+    if (me.placed.length >= 6 && rng() < 0.35) {
+      var up = me.placed.filter(function (p) { var c = squadUpCost(p.type, p.level); return c !== null && rankReady(p) && c <= me.supply; });
+      if (up.length) { up.sort(function (a, b) { return a.level - b.level; }); me.upgrade(up[0].id); continue; }
+    }
+    if (!good.length) good = ids.filter(function (id) { return id !== tank; });
+    if (oppAir && rng() < 0.4) { var aa = ids.filter(antiAir); if (aa.length) good = aa; }
+    if (!others.length) others = ids;
+    var tanks = me.placed.filter(function (p) { return p.type === tank; }).length;
+    var want = tanks * 2 < me.placed.length - tanks || me.placed.length === 0 ? tank
+      : rng() < 0.65 && good.length ? good[Math.floor(rng() * good.length)] : others[Math.floor(rng() * others.length)];
+    if (squadCost(want) > me.supply) {
+      var cheap = ids.filter(function (id) { return squadCost(id) <= me.supply; });
+      if (!cheap.length) break;
+      want = cheap[Math.floor(rng() * cheap.length)];
+    }
+    var rows = want === tank ? [0, 1, 2, 3, 4, 5, 6] : U[want].range >= 2 ? [4, 5, 3, 6, 2, 7, 1, 0] : [2, 1, 3, 0, 4, 5, 6];
+    var cols = [7, 6, 8, 5, 9, 4, 10, 3, 11, 2, 12, 1, 13, 0, 14], ok = false;
+    for (var r = 0; r < rows.length && !ok; r++) for (var c = 0; c < cols.length && !ok; c++)
+      if (me.canPlace(want, cols[c], rows[r])) { ok = !!me.buy(want, cols[c], rows[r], round); }
+    if (!ok) break;
+  }
+}
+
+
+// ---------- Smart AI ----------
+// AI-en tester ideene sine før den kjøper: for hvert alternativ (ny unit, rank-up, tech, ny unit-type)
+// spiller den en rask prøvekamp mot det den har SETT av motstanderens hær (squads fra tidligere runder, ikke det som er kjøpt nå),
+// og velger det som gir best resultat. Slik finner den selv ut om den trenger luftvern, tanks, område-skade eller å ranke opp.
+function cloneArmy(a) {
+  var c = Object.create(Army.prototype);
+  for (var k in a) if (Object.prototype.hasOwnProperty.call(a, k)) c[k] = a[k];
+  c.unlocked = a.unlocked.slice(); c.techs = (a.techs || []).slice();
+  c.placed = a.placed.map(function (p) { return { id: p.id, type: p.type, gx: p.gx, gz: p.gz, level: p.level, round: p.round, growth: p.growth || 0, xp: p.xp || 0, paid: p.paid || 0 }; });
+  return c;
+}
+function seenArmy(a, round) { var c = cloneArmy(a); c.placed = c.placed.filter(function (p) { return p.round < round; }); return c; }
+// Prøvekamp: poeng = verdien av egne overlevende minus fiendens overlevende, pluss bonus for seier
+function aiScore(me, allies, opps) {
+  var arm = [me].concat(allies, opps), b = new Battle(arm); b.start();
+  var guard = 0; while (b.active && guard++ < 700) b.step(0.1);
+  var sc = 0, alive = [0, 0];
+  b.entities.forEach(function (e) {
+    if (!e.alive) return;
+    var v = squadCost(e.type) * e.level / figures(e.type) * (0.4 + 0.6 * e.hp / e.maxHp);
+    if (e.side === me.side) { sc += v; alive[0]++; } else { sc -= v * 1.2; alive[1]++; }
+  });
+  if (!alive[1]) sc += 200; if (!alive[0]) sc -= 200;
+  return sc;
+}
+// Hvor en ny squad skal stå: tanks og nærkamp foran, skyttere bak, fra midten og utover
+function aiPlace(me, type, round, flank) {
+  var U = DATA.units[type];
+  var rows = U.role === 'Tank' ? [0, 1, 2, 3, 4, 5, 6] : U.range >= 2 ? [4, 5, 3, 6, 2, 7, 1, 0] : [1, 2, 0, 3, 4, 5, 6];
+  var cols = flank ? [1, 13, 2, 12, 0, 14, 3, 11, 4, 10, 5, 9, 6, 8, 7] : [7, 6, 8, 5, 9, 4, 10, 3, 11, 2, 12, 1, 13, 0, 14];
+  for (var r = 0; r < rows.length; r++) for (var c = 0; c < cols.length; c++) if (me.canPlace(type, cols[c], rows[r])) return !!me.buy(type, cols[c], rows[r], round);
+  return false;
+}
+function arenaAI(me, opps, round, rng, allies) {
+  opps = [].concat(opps); allies = allies || [];
+  var seen = opps.map(function (o) { return seenArmy(o, round); });
+  var known = seen.some(function (o) { return o.placed.length > 0; });
+  if (!known) return arenaAIBasic(me, opps, round, rng);   // ingenting å teste mot ennå
+  var mates = allies.map(function (o) { return seenArmy(o, round + 1); });
+  // Fyll opp en kopi av hæren med det vi har råd til (enkel plan), så prøvekampen viser hvordan hæren blir etter runden
+  function fill(a) { var g = 0; while (g++ < 12) { var aff = a.unlocked.filter(function (id) { return DATA.units[id].speed > 0 && squadCost(id) <= a.supply; }); if (!aff.length) break; aff.sort(function (x, y) { return squadCost(y) - squadCost(x); }); if (!aiPlace(a, aff[0], round)) break; } return a; }
+  var evals = 0;
+  function test(apply) { var c = cloneArmy(me); if (apply(c) === false) return -1e9; evals++; return aiScore(fill(c), mates, seen); }
+
+  // 1) Ny unit-type: test noen kandidater (og det å ikke låse opp)
+  if (me.unlocked.length < ARENA.maxUnlocked && me.supply >= ARENA.unlockCost + 40) {
+    var pool = allUnits().filter(function (id) { return me.unlocked.indexOf(id) < 0 && DATA.units[id].speed > 0; });
+    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)), t0 = pool[i]; pool[i] = pool[j]; pool[j] = t0; }
+    var bestU = null, bestS = test(function () {});
+    pool.slice(0, 7).forEach(function (id) {
+      var sc = test(function (c) { if (!c.unlock(id)) return false; if (!aiPlace(c, id, round)) return false; });
+      if (sc > bestS + 15) { bestS = sc; bestU = id; }
+    });
+    if (bestU) me.unlock(bestU);
+  }
+  // 2) Kjøp én ting om gangen: det alternativet som gir best prøvekamp
+  var guard = 0;
+  while (guard++ < 10) {
+    var opts = [];
+    me.unlocked.forEach(function (id) {
+      if (DATA.units[id].speed <= 0 || squadCost(id) > me.supply) return;
+      opts.push({ k: 'buy', id: id, flank: false });
+      if (DATA.units[id].speed > 2.4 || DATA.units[id].flying) opts.push({ k: 'buy', id: id, flank: true });   // raske og flyvende kan prøve flanken
+      techsOf(id).forEach(function (t) { if (me.canBuyTech(id, t.id) && me.placed.some(function (p) { return p.type === id; })) opts.push({ k: 'tech', id: id, t: t.id }); });
+    });
+    me.placed.forEach(function (p) { var c = squadUpCost(p.type, p.level); if (c !== null && rankReady(p) && c <= me.supply) opts.push({ k: 'up', pid: p.id, cost: c }); });
+    // ikke test alle rank-ups: bare de 3 billigste
+    var ups = opts.filter(function (o) { return o.k === 'up'; }).sort(function (a, b) { return a.cost - b.cost; }).slice(3);
+    opts = opts.filter(function (o) { return ups.indexOf(o) < 0; });
+    if (!opts.length) break;
+    var best = null, bs = -1e9;
+    opts.forEach(function (o) {
+      var sc = test(function (c) {
+        if (o.k === 'buy') return aiPlace(c, o.id, round, o.flank);
+        if (o.k === 'tech') return c.buyTech(o.id, o.t);
+        return c.upgrade(o.pid);
+      });
+      if (sc > bs) { bs = sc; best = o; }
+    });
+    if (!best) break;
+    var ok = best.k === 'buy' ? aiPlace(me, best.id, round, best.flank) : best.k === 'tech' ? me.buyTech(best.id, best.t) : me.upgrade(best.pid);
+    if (!ok) break;
+  }
+  me.aiEvals = evals;
+}
+
+setPlayersPerSide(1);
+
+if (typeof module !== 'undefined') module.exports = {};

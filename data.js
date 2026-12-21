@@ -1,0 +1,213 @@
+// Alle tall, units og waves ligger her, ikke i koden. Endre balanse her.
+// model: navnet modellen slås opp på (models/<id>). Finnes ingen ekte modell, brukes placeholder.
+var DATA = {
+  matrix: {
+    Spell:    { Heavy: 1.25, Medium: 1.0,  Light: 0.75 },
+    Slashing: { Heavy: 1.0,  Medium: 0.75, Light: 1.25 },
+    Piercing: { Heavy: 0.75, Medium: 1.25, Light: 1.0 }
+  },
+  counter: { Heavy: 'Spell', Medium: 'Piercing', Light: 'Slashing' },
+
+  economy: {
+    startGold: 250,
+    baseIncome: 20,
+    incomePerWave: 10,             // prototype uten workers: income vokser litt hver wave i stedet
+    kingHp: 50,
+    buildTime: 40,
+    sellRefund: 0.5,
+    sellRefundSameRound: 0.9,
+    levelSteps: [50, 100],         // Level 2 = base + 50, Level 3 = Level 2 + 100
+    startEssence: 20,
+    essencePer10s: 5,              // alle får +5 Essence hvert 10. sekund
+    workerCost: 50,                // en worker koster 50 Essence ...
+    workerPer10s: 1,               // ... og gir +1 Essence ekstra hvert 10. sekund
+    maxWorkers: 12,
+    mercScalePerWave: 0.10         // mercenaries får +10 % HP og damage per wave-nummer
+  },
+
+  lane: { cols: 9, rows: 10, buildStart: 3, length: 19 },
+
+  factions: [
+    { id: 'human', name: 'Iron Clan', locked: false, weak: 'Heavy',
+      desc: 'Disciplined and predictable. Strong against Medium and Light, weak against Heavy (only one Spell unit).',
+      units: ['shieldbearer', 'crossbowman', 'mortar', 'priest', 'greatsword', 'catapult'] },
+    { id: 'villskogen', name: 'Wildwood', locked: false, weak: 'Medium',
+      desc: 'Beasts and nature spirits. Strong against Heavy and Light, weak against Medium (no Piercing units).',
+      units: ['barkbear', 'grove', 'wolfpack', 'berserker', 'owl'] },
+    { id: 'askeordenen', name: 'Ash Order', locked: false, weak: 'Light',
+      desc: 'Fire, cults and demons. Strong against Heavy and Medium, weak against Light (no Slashing).',
+      units: ['cinderknight', 'ogre', 'flamepriest', 'dragon', 'pitfiend'] }
+  ],
+
+  units: {
+    shieldbearer: { name: 'Shieldbearer', role: 'Tank', dmgType: 'Slashing', armor: 'Heavy', cost: 100,
+      hp: 260, dmg: 8.7, cd: 1.0, range: 0.9, speed: 2.2, size: 1.1, model: 'shieldbearer', art: 'art/shieldbearer-shield.jpg',   // art = splash art på kortet (kvadratisk bilde i mappen art/)
+      // Oppgraderinger (tech) som kjøpes én gang og gjelder alle squads av denne typen. Legg gjerne til flere.
+      techs: [{ id: 'shieldwall', name: 'Shield Wall', cost: 150, desc: '-25% damage from projectiles', projectileResist: 0.25 }] },
+    crossbowman: { name: 'Ranger', role: 'Single-target DPS', dmgType: 'Piercing', armor: 'Medium', cost: 100,
+      hp: 90, dmg: 14.1, cd: 1.0, range: 5, speed: 2.0, size: 0.85, model: 'crossbowman', art: 'art/ranger-bow.jpg' },
+    mortar: { name: 'Mortar Team', role: 'AoE DPS', dmgType: 'Piercing', armor: 'Heavy', cost: 150,
+      hp: 115, dmg: 22, cd: 2.0, range: 6, speed: 1.6, size: 0.95, splash: 1.5, groundOnly: true, model: 'mortar', art: 'art/mortar-cannon.jpg' },
+    priest: { name: 'Field Priest', role: 'Support (heal)', dmgType: 'Spell', armor: 'Light', cost: 100,
+      hp: 155, dmg: 21, cd: 1.0, range: 4, speed: 2.0, size: 0.75, heal: 38, healCd: 2.5, healRange: 4.5, model: 'priest', art: 'art/priest-cross.jpg' },
+    greatsword: { name: 'Greatsword', role: 'Melee DPS (two-handed sword)', dmgType: 'Slashing', armor: 'Heavy', cost: 150,
+      hp: 385, dmg: 79, cd: 1.5, range: 1.1, speed: 2.0, size: 1.1, model: 'greatsword', art: 'art/greatsword-sword.jpg',
+      techs: [{ id: 'sweep', name: 'Sweeping Strikes', cost: 150, desc: 'Every 3rd swing hits all enemies in front', sweep: 3 }] },
+    catapult: { name: 'Catapult', role: 'Siege AoE (slow shots, long range)', dmgType: 'Piercing', armor: 'Medium', cost: 300,
+      hp: 1305, dmg: 210, cd: 4.0, range: 8.5, speed: 0.9, size: 1.1, splash: 2.0, groundOnly: true, model: 'catapult', art: 'art/catapult-rock.jpg' },
+
+    // ---- Wildwood ----
+    barkbear: { name: 'Barkbear', role: 'Tank', dmgType: 'Slashing', armor: 'Heavy', cost: 150,
+      hp: 675, dmg: 23, cd: 1.0, range: 0.9, speed: 2.0, size: 1.15, model: 'barkbear', art: 'art/barkbear-paw.jpg' },
+    wolfpack: { name: 'Wolf Pack', role: 'Single-target DPS (three wolves)', dmgType: 'Slashing', armor: 'Light', cost: 100,
+      hp: 665, dmg: 54, cd: 0.8, range: 0.9, speed: 2.8, size: 0.75, pack: 3, model: 'wolf' },
+    // Grove: druide som heler allierte og binder fiender fast med røtter
+    grove: { name: 'Grove', role: 'Druid (heals allies, roots enemies)', dmgType: 'Spell', armor: 'Medium', cost: 150,
+      hp: 385, dmg: 24, cd: 1.2, range: 4.5, speed: 1.9, size: 1.0, heal: 55, healCd: 2.5, healRange: 5,
+      root: 2, rootCd: 6, rootRange: 5, model: 'grove' },
+    // Berserker: ork med en øks i hver hånd. Hvert slag på SAMME fiende gjør ham 10 % raskere (opp til +100 %). Bytter han fiende, starter det på nytt.
+    berserker: { name: 'Berserker', role: 'Melee DPS (frenzy: +10% attack speed per hit on the same enemy, max +100%)', dmgType: 'Slashing', armor: 'Medium', cost: 200,
+      hp: 880, dmg: 66, cd: 1.0, range: 1.0, speed: 2.5, size: 1.2, frenzy: 0.1, frenzyMax: 1.0, model: 'berserker' },
+    owl: { name: 'Great Owl', role: 'Flying DPS (+50% vs flying)', dmgType: 'Spell', armor: 'Light', cost: 200, flying: true,
+      hp: 335, dmg: 35, cd: 0.9, range: 3, speed: 3.2, size: 0.9, vsFlying: 1.5, model: 'owl' },
+
+    // ---- Ash Order ----
+    cinderknight: { name: 'Cinder Knight', role: 'Tank (thorns: melee attackers take 30% back)', dmgType: 'Spell', armor: 'Heavy', cost: 200,
+      hp: 780, dmg: 17.8, cd: 1.0, range: 0.9, speed: 1.9, size: 1.0, thorns: 0.3, model: 'cinderknight' },
+    // Ogre: stor og treg, svinger en kølle som treffer flere fiender rundt målet
+    ogre: { name: 'Ogre', role: 'Heavy melee (club smash hits a small area)', dmgType: 'Slashing', armor: 'Medium', cost: 300,
+      hp: 1740, dmg: 116, cd: 1.6, range: 1.2, speed: 1.8, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre' },
+    flamepriest: { name: 'Flame Priest', role: 'AoE DPS (fire burst)', dmgType: 'Spell', armor: 'Light', cost: 200,
+      hp: 410, dmg: 48, cd: 1.6, range: 4.5, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest' },
+    dragon: { name: 'Dragon', role: 'Flying heavy (fire breath, AoE)', dmgType: 'Spell', armor: 'Heavy', cost: 300, flying: true,
+      hp: 1390, dmg: 62, cd: 1.6, range: 3.5, speed: 2.4, size: 1.5, splash: 1.6, radius: 1.3, model: 'dragon' },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
+    // Pit Fiend: demon som kaster store ildkuler (range magic)
+    pitfiend: { name: 'Pit Fiend', role: 'Ranged Spell DPS (big fireballs)', dmgType: 'Spell', armor: 'Heavy', cost: 300,
+      hp: 1390, dmg: 123, cd: 2.0, range: 5.5, speed: 1.7, size: 1.7, splash: 1.2, radius: 0.8, model: 'pitfiend' },
+  },
+
+  abilities: {
+    none:     { name: 'None',           desc: 'No special ability.' },
+    speed:    { name: 'Speed',          desc: 'Moves faster than normal.' },
+    flying:   { name: 'Flying',         desc: 'Only ranged units can hit it. Mortars cannot.' },
+    swarm:    { name: 'Swarm',          desc: 'Double the count, half the HP. AoE pays off.' },
+    swarmfly: { name: 'Flying swarm',   desc: 'Flying, double the count and less HP.' },
+    shield:   { name: 'Shield',         desc: 'A shield absorbs the first hits.' },
+    stealth:  { name: 'Stealth',        desc: 'Invisible for 2 s after the first hit, unless a Watchtower is near.' },
+    split:    { name: 'Split on death', desc: 'Splits into two small enemies when it dies.' },
+    charge:   { name: 'Charge',         desc: 'Charges in and stuns the first unit for 1 s.' },
+    regen:    { name: 'Regen',          desc: 'Regains HP every second.' },
+    burn:     { name: 'Burn aura',      desc: 'Burns all units around it.' },
+    rage:     { name: 'Rage',           desc: '+50% damage below half HP.' },
+    frontal:  { name: 'Front armor',    desc: 'Takes 50% less damage from units in front of it.' },
+    minionheal: { name: 'Minions healer', desc: 'Each living minion heals the boss.' },
+    mindcontrol: { name: 'Mind control', desc: 'Takes control of one unit for 5 s, every 10 s.' }
+  },
+
+  // Standardverdier per ability. hpMul holder power budget omtrent likt mellom variants.
+  abilityDefaults: {
+    none: { hpMul: 1 },
+    speed: { hpMul: 0.9, speedMul: 1.3 },
+    flying: { hpMul: 0.85, flying: true },
+    swarm: { hpMul: 0.42, countMul: 2 },
+    swarmfly: { hpMul: 0.35, countMul: 2, flying: true },
+    shield: { hpMul: 0.9, shieldFrac: 0.36 },
+    stealth: { hpMul: 0.9, stealth: true },
+    split: { hpMul: 0.7, split: 2, splitFrac: 0.35 },
+    charge: { hpMul: 0.95, charge: 1.0 },
+    regen: { hpMul: 0.85, regen: 0.02 },
+    burn: { hpMul: 0.85, burn: 0.5, burnRadius: 2 },
+    rage: { hpMul: 0.9, rage: 1.5 },
+    frontal: { hpMul: 1, frontal: 0.5 },
+    minionheal: { hpMul: 1, minionHeal: 0.004 },
+    mindcontrol: { hpMul: 1, mindControl: true }
+  },
+
+  // Mercenaries: kjøpes for Essence i build phase og går inn på motstanderens lane med neste wave.
+  // income = ekstra gold i income for avsenderen resten av matchen. leak = King-skade hvis den slipper gjennom.
+  mercenaries: {
+    snatcher: { name: 'Snatcher', armor: 'Light', dmgType: 'Slashing', cost: 20, income: 2, hp: 180, dmg: 12, cd: 0.9, range: 0.9, speed: 1.8, bounty: 4, leak: 1, size: 0.9 },
+    archer:   { name: 'Archer', armor: 'Medium', dmgType: 'Piercing', cost: 30, income: 3, hp: 240, dmg: 18, cd: 1.1, range: 3.2, speed: 1.3, bounty: 6, leak: 1, size: 1 },
+    brute:    { name: 'Brute', armor: 'Heavy', dmgType: 'Slashing', cost: 50, income: 5, hp: 600, dmg: 30, cd: 1.3, range: 0.9, speed: 1.2, bounty: 10, leak: 2, size: 1.2 },
+    hexer:    { name: 'Hexer', armor: 'Medium', dmgType: 'Spell', cost: 60, income: 6, hp: 520, dmg: 34, cd: 1.2, range: 2.8, speed: 1.2, bounty: 12, leak: 2, size: 1.05 },
+    wyvern:   { name: 'Wyvern', armor: 'Light', dmgType: 'Piercing', cost: 80, income: 8, hp: 640, dmg: 32, cd: 1.0, range: 2.5, speed: 1.5, bounty: 16, leak: 2, size: 1.1, flying: true },
+    ogre:     { name: 'Ogre', armor: 'Heavy', dmgType: 'Spell', cost: 120, income: 12, hp: 1400, dmg: 70, cd: 1.6, range: 1.2, speed: 1.0, bounty: 24, leak: 4, size: 1.5 }
+  },
+
+  // range: Slashing-enemies slår i nærkamp, Piercing og Spell skyter litt.
+  enemyRange: { Slashing: 0.9, Piercing: 3, Spell: 2.5 },
+
+  waves: [
+    { n: 1, title: 'The Opening', count: 12, hp: 60, dmg: 6, cd: 1.1, speed: 1.3, bounty: 3, leak: 1, variants: [
+      { id: 'rats', name: 'Rats', armor: 'Light', dmgType: 'Piercing', ability: 'none' },
+      { id: 'beatles', name: 'Beatles', armor: 'Heavy', dmgType: 'Slashing', ability: 'none' },
+      { id: 'irrbloss', name: 'Will-o’-Wisps', armor: 'Medium', dmgType: 'Spell', ability: 'none' },
+      { id: 'steinkryp', name: 'Stone Crawlers', armor: 'Heavy', dmgType: 'Piercing', ability: 'none' },
+      { id: 'wolves', name: 'Wolves', armor: 'Light', dmgType: 'Slashing', ability: 'speed', speedMul: 1.2 }
+    ]},
+    { n: 2, title: 'Forest Edge', count: 12, hp: 95, dmg: 8, cd: 1.1, speed: 1.3, bounty: 4, leak: 1, variants: [
+      { id: 'skogsnisser', name: 'Forest Sprites', armor: 'Medium', dmgType: 'Slashing', ability: 'none' },
+      { id: 'myrer', name: 'Ant Swarm', armor: 'Light', dmgType: 'Slashing', ability: 'swarm' },
+      { id: 'skallpadder', name: 'Shell Toads', armor: 'Heavy', dmgType: 'Piercing', ability: 'shield' },
+      { id: 'gnister', name: 'Sparks', armor: 'Medium', dmgType: 'Spell', ability: 'speed' },
+      { id: 'rustgnomer', name: 'Rust Gnomes', armor: 'Heavy', dmgType: 'Slashing', ability: 'none' }
+    ]},
+    { n: 3, title: 'The Bog', count: 14, hp: 130, dmg: 10, cd: 1.1, speed: 1.3, bounty: 4, leak: 1, variants: [
+      { id: 'kraker', name: 'Crows', armor: 'Light', dmgType: 'Piercing', ability: 'flying' },
+      { id: 'torvtroll', name: 'Peat Trolls', armor: 'Heavy', dmgType: 'Slashing', ability: 'regen' },
+      { id: 'myrlys', name: 'Bog Lights', armor: 'Medium', dmgType: 'Spell', ability: 'stealth' },
+      { id: 'bergrotter', name: 'Rock Rats', armor: 'Light', dmgType: 'Slashing', ability: 'split' },
+      { id: 'banditter', name: 'Bandits', armor: 'Medium', dmgType: 'Piercing', ability: 'speed' }
+    ]},
+    { n: 4, title: 'The Scree', count: 10, hp: 240, dmg: 14, cd: 1.1, speed: 1.25, bounty: 6, leak: 1, variants: [
+      { id: 'steinvarger', name: 'Stone Wolves', armor: 'Heavy', dmgType: 'Slashing', ability: 'charge' },
+      { id: 'gjokeskygger', name: 'Cuckoo Shades', armor: 'Medium', dmgType: 'Spell', ability: 'burn' },
+      { id: 'hoggormer', name: 'Vipers', armor: 'Light', dmgType: 'Piercing', ability: 'speed' },
+      { id: 'jernbiller', name: 'Iron Beetles', armor: 'Heavy', dmgType: 'Piercing', ability: 'shield' },
+      { id: 'rovfugler', name: 'Raptors', armor: 'Medium', dmgType: 'Piercing', ability: 'flying' }
+    ]},
+    { n: 5, title: 'First Test', count: 16, hp: 220, dmg: 14, cd: 1.1, speed: 1.3, bounty: 6, leak: 1, variants: [
+      { id: 'hvepser', name: 'Wasp Swarm', armor: 'Light', dmgType: 'Piercing', ability: 'swarmfly' },
+      { id: 'skjoldbiller', name: 'Shield Beetles', armor: 'Heavy', dmgType: 'Slashing', ability: 'shield' },
+      { id: 'skyggeharer', name: 'Shadow Hares', armor: 'Medium', dmgType: 'Spell', ability: 'stealth' },
+      { id: 'leirmenn', name: 'Clay Men', armor: 'Heavy', dmgType: 'Slashing', ability: 'split' },
+      { id: 'villsvin', name: 'Wild Boars', armor: 'Medium', dmgType: 'Slashing', ability: 'charge' }
+    ]},
+    { n: 6, title: 'Burial Mounds', count: 14, hp: 345, dmg: 20, cd: 1.1, speed: 1.3, bounty: 7, leak: 1, variants: [
+      { id: 'gravvakter', name: 'Grave Wardens', armor: 'Heavy', dmgType: 'Slashing', ability: 'regen' },
+      { id: 'lyngander', name: 'Heather Spirits', armor: 'Medium', dmgType: 'Spell', ability: 'stealth' },
+      { id: 'rottesverm', name: 'Rat Swarm', armor: 'Light', dmgType: 'Piercing', ability: 'swarm' },
+      { id: 'basaltkjemper', name: 'Basalt Giants', armor: 'Heavy', dmgType: 'Spell', ability: 'split' },
+      { id: 'ravner', name: 'Ravens', armor: 'Light', dmgType: 'Slashing', ability: 'flying' }
+    ]},
+    { n: 7, title: 'Misty Valley', count: 18, hp: 350, dmg: 20, cd: 1.1, speed: 1.3, bounty: 7, leak: 1, variants: [
+      { id: 'myrdrauger', name: 'Bog Draugr', armor: 'Medium', dmgType: 'Slashing', ability: 'rage' },
+      { id: 'glassveps', name: 'Glass Wasps', armor: 'Light', dmgType: 'Spell', ability: 'flying' },
+      { id: 'stalriddere', name: 'Steel Knights', armor: 'Heavy', dmgType: 'Piercing', ability: 'shield' },
+      { id: 'skyggeulver', name: 'Shadow Wolves', armor: 'Light', dmgType: 'Slashing', ability: 'stealth' },
+      { id: 'takebjorner', name: 'Mist Bears', armor: 'Medium', dmgType: 'Piercing', ability: 'charge' }
+    ]},
+    { n: 8, title: 'Frozen Plateau', count: 12, hp: 660, dmg: 28, cd: 1.1, speed: 1.25, bounty: 9, leak: 1, variants: [
+      { id: 'isjotner', name: 'Frost Giants', armor: 'Heavy', dmgType: 'Spell', ability: 'burn' },
+      { id: 'flaggermus', name: 'Night Bats', armor: 'Light', dmgType: 'Piercing', ability: 'flying' },
+      { id: 'myrkjemper', name: 'Bog Giants', armor: 'Medium', dmgType: 'Slashing', ability: 'regen' },
+      { id: 'leirgolemer', name: 'Clay Golems', armor: 'Heavy', dmgType: 'Slashing', ability: 'split' },
+      { id: 'villkatter', name: 'Wildcats', armor: 'Light', dmgType: 'Slashing', ability: 'speed' }
+    ]},
+    { n: 9, title: 'Burning Forest', count: 18, hp: 545, dmg: 27, cd: 1.1, speed: 1.3, bounty: 9, leak: 1, variants: [
+      { id: 'ormesverm', name: 'Serpent Swarm', armor: 'Light', dmgType: 'Piercing', ability: 'swarm' },
+      { id: 'panserbukker', name: 'Armored Rams', armor: 'Heavy', dmgType: 'Slashing', ability: 'charge' },
+      { id: 'gjenferd', name: 'Revenants', armor: 'Medium', dmgType: 'Spell', ability: 'stealth' },
+      { id: 'brannhunder', name: 'Fire Hounds', armor: 'Medium', dmgType: 'Spell', ability: 'burn' },
+      { id: 'kobolder', name: 'Kobolds', armor: 'Heavy', dmgType: 'Piercing', ability: 'shield' }
+    ]},
+    { n: 10, title: 'Mini-boss', boss: true, count: 6, hp: 560, dmg: 28, cd: 1.1, speed: 1.2, bounty: 10, leak: 1,
+      bossHp: 18000, bossDmg: 100, bossCd: 1.4, bossSpeed: 0.9, bossBounty: 120, bossLeak: 15, variants: [
+      { id: 'jernbjelle', name: 'Iron Bell', armor: 'Heavy', dmgType: 'Slashing', ability: 'regen', regen: 0.02, bossHpMul: 0.8 },
+      { id: 'ildvette', name: 'Fire Wight', armor: 'Medium', dmgType: 'Spell', ability: 'burn', burnDps: 15, bossHpMul: 0.9 },
+      { id: 'steinkolossen', name: 'Stone Colossus', armor: 'Heavy', dmgType: 'Piercing', ability: 'frontal', bossHpMul: 0.85 },
+      { id: 'hjortekongen', name: 'Stag King', armor: 'Light', dmgType: 'Piercing', ability: 'minionheal', bossHpMul: 0.95 },
+      { id: 'myrheksa', name: 'Bog Witch', armor: 'Medium', dmgType: 'Spell', ability: 'mindcontrol', bossHpMul: 1 }
+    ]}
+  ]
+};

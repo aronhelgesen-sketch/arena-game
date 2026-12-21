@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena prototype</title>
+<meta name="claude:search" content="Playable 3D arena auto-battler prototype built with Three.js. Two armies deploy on opposite sides of one battlefield, then fight automatically. Squads persist between rounds, supply grows each round, surviving enemies damage your Commander. Iron Clan soldiers against Wildwood beasts, with a damage/armor matrix and unit levels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16120e;--panel:rgba(26,21,16,.93);--line:rgba(241,232,216,.14);--ink:#f1e8d8;--dim:#bfb29c;--acc:#e4572e;--gold:#f2c14e;
+--slash:#e4572e;--pierce:#f2c14e;--magic:#9b7bff;--heavy:#8794a8;--medium:#b07f50;--light:#e6d7a3;--you:#3d8bfd;--foe:#e0453a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+h1,h2,h3,.sc{font-family:"Alegreya Sans SC","Alegreya Sans",sans-serif;font-weight:800;letter-spacing:.01em;margin:0;line-height:1.05}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:#2a221a;border-radius:8px;min-height:44px;padding:0 14px}
+button:hover{background:#352b21}button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.primary:hover{background:#f06a42}
+button:disabled{opacity:.45;cursor:default}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#view{position:relative;overflow:hidden}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);z-index:2}
+#hud .wave{font-size:22px}
+#hud .phase{color:var(--dim);font-size:15px;min-width:9em}
+.stat{display:flex;align-items:center;gap:8px;font-weight:700}
+.gold{color:var(--gold);font-size:20px}
+.ess{color:#c4a8ff;font-size:18px}
+.card.ess .cs{color:#c4a8ff}
+.tabs{display:flex;flex-direction:column;gap:6px;flex:none}
+.tabs button{min-height:34px;font-weight:700;font-size:14px}
+.tabs button.on{background:#4a3c2e;border-color:var(--gold)}
+#info .mrc{color:#c4a8ff;font-weight:700}
+.inc{color:var(--dim);font-size:15px}
+.king{display:flex;align-items:center;gap:6px;font-size:14px}
+.bar{width:70px;height:10px;border-radius:5px;background:#3a3027;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--you);transition:width .3s}
+.king.ai .bar i{background:var(--foe)}
+#hud .sp{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+#hud .sp button{min-width:44px;padding:0 10px}
+#hud .sp button.on{background:#4a3c2e;border-color:var(--gold)}
+#info{position:absolute;top:10px;right:10px;width:min(290px,calc(100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;z-index:2}
+#info .lbl{font-size:13px;color:var(--dim)}
+#info h2{font-size:26px;margin:2px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:#2f261d;border:1px solid var(--line)}
+.chip b{width:10px;height:10px;border-radius:3px;display:inline-block}
+#info p{margin:6px 0 0;font-size:15px;color:var(--dim)}
+#info .ctr{color:var(--ink);font-weight:700}
+#info details{margin-top:8px;font-size:14px}
+#info summary{cursor:pointer;color:var(--dim);min-height:28px}
+table.mx{border-collapse:collapse;width:100%;margin-top:6px;font-size:13px}
+table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:center}
+.hi{color:#7fe08a;font-weight:700}.lo{color:#ff8a72}
+#sel{position:absolute;left:10px;bottom:10px;width:min(270px,calc(100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;z-index:2;display:none}
+#sel h3{font-size:22px}
+#sel .row{display:flex;gap:8px;margin-top:10px}
+#sel .row button{flex:1}
+#sel .st{font-size:14px;color:var(--dim);margin-top:4px}
+.kills{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.kills div{background:#2a221a;border-radius:8px;padding:6px 10px}
+.kills span,.kills small{display:block;font-size:13px;color:var(--dim)}
+.kills b{display:block;font-size:24px;line-height:1.1;color:var(--gold)}
+#shop{display:flex;gap:8px;padding:8px 10px;background:var(--panel);border-top:1px solid var(--line);overflow-x:auto;z-index:2}
+.card{flex:1 0 128px;max-width:200px;text-align:left;padding:8px 10px;min-height:76px;display:flex;flex-direction:column;gap:2px;border-radius:10px;position:relative}
+.card .nm{font-weight:700;font-size:15px;line-height:1.1}
+.card .rl{font-size:12px;color:var(--dim);line-height:1.15}
+.card .cs{color:var(--gold);font-weight:700;font-size:15px}
+.card .key{position:absolute;top:6px;right:8px;font-size:12px;color:var(--dim)}
+.card.on{border-color:var(--gold);background:#3b3024;box-shadow:inset 0 0 0 1px var(--gold)}
+.card .chips{margin:2px 0 0}
+#msg{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:8px 16px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:3;white-space:nowrap}
+#msg.show{opacity:1}
+[hidden]{display:none!important}
+.ov{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 30%,rgba(60,42,26,.55),rgba(14,11,8,.92));overflow:auto}
+.ov .box{width:min(880px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px clamp(16px,4vw,32px)}
+.ov h1{font-size:clamp(32px,6vw,50px)}
+.ov .sub{color:var(--dim);margin:8px 0 18px;max-width:62ch}
+.facs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.fac{text-align:left;padding:12px;min-height:110px;border-radius:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.fac h3{font-size:20px}
+.fac p{margin:0;font-size:14px;color:var(--dim)}
+.fac.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#3b3024}
+.fac .tag{font-size:12px;font-weight:700;color:var(--dim)}
+.fac.art{padding:0;min-height:200px;overflow:hidden;justify-content:space-between;gap:0;align-items:stretch;background-color:#111;background-size:cover;background-position:center 22%}
+.fac.art .top{display:flex;flex-direction:column;gap:3px;padding:9px 11px 26px;background:linear-gradient(rgba(0,0,0,.85),rgba(0,0,0,.55) 60%,transparent)}
+.fac.art h3{color:#fff;text-shadow:0 1px 2px #000}
+.fac.art p{color:#e8e0d0;text-shadow:0 1px 2px #000}
+.fac.art .bot{display:flex;flex-direction:column;gap:4px;padding:7px 11px 8px;background:rgba(0,0,0,.88);border-top:1px solid rgba(242,193,78,.35)}
+.fac.art .tag{color:var(--gold)}
+.fac.art.on{box-shadow:inset 0 0 0 2px var(--gold)}
+.fac.art:disabled{filter:saturate(.35) brightness(.75)}
+.go{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:18px}
+.go label{display:flex;flex-direction:column;font-size:13px;color:var(--dim);gap:4px}
+.go input{font:inherit;font-size:16px;color:var(--ink);background:#2a221a;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;width:9em}
+.go .primary{margin-left:auto;font-size:18px;padding:0 26px}
+.how{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 24px;font-size:14px;color:var(--dim)}
+.how p{margin:0}
+.how b{color:var(--ink)}
+.small{font-size:13px;color:var(--dim);margin-top:14px}
+#end .res{font-size:18px;margin:10px 0}
+#end .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+#end .grid div{background:#2a221a;border-radius:10px;padding:10px 12px}
+#end .grid b{display:block;font-size:26px}
+@media(max-width:700px){
+ #hud{gap:4px 12px;padding:6px 10px}#hud .wave{font-size:18px}.bar{width:56px}
+ #info{top:auto;bottom:10px;right:10px;width:calc(100% - 20px);padding:8px 12px}
+ #info h2{font-size:20px;margin:0 0 4px}#info p{display:none}#info details{display:none}
+ #sel{bottom:10px;z-index:3}
+ .card{flex-basis:112px;min-height:68px}.card .rl{display:none}
+ #hud .sp{margin-left:0;width:100%}#hud .sp button{min-height:40px;padding:0 8px}#bCam{flex:1}
+ .card .chips{flex-wrap:nowrap}.card .chip{font-size:12px;padding:1px 6px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#info .lst{color:var(--ink)}
+.card.plus{flex:0 0 110px;align-items:center;justify-content:center;text-align:center;border-style:dashed;border-width:2px}
+.card.plus .pl{font-size:40px;line-height:1;color:var(--gold);font-weight:800}
+#unlock{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(760px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;z-index:4}
+#unlock .uh{display:flex;align-items:center;gap:12px;margin-bottom:10px}#unlock .uh h3{font-size:22px}#unlock .uh span{color:var(--dim);font-size:14px}
+#unlock .uh button{margin-left:auto;min-width:44px}
+#unlock .ug{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+#unlock .card{max-width:none}
+.xp{position:relative;height:18px;border-radius:9px;background:#2a221a;margin-top:6px;overflow:hidden}
+.tech{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:6px 8px;border-radius:8px;background:#2a221a;border:1px solid #5a4630}
+.tech small{display:block;opacity:.75;font-size:11px}
+.tech.own{border-color:#d9a93a}
+.xp i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#a87a18,#f2c14e)}
+.xp span{position:relative;font-size:12px;font-weight:700;padding:0 8px;line-height:18px;color:var(--ink)}
+.online{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#221c15}
+.online h3{font-size:22px}.online p{margin:6px 0 0;font-size:14px;color:var(--dim)}
+.online .go{margin-top:10px}.online .net{color:var(--gold);font-weight:700;font-size:16px}
+.unl{flex:none;display:flex;flex-direction:column;justify-content:center;padding:0 8px;font-size:12px;color:var(--dim)}
+.unl b{font-size:22px;color:var(--ink)}
+.card.locked{background:#1f1a14;border-style:dashed}
+/* splash art-kort */
+.card.art{padding:0;min-height:150px;overflow:hidden;justify-content:space-between;gap:0;background-color:#111;background-size:cover;background-position:center 22%}
+.card.art .top{display:flex;flex-direction:column;gap:2px;padding:7px 26px 22px 9px;background:linear-gradient(rgba(0,0,0,.85),rgba(0,0,0,.55) 60%,transparent)}
+.card.art .nm{color:#fff;text-shadow:0 1px 2px #000}
+.card.art .rl{color:#e8e0d0;text-shadow:0 1px 2px #000}
+.card.art .bot{display:flex;flex-direction:column;gap:3px;padding:6px 9px 7px;background:rgba(0,0,0,.88);border-top:1px solid rgba(242,193,78,.35)}
+.card.art .key{color:#fff;text-shadow:0 1px 2px #000;z-index:1}
+.card.art.locked{filter:saturate(.35) brightness(.75)}
+.card.art.locked:not(:disabled){filter:saturate(.6) brightness(.9)}
+.card.art.on{box-shadow:inset 0 0 0 2px var(--gold)}
+#bRestart.confirm{background:#a8352c;color:#fff;border-color:#e0453a}
+.card.art .chips{flex-wrap:nowrap}.card.art .chip{font-size:12px;padding:1px 6px}
+#shop .card{flex:0 0 150px}
+#shop .card .chips{flex-wrap:nowrap}#shop .card .chip{font-size:12px;padding:1px 6px}
+.card.locked .cs{color:var(--dim)}
+.card.locked:not(:disabled) .cs{color:var(--gold)}
+.cmd{display:flex;align-items:center;gap:6px;font-size:14px}
+.cmd .bar{width:90px}
+.cmd.ai .bar i{background:var(--foe)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <span class="wave sc" id="hRound">Round 1</span>
+    <span class="phase" id="hPhase">Deploy</span>
+    <span class="stat gold" id="hSup">0 supply</span>
+    <span class="inc" id="hInc"></span>
+    <span class="cmd"><span id="hMeL">You</span><span class="bar"><i id="hMe"></i></span><span id="hMeN"></span></span>
+    <span class="cmd ai"><span id="hOppL">AI</span><span class="bar"><i id="hAi"></i></span><span id="hAiN"></span></span>
+    <span class="sp">
+      <button data-speed="1" class="on">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button>
+      <button id="bRestart" title="Start a new match">Restart</button>
+      <button id="bStart" class="primary">Start battle</button>
+    </span>
+  </div>
+  <div id="view">
+    <div id="info"></div>
+    <div id="sel"></div>
+    <div id="msg"></div>
+    <div id="unlock" hidden></div>
+  </div>
+  <div id="shop"></div>
+</div>
+
+<div class="ov" id="start">
+  <div class="box">
+    <h1>Arena: prototype</h1>
+    <p class="sub">Two armies, one battlefield. Pick your first unit below. During the match you can unlock up to 6 unit types in total from the whole roster. Each round you spend supply on squads and place them in your half, then both armies fight on their own. Your squads stay for the rest of the match and come back at full health every round.</p>
+    <div class="facs" id="facs"></div>
+    <div class="go">
+      <label for="seed">Seed<input id="seed" inputmode="numeric" autocomplete="off"></label>
+      <button id="bRnd">New seed</button>
+      <button id="bGo2">2 vs 2 with AI teammate</button>
+      <button id="bGo" class="primary">Play 1 vs 1</button>
+    </div>
+    <div class="online" id="online">
+      <h3>Play online with a friend</h3>
+      <p>Pick your first unit above. The host creates a game and sends the code. Friends type it and press Join. In 2 vs 2 the first friend becomes your teammate, the next ones your enemies, and empty places are played by the AI. Friends need access to this page.</p>
+      <div class="go">
+        <button id="bHost">Create 1 vs 1</button>
+        <button id="bHost2">Create 2 vs 2</button>
+        <label for="code">Game code<input id="code" autocomplete="off" maxlength="8"></label>
+        <button id="bJoin">Join game</button>
+        <button id="bNetGo" class="primary" hidden>Start online match</button>
+      </div>
+      <p class="net" id="netMsg" aria-live="polite"></p>
+    </div>
+    <div class="how">
+      <p><b>Unlock:</b> press the + field at the bottom to open the unit menu, then pick a unit to unlock it for 75 supply. You can have at most 6 unit types, so choose carefully.</p>
+      <p><b>Deploy:</b> pick an unlocked squad (keys 1–6), then click a square in your half (the blue line marks the front).</p>
+      <p><b>Hidden placement:</b> the AI deploys at the same time. You see its new squads when the battle starts.</p>
+      <p><b>Counter:</b> Spell beats Heavy, Piercing beats Medium, Slashing beats Light (125%). Read the AI army and adapt.</p>
+      <p><b>Ranks:</b> each rank adds +100% of a squad's base HP and damage. Rank up in deploy for 50% of its base cost, or earn XP in battle: 50% of a kill's XP goes to the killer, 50% to the others that damaged it. A squad that flashes gold ranks up after the battle.</p>
+      <p><b>Locked in:</b> squads stay where you put them. Only squads bought this round can be refunded.</p>
+      <p><b>Commander HP:</b> every enemy figure left standing after a battle damages you. Reach 0 and you lose.</p>
+    </div>
+    <p class="small">Same placeholder figures as the lane prototype. Blue ring = your army, red ring = the AI army.</p>
+  </div>
+</div>
+
+<div class="ov" id="end" hidden>
+  <div class="box">
+    <h1 id="eTitle">Victory</h1>
+    <p class="res" id="eRes"></p>
+    <div class="grid" id="eGrid"></div>
+    <div class="go">
+      <button id="bSame">Play again, same seed</button>
+      <button id="bNew" class="primary">New match</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="sim.js"></script>
+<script src="battle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="net-web.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
