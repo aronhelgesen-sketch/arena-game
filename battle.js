@@ -164,9 +164,22 @@ Battle.prototype.start = function () {
   this.reset(); this.active = true; this.t = 0;
 };
 
+// Skade-multiplikator: armor demper Physical, magic armor demper Spell (DATA.matrix + DATA.magicArmor)
+function dmgMult(type, def) {
+  var m = (DATA.matrix[type] || DATA.matrix.Physical)[def.armor];
+  if (type === 'Spell' && def.magicArmor) m *= 1 - DATA.magicArmor;
+  return m;
+}
+// Hvilken damage-type gjør mest skade mot disse squadene (vektet med pris og rank)? Brukes av AI og infoboksen.
+function bestDmgVs(placed) {
+  var tot = { Physical: 0, Spell: 0 }, w = 0;
+  placed.forEach(function (p) { var d = DATA.units[p.type], v = squadCost(p.type) * p.level; w += v; tot.Physical += v * dmgMult('Physical', d); tot.Spell += v * dmgMult('Spell', d); });
+  if (!w) return null;
+  return { type: tot.Spell >= tot.Physical ? 'Spell' : 'Physical', Physical: tot.Physical / w, Spell: tot.Spell / w };
+}
 Battle.prototype.damage = function (src, t, amount, raw, effect) {
   if (!t.alive) return;
-  var a = raw ? amount : amount * DATA.matrix[src.dmgType][t.armor];
+  var a = raw ? amount : amount * dmgMult(src.dmgType, t.def);
   if (!raw && src.def.vsFlying && t.flying) a *= src.def.vsFlying;
   if (t.curseT > 0) a *= 1 + t.curseAmt;                       // Seeress-curse
   if (t.projRes && !raw && !effect && src.range >= 2) a *= 1 - t.projRes;   // Shield Wall: mindre skade fra prosjektiler (alle angrep med range 2+)
@@ -388,10 +401,9 @@ Battle.prototype.grow = function () {
 function arenaAIBasic(me, opps, round, rng) {
   opps = [].concat(opps);
   var U = DATA.units;
-  var armorVal = { Heavy: 0, Medium: 0, Light: 0 };
-  opps.forEach(function (opp) { opp.placed.forEach(function (p) { if (p.round < round) armorVal[U[p.type].armor] += squadCost(p.type) * p.level; }); });
-  var top = Object.keys(armorVal).sort(function (a, b) { return armorVal[b] - armorVal[a]; })[0];
-  var ctr = round === 0 ? null : DATA.counter[top];
+  var seenP = []; opps.forEach(function (opp) { opp.placed.forEach(function (p) { if (p.round < round) seenP.push(p); }); });
+  var bd = round === 0 ? null : bestDmgVs(seenP);
+  var ctr = bd ? bd.type : null;
   var oppAir = opps.some(function (opp) { return opp.placed.some(function (p) { return p.round < round && U[p.type].flying; }); });
   var antiAir = function (id) { return U[id].range >= 2 && !U[id].groundOnly; };
   // lås opp én ny unit per runde: en tank hvis vi mangler, ellers en som kontrer motstanderen

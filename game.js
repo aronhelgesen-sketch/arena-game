@@ -4,10 +4,10 @@ const $ = id => document.getElementById(id);
 const VIS = 1.5;
 const COLORS = {
   Heavy: 0x8794a8, Medium: 0xb07f50, Light: 0xe6d7a3,
-  Slashing: '#e4572e', Piercing: '#f2c14e', Spell: '#9b7bff',
+  Slashing: '#e4572e', Piercing: '#f2c14e', Spell: '#9b7bff', Physical: '#e4572e', Magic: '#4fc3ff',
   you: 0x3d8bfd, foe: 0xe0453a, charm: 0xb36bff
 };
-const CSSC = { Heavy: '#8794a8', Medium: '#b07f50', Light: '#e6d7a3', Slashing: '#e4572e', Piercing: '#f2c14e', Spell: '#9b7bff' };
+const CSSC = { Heavy: '#8794a8', Medium: '#b07f50', Light: '#e6d7a3', Slashing: '#e4572e', Piercing: '#f2c14e', Spell: '#9b7bff', Physical: '#e4572e', Magic: '#4fc3ff' };
 const A = ARENA, D = A.depth, C = A.cell;
 let W = A.width;
 
@@ -316,12 +316,12 @@ function makeIcon(type) {
   const x = c.getContext('2d');
   x.fillStyle = 'rgba(20,16,12,.85)'; x.beginPath(); x.roundRect(4, 4, 56, 56, 12); x.fill();
   x.strokeStyle = CSSC[type]; x.fillStyle = CSSC[type]; x.lineWidth = 6; x.lineCap = 'round';
-  if (type === 'Slashing') { x.beginPath(); x.moveTo(18, 46); x.lineTo(46, 18); x.moveTo(26, 50); x.lineTo(50, 26); x.stroke(); }
+  if (type === 'Slashing' || type === 'Physical') { x.beginPath(); x.moveTo(18, 46); x.lineTo(46, 18); x.moveTo(26, 50); x.lineTo(50, 26); x.stroke(); }
   else if (type === 'Piercing') { x.beginPath(); x.moveTo(16, 48); x.lineTo(44, 20); x.stroke(); x.beginPath(); x.moveTo(50, 14); x.lineTo(34, 18); x.lineTo(46, 30); x.closePath(); x.fill(); }
   else { x.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? 9 : 21; x.lineTo(32 + Math.cos(a) * rr, 32 + Math.sin(a) * rr); } x.closePath(); x.fill(); }
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
 }
-['Slashing', 'Piercing', 'Spell'].forEach(t => iconTex[t] = makeIcon(t));
+['Slashing', 'Piercing', 'Spell', 'Physical'].forEach(t => iconTex[t] = makeIcon(t));
 
 function textSprite(txt, color) {
   const c = document.createElement('canvas'); c.width = 128; c.height = 64;
@@ -1187,7 +1187,7 @@ function spawnFx(li, ev) {
 }
 // Gnister der et angrep treffer. Magi gir lilla glitter, ild gir flammer, stål gir hvite gnister.
 function hitSparks(x, y, z, col, type) {
-  if (type === 'Slashing') burst(x, y, z, 0xfff0d0, 4, 2.5, 0.25, 0.12);
+  if (type === 'Slashing' || type === 'Physical') burst(x, y, z, 0xfff0d0, 4, 2.5, 0.25, 0.12);
   burst(x, y, z, col, type === 'Spell' ? 6 : 3, type === 'Spell' ? 1.6 : 2, 0.35, type === 'Spell' ? 0.22 : 0.14, type === 'Spell' ? 0 : 6);
   const fl = new THREE.Sprite(glowMat(col, 0.9)); fl.position.set(x, y, z); scene.add(fl);
   fx.push({ o: fl, t: 0, life: 0.15, upd: (f, p) => { f.o.scale.setScalar(0.3 + p * 0.5); f.o.material.opacity = 0.9 * (1 - p); } });
@@ -1228,6 +1228,8 @@ const ro = new ResizeObserver(placeCamera); ro.observe(view);
 
 // ---------- UI ----------
 const chip = (label, key) => `<span class="chip"><b style="background:${CSSC[key]}"></b>${label}</span>`;
+// armor-chip, pluss en Magic-chip for units med magic armor
+const armorChips = (d, suffix = '') => chip(d.armor + suffix, d.armor) + (d.magicArmor ? chip('Magic' + suffix, 'Magic') : '');
 function toast(t) { const m = $('msg'); m.textContent = t; m.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => m.classList.remove('show'), 2200); }
 const figs = id => squadSize(id) * (DATA.units[id].pack || 1);
 const uname = id => DATA.units[id].name + (figs(id) > 1 ? ' ×' + figs(id) : '');
@@ -1239,16 +1241,16 @@ function renderStarts() {
     const d = DATA.units[id], tag = squadCost(id) + ' supply per squad';
     if (d.art) return `<div class="fac info art" style="background-image:url('${d.art}')">
       <span class="top"><h3>${uname(id)}</h3><p>${d.role}</p></span>
-      <span class="bot"><span class="chips">${chip(d.dmgType, d.dmgType)}${chip(d.armor, d.armor)}</span><span class="tag">${tag}</span></span></div>`;
+      <span class="bot"><span class="chips">${chip(d.dmgType, d.dmgType)}${armorChips(d)}</span><span class="tag">${tag}</span></span></div>`;
     return `<div class="fac info"><span class="tag">${tag}</span><h3>${uname(id)}</h3>
-      <p>${d.role}</p><span class="chips">${chip(d.dmgType, d.dmgType)}${chip(d.armor, d.armor)}</span></div>`;
+      <p>${d.role}</p><span class="chips">${chip(d.dmgType, d.dmgType)}${armorChips(d)}</span></div>`;
   }).join('');
 }
 // Butikken: bare opplåste units nederst. Pluss-feltet åpner hele unit-menyen der du låser opp nye (maks 6).
 function unitCard(id, me, key) {
   const d = DATA.units[id], open = me.unlocked.includes(id);
   const keyH = key ? `<span class="key">${key}</span>` : open ? '<span class="key">✓</span>' : '';
-  const chipsH = `<span class="chips">${chip(d.dmgType, d.dmgType)}${chip(d.armor, d.armor)}</span>`;
+  const chipsH = `<span class="chips">${chip(d.dmgType, d.dmgType)}${armorChips(d)}</span>`;
   const costH = `<span class="cs">${open ? squadCost(id) + ' supply' : me.unlocked.length >= A.maxUnlocked ? 'Max 6 unlocked' : 'Unlock ' + A.unlockCost}</span>`;
   // Kort med splash art: bildet fyller kortet, navnet står øverst på mørk toning, typer og pris nederst på en svart stripe
   if (d.art) return `<button class="card art${open ? '' : ' locked'}${G.sel === id ? ' on' : ''}" data-unit="${id}" title="${d.name}: ${d.role}" style="background-image:url('${d.art}')">
@@ -1314,8 +1316,9 @@ function renderInfo() {
     fp.filter(p => p.round < G.round).forEach(p => arm[DATA.units[p.type].armor] += squadCost(p.type) * p.level);
     const tot = arm.Heavy + arm.Medium + arm.Light;
     if (tot) {
-      const top = Object.keys(arm).sort((a, b) => arm[b] - arm[a])[0];
-      h += `<p>Visible enemy army: ${Object.keys(arm).filter(k => arm[k]).map(k => chip(k + ' ' + Math.round(arm[k] / tot * 100) + '%', k)).join(' ')}</p><p class="ctr">Mostly ${top}: counter with ${DATA.counter[top]} damage.</p>`;
+      const bd = bestDmgVs(fp.filter(p => p.round < G.round));
+      let mag = 0; fp.filter(p => p.round < G.round && DATA.units[p.type].magicArmor).forEach(p => mag += squadCost(p.type) * p.level);
+      h += `<p>Visible enemy army: ${Object.keys(arm).filter(k => arm[k]).map(k => chip(k + ' ' + Math.round(arm[k] / tot * 100) + '%', k)).join(' ')}${mag ? ' ' + chip('Magic ' + Math.round(mag / tot * 100) + '%', 'Magic') : ''}</p><p class="ctr">Physical hits them for ${Math.round(bd.Physical * 100)}%, Spell for ${Math.round(bd.Spell * 100)}%: ${bd.type} works best.</p>`;
     } else h += `<p class="ctr">Round 1: the enemy army is still unknown.</p>`;
   } else if (G.phase === 'battle') {
     h += `<h2>Battle!</h2><p>Your team alive: <b>${count(SIDE())}</b> · Enemy alive: <b>${count(1 - SIDE())}</b></p>`;
@@ -1338,7 +1341,7 @@ function renderSel() {
     <div class="xp"><i style="width:${Math.min(100, (p.xp || 0) / xpNeed(p) * 100)}%"></i><span>XP ${fmt(p.xp)} / ${fmt(xpNeed(p))}${ready ? ' · ready to rank up!' : ''}</span></div>`;
   if (G.phase === 'battle') { box.innerHTML = head + stats; rangeRing.visible = false; return; }
   const fresh = p.round === G.round;
-  box.innerHTML = head + `<div class="chips">${chip(d.dmgType, d.dmgType)}${chip(d.armor, d.armor)}</div>${stats}
+  box.innerHTML = head + `<div class="chips">${chip(d.dmgType, d.dmgType)}${armorChips(d)}</div>${stats}
     <div class="st">Per figure: HP ${Math.round(s.hp / (d.pack || 1))} · damage ${Math.round(s.dmg / (d.pack || 1))} · range ${s.range}</div>
     <div class="row"><button id="bUp" class="primary" ${up === null || !ready || me.supply < up ? 'disabled' : ''} title="${ready ? '' : 'Needs 100% XP from battles first'}">${up === null ? 'Max rank' : ready ? 'Rank up ' + up : 'Needs XP'}</button>
     <button id="bSell" ${fresh ? '' : 'disabled title="Only squads bought this round can be refunded"'}>${fresh ? 'Refund' : 'Locked'}</button></div>` +
@@ -1350,10 +1353,11 @@ function renderSel() {
 }
 // Tooltip i topplinjen: hvilke damage-typer er gode mot hvilke armor-typer (fra DATA.matrix)
 function renderDmgTip() {
-  const arm = ['Heavy', 'Medium', 'Light'], typ = Object.keys(DATA.matrix);
-  let h = '<table><tr><th></th>' + arm.map(a => `<th>${chip(a, a)}</th>`).join('') + '</tr>';
-  typ.forEach(t => { h += `<tr><th style="text-align:left">${chip(t, t)}</th>` + arm.map(a => { const v = DATA.matrix[t][a]; return `<td class="${v > 1 ? 'hi' : v < 1 ? 'lo' : 'mid'}">${Math.round(v * 100)}%</td>`; }).join('') + '</tr>'; });
-  h += '</table><p>' + arm.map(a => `<b>${DATA.counter[a]}</b> beats ${a}`).join(' · ') + '. Green = strong, red = weak.</p>';
+  const arm = ['Heavy', 'Medium', 'Light'], cell = v => `<td class="${v >= 1 ? 'hi' : v <= 0.6 ? 'lo' : 'mid'}">${Math.round(v * 100)}%</td>`;
+  let h = '<table><tr><th></th>' + arm.map(a => `<th>${chip(a, a)}</th>`).join('') + `<th>${chip('Magic', 'Magic')}</th></tr>`;
+  h += `<tr><th style="text-align:left">${chip('Physical', 'Physical')}</th>` + arm.map(a => cell(DATA.matrix.Physical[a])).join('') + `<td class="mid">—</td></tr>`;
+  h += `<tr><th style="text-align:left">${chip('Spell', 'Spell')}</th>` + arm.map(a => cell(DATA.matrix.Spell[a])).join('') + cell(1 - DATA.magicArmor) + '</tr>';
+  h += `</table><p>Damage dealt. Heavy, Medium and Light armor only reduce Physical damage (−${Math.round((1 - DATA.matrix.Physical.Heavy) * 100)}% / −${Math.round((1 - DATA.matrix.Physical.Medium) * 100)}% / −${Math.round((1 - DATA.matrix.Physical.Light) * 100)}%). Spell damage hits everything fully, except units with Magic armor (−${Math.round(DATA.magicArmor * 100)}%).</p>`;
   $('dmgTip').innerHTML = h;
 }
 // Klikk på en fiende: vis bare navn, damage-type og armor-type
@@ -1361,7 +1365,7 @@ function renderFoe() {
   const box = $('foe'), e = G.foe;
   if (!e || (G.phase !== 'deploy' && G.phase !== 'battle')) { box.style.display = 'none'; return; }
   const d = DATA.units[e.type];
-  box.innerHTML = `<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${chip(d.armor + ' armor', d.armor)}</span>`;
+  box.innerHTML = `<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${armorChips(d, ' armor')}</span>`;
   box.style.display = 'block';
 }
 function pickFoe(ev) {
