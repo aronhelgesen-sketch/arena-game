@@ -1492,7 +1492,7 @@ async function netOpen(role, code, mode) {
   if (!code) { netStatus('Type the code your friend gave you.'); return; }
   try { NET.room = await NET.api.join('arena-' + code); } catch (e) { netStatus('Could not open the game room. Try again.'); return; }
   NET.role = role; NET.code = code; NET.mode = mode || '1v1';
-  NET.room.presence({ v: 1, role, mode: NET.mode, go: false, round: -1, ready: false });
+  NET.room.presence({ v: 1, role, mode: NET.mode, go: false, round: -1, ready: false, ver: window.GAME_VERSION || '' });
   NET.room.onPeers(() => netCheck());
   netCheck();
 }
@@ -1545,6 +1545,10 @@ function netCheck() {
   }
   if (G.online || $('start').hidden) return;
   const code = NET.code.toUpperCase(), slots = NET.mode === '2v2' ? 3 : 1;
+  // ulik versjon hos spillerne gir ulike regler: be alle laste siden på nytt
+  const peersV = NET.role === 'host' ? netGuests() : [netHost()].filter(Boolean);
+  const odd = peersV.find(p => (p.presence.ver || '') !== (window.GAME_VERSION || ''));
+  if (odd) { netStatus('Different game versions (you: ' + (window.GAME_VERSION || '?') + ', friend: ' + (odd.presence.ver || 'older') + '). Both of you reload the page with Cmd + Shift + R (Ctrl + F5 on Windows).'); $('bNetGo').hidden = true; return; }
   if (NET.role === 'host') {
     const n = Math.min(netGuests().length, slots);
     netStatus('Game code: ' + code + ' (' + (NET.mode === '2v2' ? '2 vs 2' : '1 vs 1') + '). Friends joined: ' + n + ' / ' + slots + '. ' + (n ? 'Press Start when everyone is in' + (n < slots ? '; empty places are played by the AI.' : '.') : 'Send the code to your friends.'));
@@ -1688,7 +1692,7 @@ window.__pt = (x, z) => { const v = new THREE.Vector3(x, 0, z).project(camera), 
 window.__G = G; window.__meshes = meshes; window.__NET = NET;   // hjelp for automatiske tester
 
 // ---------- Start ----------
-renderStarts(); renderDmgTip();
+renderStarts(); renderDmgTip(); $('ver').textContent = 'Version ' + (window.GAME_VERSION || '?');
 $('seed').value = newSeed();
 placeCamera();
 // En liten demo bak startskjermen
