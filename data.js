@@ -3,8 +3,8 @@
 var DATA = {
   matrix: {
     Spell:    { Heavy: 1.25, Medium: 1.0,  Light: 0.75 },
-    Slashing: { Heavy: 1.0,  Medium: 0.75, Light: 1.5 },    // Aron 21.12: Slashing sterkere mot Light
-    Piercing: { Heavy: 0.75, Medium: 1.5,  Light: 1.0 }     // Aron 21.12: Piercing sterkere mot Medium
+    Slashing: { Heavy: 1.0,  Medium: 0.75, Light: 1.25 },
+    Piercing: { Heavy: 0.75, Medium: 1.25, Light: 1.0 }
   },
   counter: { Heavy: 'Spell', Medium: 'Piercing', Light: 'Slashing' },
 
