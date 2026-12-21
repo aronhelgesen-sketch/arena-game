@@ -5,7 +5,7 @@ var ARENA = {
   cols: 16, rows: 8, cell: 1,           // utplasseringssone per spiller: 16 x 8 ruter à 1 x 1 meter, én figur per rute
   width: 16, depth: 26,                 // hele slagmarken i meter
   startHp: 100,                         // Commander HP
-  startSupply: 400,
+  startSupply: 350,                     // Aron 21.12
   income: function (round) { return 150 + 40 * round; },   // supply etter hver runde (Aron 21.12: nye priser 100/150/200/300, så økonomien er skalert ca. x1,6)
   deployTime: 45, battleTime: 60, maxRounds: 12,
   maxUnlocked: 6, unlockCost: 75,       // alle units i én pool: start med én type, lås opp flere (maks 6)
