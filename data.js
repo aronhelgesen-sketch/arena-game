@@ -91,7 +91,7 @@ var DATA = {
       techs: [{ id: 'sunder', name: 'Sunder Armor', desc: 'Enemies within 3 squares have their armor lowered one step (Heavy to Medium to Light to none)', sunder: 3 }] },
     // Ogre: stor og treg, svinger en kølle som treffer flere fiender rundt målet
     ogre: { name: 'Ogre', role: 'Heavy melee (club smash hits a small area)', dmgType: 'Physical', armor: 'Medium', cost: 400,
-      hp: 2070, dmg: 140, cd: 1.6, range: 1.2, speed: 1.44, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre', art: 'art/ogre-club.jpg',
+      hp: 2240, dmg: 151, cd: 1.6, range: 1.2, speed: 1.44, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre', art: 'art/ogre-club.jpg',
       techs: [{ id: 'quake', name: 'Earthshaker', desc: 'Every smash hits a 50% larger radius', splashMult: 1.5 }] },
     flamepriest: { name: 'Archmage', role: 'AoE DPS (arcane comets)', dmgType: 'Spell', armor: 'Light', cost: 300,
       hp: 630, dmg: 73, cd: 1.6, range: 6.75, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest', art: 'art/archmage-staff.jpg',

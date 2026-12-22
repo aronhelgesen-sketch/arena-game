@@ -1811,7 +1811,7 @@ function renderHud() {
   const me = ME(), ai = OPP(), K = G.maxHp || A.startHp;
   if (!me) return;
   $('hRound').textContent = 'Round ' + (G.round + 1);
-  $('hPhase').textContent = G.phase === 'deploy' ? (G.ready ? 'Waiting for the others' : 'Deploy · ' + Math.max(0, Math.ceil(G.timer)) + ' s') : G.phase === 'battle' ? 'Battle · ' + Math.max(0, Math.ceil(A.battleTime - G.battle.t)) + ' s' + (lateBoost() > 1 ? ' · ⏩ 2× speed' : '') : '';
+  $('hPhase').textContent = G.phase === 'deploy' ? (G.ready ? 'Waiting for the others' : 'Deploy · ' + Math.max(0, Math.ceil(G.timer)) + ' s') : G.phase === 'battle' ? 'Battle · ' + Math.max(0, Math.ceil(G.battle.maxT - G.battle.t)) + ' s' + (lateBoost() > 1 ? ' · ⏩ 2× speed' : '') : '';
   $('hSup').textContent = Math.floor(me.supply) + ' gold';
   $('hInc').textContent = 'Next round +' + A.income(G.round);
   $('hOppL').textContent = G.mode === '2v2' ? 'Enemy team' : G.online ? 'Friend' : 'AI';
@@ -1943,7 +1943,7 @@ function startBattle() {
 }
 function beginBattle() {
   G.phase = 'battle'; G.sel = null; hover.visible = false; rangeRing.visible = false;
-  G.battle.start();
+  G.battle.start(G.round);
   toast('Round ' + (G.round + 1) + ': battle!');
   refresh();
 }
@@ -2185,7 +2185,7 @@ document.addEventListener('keydown', ev => {
 
 // ---------- Hovedløkke ----------
 const STEP = 1 / 30;
-const lateBoost = () => G.phase === 'battle' && G.battle && A.battleTime - G.battle.t <= 15 ? 2 : 1;
+const lateBoost = () => G.phase === 'battle' && G.battle && G.battle.maxT - G.battle.t <= 15 ? 2 : 1;
 let last = performance.now(), clock = 0, hudT = 0;
 // Går spillet tregt i tre sekunder på rad, skrus kvaliteten ned ett hakk: først lavere oppløsning, så uten skygger
 const QUAL = { step: 0, from: 0, n: 0, prev: 0 };

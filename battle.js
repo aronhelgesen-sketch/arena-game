@@ -2,18 +2,18 @@
 // Bygger på DATA (units, matrix) og hjelpefunksjoner fra sim.js (makeRng, growMult).
 
 var ARENA = {
-  cols: 24, rows: 10, cell: 1,          // utplasseringssone per spiller: 24 x 10 ruter à 1 x 1 meter, én figur per rute (Aron 22.12: +50 % bredde, +25 % lengde)
-  width: 24, depth: 35,                 // hele slagmarken i meter
+  cols: 36, rows: 10, cell: 1,          // utplasseringssone per spiller: 36 x 10 ruter à 1 x 1 meter, én figur per rute (Aron 22.12: først 16 til 24 bred, så 36)
+  width: 36, depth: 35,                 // hele slagmarken i meter
   // Borger (Aron 22.12): når en side av banen er ryddet, angriper figurene der motstanderens borg.
   castleHp: function (round) { return 600 + 500 * round; },   // vokser med rundene, fordi hærene gjør det (x antall spillere på laget)
-  castleLane: 6,                        // en side er ryddet når ingen fiende er nærmere enn dette sidelengs (en fjerdedel av bredden til hver side)
+  castleLane: 9,                        // en side er ryddet når ingen fiende er nærmere enn dette sidelengs (en fjerdedel av bredden til hver side)
   castleGuard: 6,                       // figurer som alt slår på borgen, snur bare for fiender så nær
   castleZ: 1.9,                         // hvor langt utenfor banen muren står
   broken: { speed: 0.2, dmg: 0.1, taken: 1.5 },   // borgen ødelagt: -80 % fart, -90 % skade, tar 50 % mer skade resten av kampen
   startHp: 100,                         // Commander HP
   startSupply: 350,                     // Aron 21.12
   income: function (round) { return 150 + 40 * round; },   // supply etter hver runde (priser 100/200/300/400 siden 22.12)
-  deployTime: 45, battleTime: 90, maxRounds: 12,
+  deployTime: 45, battleTime: function (round) { return 90 + 5 * round; }, maxRounds: 12,
   techCost: function (owned) { return 100 + 100 * owned; },   // pris på oppgraderinger (Aron 22.12): 100 for den første, 100 mer for hver du allerede har
   maxUnlocked: 6, unlockCost: 75,       // alle units i én pool: start med én type, lås opp flere (maks 6)
   // hvor mange figurer en kjøpt squad har. Prisen (cost i data.js) gjelder hele squaden, og stats (hp, dmg) gjelder hver figur.
@@ -167,6 +167,7 @@ Battle.prototype.reset = function () {
   this.entities = out; this.born = []; this.bornN = 0;
   // borgene har full HP i hver kamp
   var round = 0; this.armies.forEach(function (A) { A.placed.forEach(function (p) { if (p.round > round) round = p.round; }); });
+  this.maxT = ARENA.battleTime(round);   // maks tid: 90 s i runde 1, 5 s mer for hver runde
   var chp = ARENA.castleHp(round) * (ARENA.perSide || 1);
   this.castles = [0, 1].map(function (side) {
     return { castle: true, id: 'castle' + side, side: side, hp: chp, maxHp: chp, alive: true, x: ARENA.width / 2, z: side === 0 ? ARENA.depth + ARENA.castleZ : -ARENA.castleZ, radius: 0.4, flying: false, def: { armor: 'Medium' } };
@@ -181,9 +182,10 @@ Battle.prototype.hitCastle = function (src, c, amount) {
   c.hp -= amount; c.hitT = 0.15;
   if (c.hp <= 0) { c.hp = 0; c.alive = false; this.events.push({ k: 'castle', side: c.side, x: c.x, z: c.z }); }
 };
-Battle.prototype.start = function () {
+Battle.prototype.start = function (round) {
   this.armies.forEach(function (A) { A.placed.forEach(function (p) { p.waveDmg = 0; p.waveKills = 0; }); });
-  this.reset(); this.active = true; this.t = 0;
+  this.reset(); if (round !== undefined) this.maxT = ARENA.battleTime(round);
+  this.active = true; this.t = 0;
 };
 
 // Skade-multiplikator: armor demper Physical, magic armor demper Spell (DATA.matrix + DATA.magicArmor)
@@ -498,7 +500,7 @@ Battle.prototype.step = function (dt) {
   live.forEach(function (e) { e.x = Math.max(0.2, Math.min(ARENA.width - 0.2, e.x)); e.z = Math.max(-1.2, Math.min(ARENA.depth + 1.2, e.z)); });
 
   var alive0 = live.some(function (e) { return e.side === 0; }), alive1 = live.some(function (e) { return e.side === 1; });
-  if (!alive0 || !alive1 || this.t >= ARENA.battleTime) this.active = false;
+  if (!alive0 || !alive1 || this.t >= this.maxT) this.active = false;
 };
 
 // Dragonfire (Dragon-tech): ildkula deler seg i tre når den treffer. Hver kule spretter til hver sin nærmeste fiende, 4 til 10 ruter fra den første.
@@ -639,7 +641,7 @@ function seenArmy(a, round) { var c = cloneArmy(a); c.placed = c.placed.filter(f
 // Prøvekamp: poeng = verdien av egne overlevende minus fiendens overlevende, pluss bonus for seier
 function aiScore(me, allies, opps) {
   var arm = [me].concat(allies, opps), b = new Battle(arm); b.start();
-  var guard = 0; while (b.active && guard++ < 900) { b.step(0.1); var alv = 0; for (var q = 0; q < b.entities.length; q++) if (b.entities[q].alive) alv++; aiScore.work += alv * alv + 60; }
+  var guard = 0; while (b.active && guard++ < 2000) { b.step(0.1); var alv = 0; for (var q = 0; q < b.entities.length; q++) if (b.entities[q].alive) alv++; aiScore.work += alv * alv + 60; }
   var sc = 0, alive = [0, 0];
   b.entities.forEach(function (e) {
     if (!e.alive) return;

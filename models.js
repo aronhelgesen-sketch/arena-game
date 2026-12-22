@@ -380,7 +380,7 @@ window.ArenaModels = (() => {
   const DEF = {};
   DEF.shieldbearer = () => {
     const R = human({ legs: 'plate', torso: 'plate', arms: 'plate', face: false });
-    greatHelm(R, C.steel, C.gold); tabard(R); pauldron(R, 'armR', 1, C.steel, C.gold, 1.05); pauldron(R, 'armL', -1, C.steel, C.gold, 1.05);
+    greatHelm(R, C.steel, C.gold); tabard(R); cape(R, 'matte', 0x7c8088, 0.54, 0.38); pauldron(R, 'armR', 1, C.steel, C.gold, 1.05); pauldron(R, 'armL', -1, C.steel, C.gold, 1.05);
     R.on('weapon'); sword(R); R.joints.weapon.r = [PI / 2.3, 0, 0];
     R.joint('shield', 'body', -0.26, 0.45, 0.2, 0, -0.25, 0, 1.12); shieldPlate(R, C.steel, C.gold);
     return { R, anim: 'sword' };
