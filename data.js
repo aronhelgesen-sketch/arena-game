@@ -57,7 +57,7 @@ var DATA = {
       hp: 180, dmg: 34, cd: 2.0, range: 9, speed: 1.6, size: 0.95, splash: 1.5, groundOnly: true, model: 'mortar', art: 'art/mortar-shell.jpg',
       techs: [{ id: 'airburst', name: 'Airburst', desc: 'Every 5 s each mortar also fires a powerful shell at one flying enemy (2x damage)', airburst: 2, airburstCd: 5 }] },
     priest: { name: 'Field Priest', role: 'Healer', dmgType: 'Spell', armor: 'Light', cost: 100,
-      hp: 150, dmg: 20, cd: 1.0, range: 6, speed: 2.0, size: 0.75, heal: 37, healCd: 2.5, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg',
+      hp: 150, dmg: 20, cd: 1.33, range: 6, speed: 2.0, size: 0.75, heal: 37, healCd: 2.5, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg',
       techs: [{ id: 'ward', name: 'Holy Ward', desc: 'Healed units get a magic shield for 5 s that absorbs damage equal to the heal', ward: 1, wardDur: 5 }] },
     greatsword: { name: 'Slayer', role: 'Melee DPS', dmgType: 'Physical', armor: 'Light', cost: 200,
       hp: 525, dmg: 110, cd: 1.5, range: 1.1, speed: 2.0, size: 1.1, model: 'greatsword', art: 'art/greatsword-blade.jpg',

@@ -1446,12 +1446,15 @@ function syncMeshes(dt, t) {
       m.userData.blob.position.y = 0.045 + gy - fy; m.userData.blob.material.opacity = 1; m.userData.blob.visible = e.alive;
       const model = m.userData.model;
       model.rotation.y = lerpAngle(model.rotation.y, e.face || 0, Math.min(1, dt * 10));
-      const bob = e.moving && e.alive ? Math.abs(Math.sin(t * 10 * (slow && !e.flying ? slow : 1) + (slow ? 0 : e.x * 3))) * (slow ? 0.11 : 0.08) : 0;
+      const gf = model.userData.gaitF || 1;   // hvor raskt beina går (Barkbear: halv fart)
+      const bob = e.moving && e.alive ? Math.abs(Math.sin((t * 10 * (slow && !e.flying ? slow : 1) + (slow ? 0 : e.x * 3)) * gf)) * (slow ? 0.11 : 0.08) : 0;
       model.position.y = bob;
       const sw = e.atk > 0 ? Math.sin((1 - e.atk / 0.25) * Math.PI) : 0;
-      if (model.userData.anim === 'talon') talonAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
+      if (model.userData.anim === 'bear') bearAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
+      else if (model.userData.anim === 'talon') talonAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
       else if (model.userData.anim) swordAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
       else if (model.userData.swing) model.userData.swing.rotation.x = (model.userData.swingBase || 0) - 1.6 * sw * (model.userData.swingAmt || 1);
+      healAnim(model, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
       if (model.userData.flap) { const fl = model.userData.flap; fl.position.y = 0.55 + Math.sin(t * 3 + e.x) * 0.06; fl['wing1'].rotation.z = 0.4 + Math.sin(t * 16) * 0.4; fl['wing-1'].rotation.z = -0.4 - Math.sin(t * 16) * 0.4; }
       // ulven er midt i et hopp (Blood Hunt)
       if (e.leap) { m.position.y += Math.sin(Math.min(1, e.leap.t / e.leap.dur) * Math.PI) * 1.5; if (Math.random() < 0.8) SPARKS.add(e.x, m.position.y + 0.5, e.z, 0, 0, 0, 0.35, 0.3, 0xff5038, 0x900c08, 0, 0.7); }
@@ -1484,7 +1487,8 @@ function syncMeshes(dt, t) {
       if (model.userData.legs) {
         const u = model.userData, going = e.moving && e.alive; u.gait = (u.gait || 0) + ((going ? 1 : 0) - (u.gait || 0)) * Math.min(1, dt * 10);
         if (e.flying) for (const [leg, ph] of u.legs) leg.rotation.x = 0.75 + Math.sin(flapT + ph) * 0.12;   // beina henger bakover i lufta
-        else for (const [leg, ph] of u.legs) leg.rotation.x = Math.sin(t * 10 * (slow || 1) + (slow ? 0 : e.x * 3) + ph) * (u.beast ? 0.5 : 0.6) * u.gait;
+        else for (const [leg, ph] of u.legs) leg.rotation.x = Math.sin((t * 10 * (slow || 1) + (slow ? 0 : e.x * 3)) * gf + ph) * (u.beast ? 0.5 : 0.6) * u.gait;
+        if (u.bearPose) bearLegs(u);
         // tunge steg: kroppen vugger, og det smeller støv ut når foten treffer bakken
         if (slow && going && !e.flying) { const st = Math.sin(t * 10 * slow); if (u.body) u.body.rotation.z = st * 0.06; const sg = Math.floor(t * 10 * slow / Math.PI); if (u.stepN !== sg) { if (u.stepN !== undefined) burst(e.x, 0.1, e.z, 0x9a8a74, 9, 2, 0.9, 0.6, 1, false); u.stepN = sg; } } else if (slow && !e.flying && u.body) u.body.rotation.z *= 0.9;
         if (u.body && !u.beast) u.body.position.y = (u.bodyY ?? (u.bodyY = u.body.position.y)) + Math.sin(t * 2.2 + e.x * 2) * 0.008 * (1 - u.gait);
@@ -1610,6 +1614,72 @@ function talonAnim(model, e, dt) {
   if (ud.claws) ud.claws.rotation.x = p.claw;
   if (ud.head) ud.head.rotation.x = p.head;
   ud.wingPose = { z: p.wz, y: p.wy, w: p.w };
+}
+// ---------- Barkbear: reiser seg og slår med labbene ----------
+// Bjørnen løfter forkroppen rundt hoftene og slår skrått ned: høyre labb, venstre labb, og så begge labbene i bakken med hele vekta.
+// a = hvor mye den reiser seg, p = labben som slår, q = den andre labben (minus = fram og opp), y = labben ut til siden, tw = vri i kroppen, hd = hodet, out = steg fram
+const BEAR = {
+  rest: { a: 0, p: 0, q: 0, y: 0, tw: 0, hd: 0, out: 0, w: 0 },
+  up: { a: 0.8, p: -2.5, q: -0.9, y: 0.75, tw: 0.38, hd: 0.35, out: -0.14, w: 1 }, hit: { a: 0.22, p: -0.75, q: -0.35, y: -0.6, tw: -0.42, hd: 0.3, out: 0.3, w: 1 },
+  up2: { a: 1.08, p: -2.5, q: -2.5, y: 0.3, tw: 0, hd: 0.25, out: -0.2, w: 1 }, hit2: { a: -0.06, p: -0.55, q: -0.55, y: -0.05, tw: 0, hd: 0.45, out: 0.34, w: 1 }
+};
+function bearAnim(model, e, dt) {
+  const ud = model.userData, HIT = 0.11, HOLD = 0.1, BACK = 0.3, WIND = 0.42;
+  if (ud.st === undefined) { ud.st = 9; ud.n = 0; }
+  if (e.atk > (ud.prevAtk || 0) + 0.01) { ud.st = 0; ud.slam = ud.n % 3 === 2; ud.left = ud.n % 3 === 1; ud.n++; ud.dust = ud.slam; }
+  ud.prevAtk = e.atk; ud.st += dt;
+  let t = ud.st, k; const now = ud.slam ? [BEAR.up2, BEAR.hit2] : [BEAR.up, BEAR.hit];
+  if (t < HIT) k = mixTalon(now[0], now[1], easeIn(t / HIT));
+  else if ((t -= HIT) < HOLD) k = now[1];
+  else if ((t -= HOLD) < BACK) k = mixTalon(now[1], BEAR.rest, ease(t / BACK));
+  else {
+    // reiser seg rett før neste slag, ut fra nedtellingen i kampen
+    const fighting = e.alive && e.target && e.target.alive && !e.moving && G.phase === 'battle', w = fighting ? ease(Math.max(0, Math.min(1, 1 - e.cdT / WIND))) : 0;
+    ud.left = ud.n % 3 === 1; k = mixTalon(BEAR.rest, ud.n % 3 === 2 ? BEAR.up2 : BEAR.up, w);
+  }
+  if (ud.dust && ud.st >= HIT && e.alive) { ud.dust = false; const x = model.parent.position.x + Math.sin(e.face || 0) * 0.95, z = e.z + Math.cos(e.face || 0) * 0.95; burst(x, 0.12, z, 0x9a8a74, 12, 2.4, 0.8, 0.5, 1, false); ringFx(x, z, 0.8, 0xd8c0a0); }
+  ud.bearPose = k; const fc = e.face || 0; model.position.x = Math.sin(fc) * k.out; model.position.z = Math.cos(fc) * k.out;
+  // kroppen dreier rundt hoftene (ud.hip), ikke rundt bakken
+  const sg = ud.left ? -1 : 1, b = ud.body; if (!ud.bq) { ud.bq = new THREE.Quaternion(); ud.bv = new THREE.Vector3(); ud.be = new THREE.Euler(0, 0, 0, 'YXZ'); }
+  ud.bq.setFromEuler(ud.be.set(-k.a, k.tw * sg, 0, 'YXZ')); b.quaternion.copy(ud.bq);
+  const hip = ud.hip, s = b.scale.x; b.position.copy(ud.bv.copy(hip).multiplyScalar(-s).applyQuaternion(ud.bq)).addScaledVector(hip, s);
+  if (ud.head) ud.head.rotation.x = k.a * 0.55 + k.hd * k.w;
+}
+// Forbeina følger kroppen når den reiser seg. Kalles etter at gangen er satt, og tar over så mye som positurens w sier.
+function bearLegs(u) {
+  const k = u.bearPose; [0, 1].forEach(i => {
+    const L = u.legs[i][0], hits = (i === 0) === !!u.left, out = i ? 1 : -1; if (!L.userData.p0) L.userData.p0 = L.position.clone();
+    L.position.copy(L.userData.p0).sub(u.hip).applyQuaternion(u.bq).add(u.hip);
+    L.rotation.order = 'YXZ'; L.rotation.set(L.rotation.x * (1 - k.w) + (hits ? k.p : k.q), k.y * out * (hits ? 1 : 0.3), 0);
+  });
+}
+// ---------- Field Priest: velsignelse ----------
+// Presten løfter staven mot himmelen og den andre hånden ut, staven lyser opp, og lyset faller ned over den som blir helbredet.
+const HEAL = { UP: 0.18, HOLD: 0.42, DOWN: 0.35 };
+function healAnim(model, dt) {
+  const ud = model.userData; if (!(ud.healT < HEAL.UP + HEAL.HOLD + HEAL.DOWN)) return;
+  const t = ud.healT += dt, f = t < HEAL.UP ? ease(t / HEAL.UP) : t < HEAL.UP + HEAL.HOLD ? 1 : ease(Math.max(0, 1 - (t - HEAL.UP - HEAL.HOLD) / HEAL.DOWN)), sway = Math.sin(t * 14) * 0.05 * f;
+  ud.swing.rotation.x += (-2.5 + sway - ud.swing.rotation.x) * f; ud.swing.rotation.z = 0.15 * f;
+  if (ud.hand) ud.hand.rotation.x = 2.5 * f;                              // staven holdes loddrett mens armen går opp
+  if (ud.armL) { if (ud.aL0 === undefined) ud.aL0 = [ud.armL.rotation.x, ud.armL.rotation.z]; ud.armL.rotation.x = ud.aL0[0] + (-1.9 - ud.aL0[0]) * f; ud.armL.rotation.z = ud.aL0[1] + (-0.55 - ud.aL0[1]) * f; }
+  if (ud.body) ud.body.rotation.x = -0.13 * f;
+  if (ud.head) ud.head.rotation.x = -0.25 * f;
+  if (f > 0.5 && ud.hand && Math.random() < 0.8) { const p = ud.hand.localToWorld(healV.set(0, 0.66, 0)); embers(p.x, p.y, p.z, 2, 0.1, 0.13, 0xfff0b0, 0xe0a030, 0.8); }
+}
+const healV = new THREE.Vector3(), rayGeo = new THREE.CylinderGeometry(0.5, 0.62, 1, 24, 1, true).translate(0, 0.5, 0);
+const rayTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d'), r = makeRng(12); for (let i = 0; i < 26; i++) { const X = r() * 128, w = 2 + r() * 9; x.fillStyle = `rgba(255,255,255,${0.12 + r() * 0.3})`; x.fillRect(X, 0, w, 128); } x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.55, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+function healFx(a, to) {
+  const am = meshes.get(a.id + ':' + (a.level || 0) + ':' + (a.growth || 0)); if (am) { const u = am.userData.model.userData; if (u.swing) u.healT = 0; }
+  const k = Math.max(0.8, (to.def ? to.def.size : 1) * 1.15), y0 = () => to.flying ? 0.9 : stepY(to.x, to.z), add = (o, life, upd) => { o.userData.keep = true; scene.add(o); fx.push({ o, t: 0, life, upd: (f, p) => { o.position.x = to.x; o.position.z = to.z; upd(p); } }); };
+  // lyssøylen: strålene faller ned, blir stående et øyeblikk og blekner
+  const ray = new THREE.Mesh(rayGeo, new THREE.MeshBasicMaterial({ map: rayTex, color: 0xffe9a0, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  add(ray, 0.95, p => { const q = Math.min(1, p * 5); ray.position.y = y0() + (1 - q) * 1.6; ray.scale.set(k * (1 + p * 0.12), 3.1, k * (1 + p * 0.12)); ray.rotation.y = p * 1.2; ray.material.opacity = 0.75 * q * Math.min(1, (1 - p) * 1.8); });
+  // to lysringer som stiger opp rundt figuren
+  for (const d of [0, 0.28]) { const g = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40), new THREE.MeshBasicMaterial({ color: d ? 0xa8ff9a : 0xffe08a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); g.rotation.x = -Math.PI / 2; add(g, 1, p => { const q = Math.max(0, Math.min(1, (p - d) / (1 - 0.28))); g.position.y = y0() + 0.08 + ease(q) * 1.5 * k; g.scale.setScalar(k * (0.72 - q * 0.2)); g.material.opacity = q > 0 ? 0.9 * (1 - q) : 0; }); }
+  // små kors som flyter opp, og gnister i spiral
+  for (let i = 0; i < 3; i++) { const s = textSprite('+', i % 2 ? '#fff0b8' : '#8dff9c'), an = i * 2.1 + Math.random(), z = 0.75 + Math.random() * 0.45; s.scale.multiplyScalar(z); s.material.depthTest = false; s.scale.z = 1; s.userData.keep = true; scene.add(s); fx.push({ o: s, t: 0, life: 0.9 + i * 0.12, upd: (f, p) => { s.position.set(to.x + Math.cos(an) * 0.42 * k, y0() + 0.5 + p * 1.5, to.z + Math.sin(an) * 0.42 * k); s.material.opacity = Math.min(1, p * 6) * (1 - p); } }); }
+  for (let i = many(26); i > 0; i--) { const q = Math.random() * 12, h = q / 12, R = 0.55 * k, g = Math.random() < 0.5; SPARKS.add(to.x + Math.cos(q) * R, y0() + 0.1 + h * 1.4, to.z + Math.sin(q) * R, -Math.sin(q) * 0.7, 0.8, Math.cos(q) * 0.7, rnd(0.5, 1.1), rnd(0.1, 0.2), g ? 0xb8ffb0 : 0xfff0b0, g ? 0x2faa50 : 0xc88a20, -0.4, 0.9); }
+  flash(to.x, y0() + 0.7, to.z, 0xffe08a, 0.8, 0.6);
 }
 // Tre lysende klospor på skrå over målet, og noen fjær som virvler
 const clawGeo = (() => { const g = new THREE.BufferGeometry(), v = []; for (let l = -1; l < 2; l++) for (let k = 0; k < 10; k++) { const q = i => { const u = i / 10 * 2 - 1, w = 0.05 * (1 - u * u), x = l * 0.2 + u * u * 0.12, y = u * (0.55 - Math.abs(l) * 0.1); return [x - w, y, x + w, y]; }, a = q(k), b = q(k + 1); v.push(a[0], a[1], 0, a[2], a[3], 0, b[2], b[3], 0, a[0], a[1], 0, b[2], b[3], 0, b[0], b[1], 0); } g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return g; })();
@@ -1817,6 +1887,7 @@ function spawnFx(li, ev) {
     if (melee) {
       if (a.tech && a.tech.maxHpEvery && !(ev.to && ev.to.castle) && a.swings % a.tech.maxHpEvery === 0) { hitSparks(ev.x, 0.8, ev.z, 0xffc850, a.dmgType); return; }   // stikket har sin egen effekt (se giant)
       if (a.type === 'owl') { const y = ev.to && ev.to.flying ? 1.5 : ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z); hitSparks(ox + ev.x, y, ev.z, 0xffe6b0, a.dmgType); return; }
+      if (a.type === 'barkbear') { const y = ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z); hitSparks(ox + ev.x, y, ev.z, 0xffd890, a.dmgType); return; }
       const s = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.3, 12, 1, 0, Math.PI), new THREE.MeshBasicMaterial({ color: col, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
       s.position.set(ox + ev.x, 0.6, ev.z); s.lookAt(camera.position); scene.add(s);
       fx.push({ o: s, t: 0, life: 0.18, upd: (f, p) => { f.o.material.opacity = 1 - p; f.o.scale.setScalar(1 + p); } });
@@ -1916,12 +1987,7 @@ function spawnFx(li, ev) {
     burst(ox + e.x, y + 0.3, e.z, 0xffe6b0, 9, 2.6, 0.6, 0.16);
     if (FIRE[e.type]) { flash(ox + e.x, y + 0.4, e.z, 0xff7a20, 1.4, 1.5); embers(ox + e.x, y + 0.4, e.z, 26, 0.4, 0.2, 0xffc050, 0xe02a04, 1.7); }
   } else if (ev.k === 'heal') {
-    burst(ox + ev.to.x, 0.6, ev.to.z, 0x7fe08a, 5, 0.8, 0.8, 0.18, -1);
-    // grønn spiral som stiger rundt den som blir helbredet
-    for (let k = many(22); k > 0; k--) { const q = Math.random() * 12, h = q / 12; SPARKS.add(ox + ev.to.x + Math.cos(q) * 0.5, 0.1 + h * 1.4, ev.to.z + Math.sin(q) * 0.5, -Math.sin(q) * 0.7, 0.7, Math.cos(q) * 0.7, rnd(0.5, 1), rnd(0.1, 0.2), 0xb8ffb0, 0x2faa50, -0.4, 0.9); }
-    flash(ox + ev.to.x, 0.7, ev.to.z, 0x7fe08a, 0.9, 0.5);
-    const s = textSprite('+', '#7fe08a'); s.position.set(ox + ev.to.x, 1.1, ev.to.z); scene.add(s);
-    fx.push({ o: s, t: 0, life: 0.7, upd: (f, p) => { f.o.position.y = 1.1 + p * 0.8; f.o.material.opacity = 1 - p; } });
+    healFx(ev.from, ev.to);
   } else if (ev.k === 'blast') {
     // eksplosjon når en Imp (eller Blast Demon) dør
     const b = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff7a20, transparent: true, depthWrite: false }));

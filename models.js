@@ -556,7 +556,7 @@ window.ArenaModels = (() => {
     R.add(ball(0.055, 8, 6), 'matte', f, 0, y + 0.06, -0.49).add(ring(0.225, 0.034, 7, 22), 'team', C.W, 0, y + 0.06, 0.4, 0.25).add(gem(0.04, 1.2), 'metal', C.gold, 0, y - 0.17, 0.48);
     R.on('head').add(ball(0.175, 16, 12), 'matte', f, 0, 0.02, 0.09, 0, 0, 0, 1.06, 0.95, 1).add(box(0.15, 0.11, 0.18, 0.045), 'matte', 0xa5784c, 0, -0.045, 0.27).add(ball(0.036, 8, 6), 'matte', 0x15100c, 0, 0.0, 0.365, 0, 0, 0, 1.2, 0.85, 0.8).add(box(0.11, 0.035, 0.13, 0.015), 'matte', d, 0, -0.112, 0.245, 0.15).add(plate([[-0.08, -0.06], [0.07, -0.07], [0.09, 0.03], [0, 0.09], [-0.09, 0.04]], 0.025, 0.014), 'matte', C.bark, 0, 0.165, 0.13, -1.0);
     S2(s => R.add(ball(0.06, 10, 7), 'matte', f, s * 0.13, 0.155, 0.02, 0, 0, 0, 1, 1, 0.6).add(ball(0.036, 8, 6), 'matte', 0xa5784c, s * 0.13, 0.155, 0.045, 0, 0, 0, 1, 1, 0.5).add(gem(0.021, 0.8), 'glow', 0xa8ff5a, s * 0.075, 0.055, 0.235).add(box(0.075, 0.024, 0.04, 0.009), 'matte', d, s * 0.075, 0.092, 0.225, 0, 0, s * 0.3).add(cone(0.017, 0.07, 6), 'matte', C.bone, s * 0.048, -0.105, 0.335, PI));
-    return { R, swing: 'head', swingAmt: 0.45, beast: true };
+    return { R, swing: 'head', anim: 'bear', beast: true, gaitF: 0.5, hip: [0, 0.31, -0.92 * 0.34] };   // hip = hoftene, som kroppen reiser seg rundt
   };
   // Fjærvinge: overarm, hånd og to lag svingfjær
   function featherWing(R, s, col, tip, len) {
@@ -710,7 +710,7 @@ window.ArenaModels = (() => {
     if (d.flail) u.flail = j[d.flail]; if (d.recoil) u.recoil = j[d.recoil]; if (d.muzzle) u.muzzle = j[d.muzzle]; if (d.spin) u.spin = j[d.spin]; if (j.handL) u.handL = j.handL;
     if (d.wings) for (const s of [-1, 1]) j.body['wing' + s] = j['wing' + s];
     // bein: [ledd, fase]. Dyr går diagonalt, mennesker veksler
-    u.legs = d.beast ? [[j.legA, 0], [j.legB, PI], [j.legC, PI], [j.legD, 0]] : j.legL ? [[j.legL, 0], [j.legR, PI]] : null; u.beast = !!d.beast; if (d.slow) u.slow = d.slow;
+    u.legs = d.beast ? [[j.legA, 0], [j.legB, PI], [j.legC, PI], [j.legD, 0]] : j.legL ? [[j.legL, 0], [j.legR, PI]] : null; u.beast = !!d.beast; if (d.slow) u.slow = d.slow; if (d.gaitF) u.gaitF = d.gaitF; if (d.hip) u.hip = new THREE.Vector3(...d.hip);
     return g;
   }
   const models = {}; for (const id in DEF) models[id] = () => make(id);
