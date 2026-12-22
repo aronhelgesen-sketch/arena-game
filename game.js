@@ -1230,6 +1230,13 @@ function syncMeshes(dt, t) {
         q.visible = fight; q.material.opacity = 0.35 + 0.15 * Math.sin(t * 5 + e.x);
         if (fight && Math.random() < 0.3) { const a = Math.random() * 6.28; embers(e.x + Math.cos(a) * e.tech.sunder, 0.1, e.z + Math.sin(a) * e.tech.sunder, 1, 0.1, 0.15); }
       }
+      // Roar: utropstegn over dem som er lokket. Holy Ward: blå boble som blir svakere når skjoldet slites ned.
+      const lured = fight && e.tauntT > 0 && e.tauntBy && e.tauntBy.alive;
+      if (lured && !m.userData.lure) { const w = m.userData.lure = textSprite('!', '#ffb040'); w.scale.set(1.5, 0.75, 1); w.position.set(0, m.userData.hb.position.y + 0.62, 0); m.add(w); }
+      if (m.userData.lure) m.userData.lure.visible = lured;
+      const ward = fight && e.ward > 0;
+      if (ward && !m.userData.ward) { const w = m.userData.ward = new THREE.Mesh(bubbleGeo, wardMat()); w.position.y = 0.62 * VIS * e.def.size; m.add(w); }
+      if (m.userData.ward) { const w = m.userData.ward; w.visible = ward; if (ward) { const f = e.ward / e.wardMax; w.scale.setScalar(VIS * e.def.size * (1.25 + 0.04 * Math.sin(t * 6 + e.x))); w.material.uniforms.a.value = (0.35 + 0.65 * f) * Math.min(1, e.wardT * 2); } }
       const sun = fight && e.sunderT > 0;
       if (sun && !m.userData.sund) { const w = m.userData.sund = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunderTex, depthWrite: false })); w.scale.setScalar(0.36); w.position.set(-0.42, m.userData.hb.position.y + 0.22, 0); m.add(w); }
       if (m.userData.sund) m.userData.sund.visible = sun;
@@ -1484,6 +1491,10 @@ function flakShell(ev) {
   } });
 }
 const flakMat = new THREE.MeshBasicMaterial({ color: 0xffb050 });
+// Skjoldboble som lyser sterkest i kanten
+const wardMat = () => new THREE.ShaderMaterial({ uniforms: { a: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: 'varying float r; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); r = 1.0 - abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }',
+  fragmentShader: 'varying float r; uniform float a; void main() { gl_FragColor = vec4(vec3(0.35, 0.65, 1.0) * (0.10 + 1.1 * pow(r, 2.2)) * a, 1.0); }' });
 // Sprukket skjold: vises på fiender som har fått svekket armor av Cinder Knight
 const sunderTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = '#1a0a04'; x.fillStyle = '#ff8a2a';
@@ -1558,6 +1569,15 @@ function spawnFx(li, ev) {
         else hitSparks(tx, ty, tz, glowC, a.dmgType);
       } });
     }
+  } else if (ev.k === 'roar') {
+    // Roar: tre lydbølger ut fra bjørnen
+    for (let k = 0; k < 3; k++) {
+      const w = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 56), new THREE.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0, depthWrite: false })); w.rotation.x = -Math.PI / 2; w.position.set(ev.x, 0.08 + k * 0.02, ev.z); scene.add(w);
+      fx.push({ o: w, t: -k * 0.13, life: 0.55, upd: (f, p) => { const q = Math.max(0, p); f.o.scale.setScalar(0.3 + ev.r * q); f.o.material.opacity = p > 0 ? 0.8 * (1 - q) : 0; } });
+    }
+    flash(ev.x, 1.1, ev.z, 0xff8a3a, 1.2, 1.2); burst(ev.x, 0.15, ev.z, 0x9a8a74, 14, 3.4, 0.9, 0.5, 1, false);
+  } else if (ev.k === 'wardbreak') {
+    burst(ev.e.x, ev.e.flying ? 1.6 : 0.8, ev.e.z, 0x9fd0ff, 14, 3, 0.45, 0.16);
   } else if (ev.k === 'giant') {
     // Giant Slayer: tungt hugg med gyllent skjær, og tallet på ekstraskaden
     const y = ev.to.flying ? 1.5 : 0.9; flash(ev.x, y, ev.z, 0xffb030, 1.3, 1.6); burst(ev.x, y, ev.z, 0xffd070, 20, 4.6, 0.5, 0.2); ringFx(ev.x, ev.z, 1.1, 0xffb030);
@@ -1802,7 +1822,7 @@ function renderSel() {
     <button id="bSell" ${fresh ? '' : 'disabled title="Only squads bought this round can be refunded"'}>${fresh ? 'Refund' : 'Locked'}</button></div>` +
     techsOf(p.type).map(t => { const own = me.hasTech(p.type, t.id);
       return `<div class="tech${own ? ' own' : ''}"><div><b>${t.name}</b><small>${t.desc} · all ${d.name} squads</small></div>
-      <button data-tech="${t.id}" data-ttype="${p.type}" ${own || !me.canBuyTech(p.type, t.id) ? 'disabled' : ''}>${own ? 'Owned' : 'Buy ' + t.cost}</button></div>`; }).join('');
+      <button data-tech="${t.id}" data-ttype="${p.type}" ${own || !me.canBuyTech(p.type, t.id) ? 'disabled' : ''}>${own ? 'Owned' : 'Buy ' + me.techCost()}</button></div>`; }).join('') + (techsOf(p.type).some(t => !me.hasTech(p.type, t.id)) ? `<div class="st">Each upgrade you buy makes the next one cost 100 gold more.</div>` : '');
   const c = squadCenter(SIDE(), p, ME().slot);
   rangeRing.visible = true; rangeRing.scale.setScalar(rng + 0.3); rangeRing.position.set(c.x, 0.05, c.z);
 }

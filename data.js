@@ -48,42 +48,44 @@ var DATA = {
   units: {
     shieldbearer: { name: 'Shieldbearer', role: 'Tank', dmgType: 'Physical', armor: 'Heavy', cost: 100,
       hp: 225, dmg: 7.5, cd: 1.0, range: 0.9, speed: 2.2, size: 1.1, model: 'shieldbearer', art: 'art/shieldbearer-shield.jpg',   // art = splash art på kortet (kvadratisk bilde i mappen art/)
-      // Oppgraderinger (tech) som kjøpes én gang og gjelder alle squads av denne typen. Legg gjerne til flere.
-      techs: [{ id: 'shieldwall', name: 'Shield Wall', cost: 100, desc: '-25% damage from projectiles', projectileResist: 0.25 }] },
+      // Oppgraderinger (tech) som kjøpes én gang og gjelder alle squads av denne typen. Prisen er felles, se techCost i battle.js. Legg gjerne til flere.
+      techs: [{ id: 'shieldwall', name: 'Shield Wall', desc: '-25% damage from projectiles', projectileResist: 0.25 }] },
     crossbowman: { name: 'Ranger', role: 'Single-target DPS', dmgType: 'Physical', armor: 'Medium', cost: 100,
       hp: 96, dmg: 14.7, cd: 1.0, range: 7.5, speed: 2.0, size: 0.85, model: 'crossbowman', art: 'art/ranger-bow2.jpg',
-      techs: [{ id: 'longbow', name: 'Longbow', cost: 100, desc: '+50% range', rangeMult: 1.5 }] },
+      techs: [{ id: 'longbow', name: 'Longbow', desc: '+50% range', rangeMult: 1.5 }] },
     mortar: { name: 'Mortar Team', role: 'AoE DPS', dmgType: 'Physical', armor: 'Medium', cost: 200,
       hp: 180, dmg: 34, cd: 2.0, range: 9, speed: 1.6, size: 0.95, splash: 1.5, groundOnly: true, model: 'mortar', art: 'art/mortar-cannon.jpg',
-      techs: [{ id: 'airburst', name: 'Airburst', cost: 200, desc: 'Every 5 s each mortar also fires a powerful shell at one flying enemy (3x damage)', airburst: 3, airburstCd: 5 }] },
+      techs: [{ id: 'airburst', name: 'Airburst', desc: 'Every 5 s each mortar also fires a powerful shell at one flying enemy (3x damage)', airburst: 3, airburstCd: 5 }] },
     priest: { name: 'Field Priest', role: 'Support (heal)', dmgType: 'Spell', armor: 'Light', cost: 100,
-      hp: 150, dmg: 20, cd: 1.0, range: 6, speed: 2.0, size: 0.75, heal: 37, healCd: 2.5, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg' },
+      hp: 150, dmg: 20, cd: 1.0, range: 6, speed: 2.0, size: 0.75, heal: 37, healCd: 2.5, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg',
+      techs: [{ id: 'ward', name: 'Holy Ward', desc: 'Healed units get a magic shield for 5 s that absorbs damage equal to the heal', ward: 1, wardDur: 5 }] },
     greatsword: { name: 'Greatsword', role: 'Melee DPS (two-handed sword)', dmgType: 'Physical', armor: 'Light', cost: 200,
       hp: 525, dmg: 110, cd: 1.5, range: 1.1, speed: 2.0, size: 1.1, model: 'greatsword', art: 'art/greatsword-blade.jpg',
-      techs: [{ id: 'giant', name: 'Giant Slayer', cost: 200, desc: 'Every 3rd hit deals bonus damage equal to 15% of the target\'s max HP', maxHpHit: 0.15, maxHpEvery: 3 }] },
+      techs: [{ id: 'giant', name: 'Giant Slayer', desc: 'Every 3rd hit deals bonus damage equal to 15% of the target\'s max HP', maxHpHit: 0.15, maxHpEvery: 3 }] },
     catapult: { name: 'Catapult', role: 'Siege AoE (slow shots, long range)', dmgType: 'Physical', armor: 'Medium', cost: 400,
       hp: 1620, dmg: 260, cd: 4.0, range: 12.75, speed: 0.9, size: 1.1, splash: 2.0, groundOnly: true, model: 'catapult', art: 'art/catapult-rock.jpg' },
 
     // ---- Wildwood ----
     barkbear: { name: 'Barkbear', role: 'Tank', dmgType: 'Physical', armor: 'Light', cost: 200,
-      hp: 940, dmg: 32, cd: 1.0, range: 0.9, speed: 2.0, size: 1.15, model: 'barkbear', art: 'art/barkbear-paw.jpg' },
+      hp: 940, dmg: 32, cd: 1.0, range: 0.9, speed: 2.0, size: 1.15, model: 'barkbear', art: 'art/barkbear-paw.jpg',
+      techs: [{ id: 'roar', name: 'Roar', desc: 'Taunt: every 6 s the bear roars and forces enemies within 4 squares to attack it for 3 s. It takes 40% less damage meanwhile', taunt: 4, tauntGuard: 0.4, tauntDur: 3, tauntCd: 6 }] },
     wolfpack: { name: 'Wolf Pack', role: 'Single-target DPS (three wolves)', dmgType: 'Physical', armor: 'Light', cost: 100,
       hp: 800, dmg: 65, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 3, model: 'wolf', art: 'art/wolfpack-fangs.jpg',
-      techs: [{ id: 'hunt', name: 'Blood Hunt', cost: 100, desc: 'After a kill, a wolf leaps to the enemy with the lowest HP within 6 squares. The leap deals up to 3x damage the lower the HP, and a kill triggers a new leap', leap: 6, leapBonus: 2 }] },
+      techs: [{ id: 'hunt', name: 'Blood Hunt', desc: 'After a kill, a wolf leaps to the enemy with the lowest HP within 6 squares. The leap deals up to 3x damage the lower the HP, and a kill triggers a new leap', leap: 6, leapBonus: 2 }] },
     // Gargoyle: tre flygende steinfigurer som skyter rød laser fra øynene (Aron 22.12, erstatter Grove)
     gargoyle: { name: 'Gargoyles', role: 'Ranged flyers (red eye lasers)', dmgType: 'Spell', armor: 'Medium', cost: 200, flying: true,
       hp: 145, dmg: 19, cd: 1.2, range: 5.25, speed: 2.4, size: 0.8, model: 'gargoyle', art: 'art/gargoyle-stone.jpg' },
     // Berserker: ork med en øks i hver hånd. Hvert slag på SAMME fiende gjør ham 10 % raskere (opp til +100 %). Bytter han fiende, starter det på nytt.
     berserker: { name: 'Berserker', role: 'Melee DPS (frenzy: +10% attack speed per hit on the same enemy, max +100%)', dmgType: 'Physical', armor: 'Medium', cost: 300,
       hp: 1300, dmg: 98, cd: 1.0, range: 1.0, speed: 2.5, size: 1.2, frenzy: 0.1, frenzyMax: 1.0, model: 'berserker', art: 'art/berserker-axe.jpg',
-      techs: [{ id: 'leech', name: 'Bloodthirst', cost: 300, desc: '25% lifesteal', lifesteal: 0.25 }] },
+      techs: [{ id: 'leech', name: 'Bloodthirst', desc: '25% lifesteal', lifesteal: 0.25 }] },
     owl: { name: 'Great Eagle', role: 'Flying melee DPS (+50% vs flying)', dmgType: 'Physical', armor: 'Light', cost: 300, flying: true,
       hp: 450, dmg: 46, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, model: 'owl', art: 'art/greateagle-talon.jpg' },
 
     // ---- Ash Order ----
     cinderknight: { name: 'Cinder Knight', role: 'Tank (thorns: melee attackers take 30% back)', dmgType: 'Spell', armor: 'Heavy', magicArmor: true, cost: 300,
       hp: 955, dmg: 22, cd: 1.0, range: 0.9, speed: 1.9, size: 1.0, thorns: 0.3, model: 'cinderknight', art: 'art/cinderknight-shield.jpg',
-      techs: [{ id: 'sunder', name: 'Sunder Armor', cost: 300, desc: 'Enemies within 3 squares have their armor lowered one step (Heavy to Medium to Light to none)', sunder: 3 }] },
+      techs: [{ id: 'sunder', name: 'Sunder Armor', desc: 'Enemies within 3 squares have their armor lowered one step (Heavy to Medium to Light to none)', sunder: 3 }] },
     // Ogre: stor og treg, svinger en kølle som treffer flere fiender rundt målet
     ogre: { name: 'Ogre', role: 'Heavy melee (club smash hits a small area)', dmgType: 'Physical', armor: 'Medium', cost: 400,
       hp: 2070, dmg: 140, cd: 1.6, range: 1.2, speed: 1.44, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre', art: 'art/ogre-club.jpg' },

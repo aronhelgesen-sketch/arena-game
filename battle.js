@@ -14,6 +14,7 @@ var ARENA = {
   startSupply: 350,                     // Aron 21.12
   income: function (round) { return 150 + 40 * round; },   // supply etter hver runde (priser 100/200/300/400 siden 22.12)
   deployTime: 45, battleTime: 90, maxRounds: 12,
+  techCost: function (owned) { return 100 + 100 * owned; },   // pris på oppgraderinger (Aron 22.12): 100 for den første, 100 mer for hver du allerede har
   maxUnlocked: 6, unlockCost: 75,       // alle units i én pool: start med én type, lås opp flere (maks 6)
   // hvor mange figurer en kjøpt squad har. Prisen (cost i data.js) gjelder hele squaden, og stats (hp, dmg) gjelder hver figur.
   squad: { shieldbearer: 4, crossbowman: 3, mortar: 3, priest: 1, greatsword: 2, catapult: 1,
@@ -76,14 +77,14 @@ Army.prototype.unlock = function (type) {
 // Tech-oppgraderinger (som i Mechabellum): kjøpes én gang per unit-type, gjelder alle squads av typen
 function techsOf(type) { return DATA.units[type].techs || []; }
 Army.prototype.hasTech = function (type, id) { return this.techs.indexOf(type + ':' + id) >= 0; };
+Army.prototype.techCost = function () { return ARENA.techCost(this.techs.length); };
 Army.prototype.canBuyTech = function (type, id) {
   var t = techsOf(type).find(function (x) { return x.id === id; });
-  return !!t && this.unlocked.indexOf(type) >= 0 && !this.hasTech(type, id) && this.supply >= t.cost;
+  return !!t && this.unlocked.indexOf(type) >= 0 && !this.hasTech(type, id) && this.supply >= this.techCost();
 };
 Army.prototype.buyTech = function (type, id) {
   if (!this.canBuyTech(type, id)) return false;
-  var t = techsOf(type).find(function (x) { return x.id === id; });
-  this.supply -= t.cost; this.techs.push(type + ':' + id); return true;
+  this.supply -= this.techCost(); this.techs.push(type + ':' + id); return true;
 };
 // Hver figur står på sin egen rute, alle på én rekke: 1 figur 1x1, 2 figurer 2x1, 3 figurer 3x1, 4 figurer 4x1.
 function footprint(type) { return { w: Math.min(figures(type), 4), h: 1 }; }
@@ -154,7 +155,7 @@ Battle.prototype.reset = function () {
           id: 'a' + ai + '_' + p.id + '_' + k, owner: ai, side: A.side, team: A.side === 0 ? 'u' : 'e',
           pid: p.id, place: p, type: p.type, def: d, level: p.level, growth: p.growth || 0, fresh: p.round,
           x: c.x, z: c.z, hx: c.x, hz: c.z,
-          hp: hp, maxHp: hp, dmg: s.dmg / pack, cd: s.cd, range: s.range * (T.rangeMult || 1), heal: s.heal, tech: T, sunderT: 0, airT: 1.5 + k * 0.3,
+          hp: hp, maxHp: hp, dmg: s.dmg / pack, cd: s.cd, range: s.range * (T.rangeMult || 1), heal: s.heal, tech: T, sunderT: 0, tauntT: 0, tauntBy: null, roarT: 0, guardT: 0, ward: 0, wardT: 0, airT: 1.5 + k * 0.3,
           speed: d.speed, dmgType: d.dmgType, armor: d.armor, radius: d.radius || 0.35 * 1.5 * d.size * (pack > 1 ? 0.8 : 1),   // kollisjonsradius (+50 %)
           cdT: 0.2 + k * 0.07, healT: 0, rootT: d.root ? 1 : 0, stun: 0, charm: 0, alive: true,
           target: null, retarget: 0, flying: !!d.flying, moving: false, curseT: 0, curseAmt: 0, hasteT: 0,
@@ -209,6 +210,9 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   if (!this.castles[t.side].alive) a *= ARENA.broken.taken;
   if (t.curseT > 0) a *= 1 + t.curseAmt;                       // Seeress-curse
   if (t.projRes && !raw && !effect && src.range >= 2) a *= 1 - t.projRes;   // Shield Wall: mindre skade fra prosjektiler (alle angrep med range 2+)
+  if (t.guardT > 0) a *= 1 - t.tech.tauntGuard;   // Roar: bjørnen tåler mer mens den lokker
+  // Holy Ward (Field Priest-tech): skjoldet tar skaden først
+  if (t.ward > 0) { var ab = Math.min(t.ward, a); t.ward -= ab; a -= ab; if (t.ward <= 0) this.events.push({ k: 'wardbreak', e: t }); }
   // Thorns (Cinder Knight): nærkampangripere får en del av skaden tilbake
   if (!raw && t.def.thorns && src.alive && src.range < 2) this.damage(t, src, a * t.def.thorns, true);
   var done = Math.min(a, Math.max(0, t.hp));
@@ -275,7 +279,7 @@ Battle.prototype.step = function (dt) {
   for (var i = 0; i < ents.length; i++) {
     var e = ents[i];
     if (!e.alive) { e.deadT = (e.deadT || 0) + dt; continue; }
-    e.cdT -= dt; e.stun -= dt; e.atk -= dt; e.retarget -= dt; e.curseT -= dt; e.hasteT -= dt; e.sunderT -= dt;
+    e.cdT -= dt; e.stun -= dt; e.atk -= dt; e.retarget -= dt; e.curseT -= dt; e.hasteT -= dt; e.sunderT -= dt; e.tauntT -= dt; e.roarT -= dt; e.guardT -= dt; e.wardT -= dt; if (e.wardT <= 0) e.ward = 0;
     // Blood Singer: ofrer egen HP for raskere angrep hos naboer
     if (e.def.aura) {
       var gave = false, ar = e.def.aura;
@@ -304,6 +308,12 @@ Battle.prototype.step = function (dt) {
     if (e.wantLeap) { e.wantLeap = false; if (this.startLeap(e)) continue; }
     // Sunder Armor (Cinder Knight-tech): fiender i nærheten får svakere armor
     if (e.tech.sunder) for (var sa = 0; sa < ents.length; sa++) { var so = ents[sa]; if (so.alive && so.side !== e.side && d2(so, e) <= e.tech.sunder * e.tech.sunder) so.sunderT = 0.25; }
+    // Roar (Barkbear-tech): brøler når det er fiender i nærheten som ikke alt er lokket, og tvinger dem til å angripe bjørnen
+    if (e.tech.taunt && e.roarT <= 0) {
+      var rr2 = e.tech.taunt * e.tech.taunt, called = [];
+      for (var ta = 0; ta < ents.length; ta++) { var to = ents[ta]; if (to.alive && to.side !== e.side && to.tauntT <= 0 && canHit(to, e) && d2(to, e) <= rr2) called.push(to); }
+      if (called.length) { called.forEach(function (o) { o.tauntT = e.tech.tauntDur; o.tauntBy = e; }); e.roarT = e.tech.tauntCd; e.guardT = e.tech.tauntDur; this.events.push({ k: 'roar', from: e, x: e.x, z: e.z, r: e.tech.taunt }); }
+    }
     // Airburst (Mortar-tech): et kraftig skudd mot én flygende fiende med jevne mellomrom, i tillegg til vanlige skudd
     if (e.tech.airburst) {
       e.airT -= dt;
@@ -314,8 +324,9 @@ Battle.prototype.step = function (dt) {
       }
     }
 
-    // nærmeste fiende
-    if (!e.target || !e.target.alive || e.retarget <= 0) {
+    // nærmeste fiende (eller bjørnen som har brølt)
+    if (e.tauntT > 0 && e.tauntBy.alive) e.target = e.tauntBy;
+    else if (!e.target || !e.target.alive || e.retarget <= 0) {
       e.retarget = 0.4;
       var best = null, bd = 1e9, near = null, nd = 1e9, fort = this.castles[1 - e.side];   // near = nærmeste på samme side av banen
       for (var j = 0; j < ents.length; j++) {
@@ -337,7 +348,9 @@ Battle.prototype.step = function (dt) {
           var a = ents[h];
           if (a.alive && a.side === e.side && d2(a, e) < hr * hr && a.hp / a.maxHp < lr) { lr = a.hp / a.maxHp; low = a; }
         }
-        if (low) { low.hp = Math.min(low.maxHp, low.hp + e.heal); e.healT = e.def.healCd; this.events.push({ k: 'heal', from: e, to: low }); }
+        if (low) { low.hp = Math.min(low.maxHp, low.hp + e.heal); e.healT = e.def.healCd; this.events.push({ k: 'heal', from: e, to: low });
+          if (e.tech.ward) { low.ward = Math.max(low.ward, e.heal * e.tech.ward); low.wardMax = low.ward; low.wardT = e.tech.wardDur; }
+         }
       }
     }
     // root: binder nærmeste fiende fast
@@ -496,7 +509,7 @@ function arenaAIBasic(me, opps, round, rng) {
   me.unlocked.forEach(function (type) {
     techsOf(type).forEach(function (t) {
       var have = me.placed.filter(function (p) { return p.type === type; }).length;
-      if (have >= 2 && oppRanged >= 2 && me.supply >= t.cost + 100) me.buyTech(type, t.id);
+      if (have >= 2 && oppRanged >= 2 && me.supply >= me.techCost() + 100) me.buyTech(type, t.id);
     });
   });
   var ids = me.unlocked;
@@ -545,7 +558,7 @@ function seenArmy(a, round) { var c = cloneArmy(a); c.placed = c.placed.filter(f
 // Prøvekamp: poeng = verdien av egne overlevende minus fiendens overlevende, pluss bonus for seier
 function aiScore(me, allies, opps) {
   var arm = [me].concat(allies, opps), b = new Battle(arm); b.start();
-  var guard = 0; while (b.active && guard++ < 900) b.step(0.1);
+  var guard = 0; while (b.active && guard++ < 900) { b.step(0.1); var alv = 0; for (var q = 0; q < b.entities.length; q++) if (b.entities[q].alive) alv++; aiScore.work += alv * alv + 60; }
   var sc = 0, alive = [0, 0];
   b.entities.forEach(function (e) {
     if (!e.alive) return;
@@ -555,6 +568,8 @@ function aiScore(me, allies, opps) {
   if (!alive[1]) sc += 200; if (!alive[0]) sc -= 200;
   return sc;
 }
+// Teller hvor mye regning prøvekampene har brukt. Et fast tak gjør at AI-en ikke fryser spillet i store kamper (lik på alle maskiner, i motsetning til en klokke).
+aiScore.work = 0; ARENA.aiBudget = 5e6;
 // Hvor en ny squad skal stå: tanks og nærkamp foran, skyttere bak, fra midten og utover
 function aiPlace(me, type, round, flank) {
   var U = DATA.units[type];
@@ -571,7 +586,7 @@ function arenaAI(me, opps, round, rng, allies) {
   var mates = allies.map(function (o) { return seenArmy(o, round + 1); });
   // Fyll opp en kopi av hæren med det vi har råd til (enkel plan), så prøvekampen viser hvordan hæren blir etter runden
   function fill(a) { var g = 0; while (g++ < 12) { var aff = a.unlocked.filter(function (id) { return DATA.units[id].speed > 0 && squadCost(id) <= a.supply; }); if (!aff.length) break; aff.sort(function (x, y) { return squadCost(y) - squadCost(x); }); if (!aiPlace(a, aff[0], round)) break; } return a; }
-  var evals = 0;
+  var evals = 0; aiScore.work = 0;
   function test(apply) { var c = cloneArmy(me); if (apply(c) === false) return -1e9; evals++; return aiScore(fill(c), mates, seen); }
 
   // 1) Ny unit-type: test noen kandidater (og det å ikke låse opp)
@@ -599,6 +614,7 @@ function arenaAI(me, opps, round, rng, allies) {
     var ups = opts.filter(function (o) { return o.k === 'up'; }).sort(function (a, b) { return a.cost - b.cost; }).slice(3);
     opts = opts.filter(function (o) { return ups.indexOf(o) < 0; });
     if (!opts.length) break;
+    if (aiScore.work > ARENA.aiBudget) { fill(me); break; }   // tom for tenketid: bruk resten av gullet på det beste vi har råd til
     var best = null, bs = -1e9;
     opts.forEach(function (o) {
       var sc = test(function (c) {
@@ -610,7 +626,7 @@ function arenaAI(me, opps, round, rng, allies) {
       if (o.k === 'tech' && sc > -1e8) {
         var tq = techsOf(o.id).find(function (x) { return x.id === o.t; }), have = me.placed.filter(function (p) { return p.type === o.id; }).length;
         var foeAir = seen.some(function (a) { return a.placed.some(function (p) { return DATA.units[p.type].flying; }); });
-        if (!tq.airburst || foeAir) sc += tq.cost * Math.min(1.2, 0.4 * have);
+        if (!tq.airburst || foeAir) sc += 100 * Math.min(1.5, 0.4 * have);
       }
       if (sc > bs) { bs = sc; best = o; }
     });
