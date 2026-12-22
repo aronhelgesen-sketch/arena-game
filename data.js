@@ -71,7 +71,7 @@ var DATA = {
       hp: 940, dmg: 32, cd: 1.0, range: 0.9, speed: 2.0, size: 1.15, model: 'barkbear', art: 'art/barkbear-paw.jpg',
       techs: [{ id: 'roar', name: 'Roar', desc: 'Taunt: every 6 s the bear roars and forces enemies within 4 squares to attack it for 3 s. It takes 40% less damage meanwhile', taunt: 4, tauntGuard: 0.4, tauntDur: 3, tauntCd: 6 }] },
     wolfpack: { name: 'Wolf Pack', role: 'Single-target DPS (three wolves)', dmgType: 'Physical', armor: 'Light', cost: 100,
-      hp: 800, dmg: 65, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 3, model: 'wolf', art: 'art/wolfpack-fangs.jpg',
+      hp: 750, dmg: 61, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 3, model: 'wolf', art: 'art/wolfpack-fangs.jpg',
       techs: [{ id: 'hunt', name: 'Blood Hunt', desc: 'After a kill, a wolf leaps to the enemy with the lowest HP within 6 squares. The leap deals up to 3x damage the lower the HP, and a kill triggers a new leap', leap: 6, leapBonus: 2 }] },
     // Gargoyle: tre flygende steinfigurer som skyter rød laser fra øynene (Aron 22.12, erstatter Grove)
     gargoyle: { name: 'Gargoyles', role: 'Ranged flyers (split in 2 when killed)', dmgType: 'Spell', armor: 'Medium', cost: 200, flying: true,
