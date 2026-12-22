@@ -60,30 +60,30 @@ function canvasTex(size, draw, rx, ry) {
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
   t.anisotropy = 4; return t;
 }
-// Brostein / heller: uregelmessige steiner i litt ulike nyanser, slitte kanter, sprekker, og mose og jord i fugene.
+// Brostein: firkantede heller i rette rader (én per rute på banen), smale fuger, litt slitte kanter, sprekker og mose.
 // Samme bilde brukes også som høydekart (bumpMap), så fugene ser dype ut når sola treffer.
 function flagstones(x, n, base, vary) {
   const r = makeRng(n * 31 + base), cells = 8, cs = n / cells, u = n / 512;
   x.fillStyle = '#17161a'; x.fillRect(0, 0, n, n);
   for (let k = 0; k < 260; k++) { const v = 24 + r() * 22; x.fillStyle = `rgba(${v + 8},${v + 3},${v - 4},0.6)`; x.fillRect(r() * n, r() * n, 6 * u, 6 * u); }
   for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
-    const off = (j % 2) * cs / 2, px = i * cs + off + (2 + r() * 2) * u, py = j * cs + (2 + r() * 2) * u, w = cs - (5 + r() * 4) * u, h = cs - (5 + r() * 4) * u;
+    const px = i * cs + (0.7 + r() * 0.4) * u, py = j * cs + (0.7 + r() * 0.4) * u, w = cs - (1.7 + r() * 0.5) * u, h = cs - (1.7 + r() * 0.5) * u;
     const v = base + (r() - 0.5) * vary, warm = (r() - 0.5) * 3, c = (k, al = 1) => `rgba(${v + k + warm | 0},${v + k + 1 | 0},${v + k + 4 - warm | 0},${al})`, seed = r();
     for (const dx of [0, -n]) {
-      const q = makeRng(1 + Math.floor(seed * 1e6)), k = 7 * u, X = px + dx;
+      const q = makeRng(1 + Math.floor(seed * 1e6)), k = 2.5 * u, X = px + dx;
       // hjørnene er slått litt av
-      const cut = [0, 1, 2, 3].map(() => (3 + q() * 9) * u), path = () => { x.beginPath(); x.moveTo(X + cut[0], py); x.lineTo(X + w - cut[1], py + q() * u); x.lineTo(X + w, py + cut[1]); x.lineTo(X + w - q() * 2 * u, py + h - cut[2]); x.lineTo(X + w - cut[2], py + h); x.lineTo(X + cut[3], py + h - q() * u); x.lineTo(X, py + h - cut[3]); x.lineTo(X, py + cut[0]); x.closePath(); };
+      const cut = [0, 1, 2, 3].map(() => (0.8 + q() * 1.6) * u), path = () => { x.beginPath(); x.moveTo(X + cut[0], py); x.lineTo(X + w - cut[1], py + q() * 0.3 * u); x.lineTo(X + w, py + cut[1]); x.lineTo(X + w - q() * 0.4 * u, py + h - cut[2]); x.lineTo(X + w - cut[2], py + h); x.lineTo(X + cut[3], py + h - q() * 0.3 * u); x.lineTo(X, py + h - cut[3]); x.lineTo(X, py + cut[0]); x.closePath(); };
       x.save(); path(); x.fillStyle = c(0); x.fill(); x.clip();
-      const g = x.createLinearGradient(X, py, X + w * 0.4, py + h); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,0.22)'); x.fillStyle = g; x.fillRect(X, py, w, h);
+      const g = x.createLinearGradient(X, py, X + w * 0.4, py + h); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,0.14)'); x.fillStyle = g; x.fillRect(X, py, w, h);
       for (let m = 0; m < 10; m++) { x.fillStyle = c((q() - 0.5) * 16, 0.28); x.beginPath(); x.ellipse(X + q() * w, py + q() * h, (3 + q() * 12) * u, (2 + q() * 7) * u, q() * 3, 0, 7); x.fill(); }
       for (let m = 0; m < 34; m++) { x.fillStyle = q() < 0.6 ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.12)'; x.fillRect(X + q() * w, py + q() * h, (1 + q()) * u, (1 + q()) * u); }
-      x.lineWidth = 2.4 * u; x.strokeStyle = 'rgba(255,255,255,0.17)'; x.beginPath(); x.moveTo(X + 1.5 * u, py + h - k); x.lineTo(X + 1.5 * u, py + k); x.lineTo(X + k, py + 1.5 * u); x.lineTo(X + w - k, py + 1.5 * u); x.stroke();
-      x.strokeStyle = 'rgba(0,0,0,0.35)'; x.beginPath(); x.moveTo(X + k, py + h - 1.5 * u); x.lineTo(X + w - k, py + h - 1.5 * u); x.lineTo(X + w - 1.5 * u, py + k); x.stroke();
+      x.lineWidth = 1.2 * u; x.strokeStyle = 'rgba(255,255,255,0.15)'; x.beginPath(); x.moveTo(X + 0.7 * u, py + h - k); x.lineTo(X + 0.7 * u, py + k); x.lineTo(X + k, py + 0.7 * u); x.lineTo(X + w - k, py + 0.7 * u); x.stroke();
+      x.strokeStyle = 'rgba(0,0,0,0.35)'; x.beginPath(); x.moveTo(X + k, py + h - 0.7 * u); x.lineTo(X + w - k, py + h - 0.7 * u); x.lineTo(X + w - 0.7 * u, py + k); x.stroke();
       if (q() < 0.3) { let ax = X + q() * w, ay = py; x.lineWidth = 1.5 * u; x.strokeStyle = 'rgba(8,8,10,0.75)'; x.beginPath(); x.moveTo(ax, ay); for (let m = 0; m < 5; m++) { ax += (q() - 0.5) * 18 * u; ay += h / 5; x.lineTo(ax, ay); } x.stroke(); }
       x.restore();
     }
   }
-  for (let k = 0; k < 46; k++) { const row = Math.floor(r() * cells) * cs, a = r() * n; for (let m = 0; m < 9; m++) { x.fillStyle = `rgba(${58 + r() * 30 | 0},${84 + r() * 34 | 0},${38 + r() * 16 | 0},0.5)`; x.beginPath(); x.arc(a + (r() - 0.5) * 30 * u, row + (r() - 0.3) * 7 * u, (1 + r() * 2.6) * u, 0, 7); x.fill(); } }
+  for (let k = 0; k < 46; k++) { const row = Math.floor(r() * cells) * cs, a = r() * n; for (let m = 0; m < 9; m++) { x.fillStyle = `rgba(${58 + r() * 30 | 0},${84 + r() * 34 | 0},${38 + r() * 16 | 0},0.5)`; x.beginPath(); x.arc(a + (r() - 0.5) * 26 * u, row + (r() - 0.5) * 2.4 * u, (0.5 + r() * 1.1) * u, 0, 7); x.fill(); } }
 }
 // Murstein: rader med hugget stein, mørke fuger, lyse kanter og striper der regnet har rent
 function bricks(x, n, base) {
@@ -348,8 +348,9 @@ function buildWorld() {
   W = A.width;
   const grp = G.world = new THREE.Group(); scene.add(grp);
   buildTerrain(grp);
-  // Slagmarken: ett sammenhengende dekke av store, jevnt grå steinheller (1 m), likt på hele banen
-  const fieldTex = canvasTex(2048, (x, n) => flagstones(x, n, 92, 6), (W + 1) / 8, (D + 1) / 8);
+  // Slagmarken: ett sammenhengende dekke av store, jevnt grå steinheller, én per rute
+  const fieldTex = canvasTex(2048, (x, n) => flagstones(x, n, 92, 6), (W + 1) / (8 * C), (D + 1) / (8 * C));
+  fieldTex.offset.set(-0.5 / (8 * C), -0.5 / (8 * C));   // banen stikker 0,5 m utenfor rutene, så fugene flyttes til rutenettet
   const field = new THREE.Mesh(new THREE.PlaneGeometry(W + 1, D + 1), new THREE.MeshStandardMaterial({ map: fieldTex, bumpMap: fieldTex, bumpScale: 0.03, roughness: 0.92 }));
   field.rotation.x = -Math.PI / 2; field.position.set(W / 2, 0.01, D / 2); field.receiveShadow = true; grp.add(field);
   // utplasseringssonene: rutenett, din nederst (blå kant), motstanderen øverst (rød kant). Vises bare i deploy (se frame)
