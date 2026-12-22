@@ -1553,17 +1553,21 @@ const POSES = {
   sword: { guard: { x: -0.55, z: 0.12, twist: 0, lean: 0 }, raised: { x: -2.75, z: 0.55, twist: 0.4, lean: -0.06 }, strike: { x: -0.15, z: -0.75, twist: -0.5, lean: 0.16 } },
   // Greatsword: vannrett hugg fra siden. Armene holdes ut foran (x), og hele hugget er en sving rundt kroppen (y = armens vri, twist = overkroppen).
   // hx (0-1): hvor mye klingen legges i forlengelsen av armene, altså vannrett når armene er strakt ut. Hugget går fra høyre side til venstre.
-  great: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -1.45, y: -1.25, z: 0, hx: 1, twist: -0.75, lean: -0.04 }, strike: { x: -1.45, y: 1.2, z: 0, hx: 1, twist: 0.75, lean: 0.12 } }
+  great: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -1.45, y: -1.25, z: 0, hx: 1, twist: -0.75, lean: -0.04 }, strike: { x: -1.45, y: 1.2, z: 0, hx: 1, twist: 0.75, lean: 0.12 } },
+  // Slayer med Giant Slayer: hvert tredje slag er et stikk rett fram. Sverdet trekkes tilbake langs siden, så støtes det fram med hele kroppen.
+  // out = hvor langt armene skyves fram fra skuldrene, step = hvor langt figuren går fram (minus = tilbake)
+  stab: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -1.3, y: 0.7, z: 0, hx: 1, twist: -0.7, lean: -0.12, out: -0.42, step: -0.4 }, strike: { x: -1.5, y: -0.45, z: 0, hx: 1, twist: 0.45, lean: 0.24, out: 0.1, step: 0.22 } }
 };
 const ease = t => t * t * (3 - 2 * t), easeIn = t => t * t * t;
-function mixPose(a, b, f) { const m = k => (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * f; return { x: m('x'), y: m('y'), z: m('z'), hx: m('hx'), twist: m('twist'), lean: m('lean') }; }
+function mixPose(a, b, f) { const m = k => (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * f; return { x: m('x'), y: m('y'), z: m('z'), hx: m('hx'), twist: m('twist'), lean: m('lean'), out: m('out'), step: m('step') }; }
 function swordAnim(model, e, dt) {
-  const ud = model.userData, P = POSES[ud.anim] || POSES.sword;
+  const ud = model.userData, every = e.tech && e.tech.maxHpEvery, foe = every && !(e.target && e.target.castle); let P = POSES[ud.anim] || POSES.sword;
   if (ud.st === undefined) ud.st = 9;
   if (e.atk > (ud.prevAtk || 0) + 0.01) { ud.st = 0; ud.alt = !ud.alt; }     // nytt angrep startet akkurat nå (Berserker veksler mellom øksene)
   ud.prevAtk = e.atk; ud.st += dt;
   if (window.__animST !== undefined && e.alive) ud.st = window.__animST;   // bare for automatiske tester
   const T1 = ud.anim === 'great' ? 0.14 : 0.1, HOLD = 0.1, BACK = 0.35, WIND = ud.anim === 'great' ? 0.45 : 0.3;
+  if (foe && (ud.st < T1 + HOLD + BACK ? e.swings > 0 && e.swings % every === 0 : (e.swings + 1) % every === 0)) P = POSES.stab;
   let pose, lunge = 0;
   if (ud.st < T1) { const f = easeIn(ud.st / T1); pose = mixPose(P.raised, P.strike, f); lunge = f; }
   else if (ud.st < T1 + HOLD) { pose = P.strike; lunge = 1; }
@@ -1577,6 +1581,7 @@ function swordAnim(model, e, dt) {
   // Berserker: annethvert slag med venstre øks (speilvendt), den andre armen holdes i vakt
   const left = ud.anim === 'dual' && ud.alt, g0 = P.guard;
   const arm = left ? ud.armL : ud.swing, other = left ? ud.swing : ud.armL, sg = left ? -1 : 1;
+  if (ud.anim === 'great') for (const o of [ud.swing, ud.armL]) if (o) { if (o.userData.z0 === undefined) o.userData.z0 = o.position.z; o.position.z = o.userData.z0 + (pose.out || 0); }
   arm.rotation.order = 'YXZ'; arm.rotation.set(pose.x, pose.y * sg, pose.z * sg);
   if (ud.anim === 'dual' && other) { other.rotation.order = 'YXZ'; other.rotation.set(g0.x, 0, g0.z * -sg); }
   if (left) pose = Object.assign({}, pose, { twist: -pose.twist });
@@ -1587,9 +1592,9 @@ function swordAnim(model, e, dt) {
     if (!ud.alongQ) { ud.alongQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI).multiply(ud.hand.children[0].quaternion.clone().invert()); ud.idQ = new THREE.Quaternion(); }
     ud.hand.quaternion.copy(ud.idQ).slerp(ud.alongQ, pose.hx);
   }
-  if (ud.anim === 'great' && ud.armL) { ud.armL.rotation.order = 'YXZ'; ud.armL.rotation.set(pose.x + 0.1, pose.y - 0.35, -0.45 - pose.z * 0.3); }   // venstre hånd holder også
+  if (ud.anim === 'great' && ud.armL) { ud.armL.rotation.order = 'YXZ'; if (P === POSES.stab) ud.armL.rotation.set(pose.x + 0.1, pose.y + 0.55 * pose.hx, -0.45 * (1 - pose.hx)); else ud.armL.rotation.set(pose.x + 0.1, pose.y - 0.35, -0.45 - pose.z * 0.3); }   // venstre hånd holder også
   if (ud.body) { ud.body.rotation.y = pose.twist; ud.body.rotation.x = pose.lean; }
-  const fc = e.face || 0; model.position.x = Math.sin(fc) * lunge * 0.12; model.position.z = Math.cos(fc) * lunge * 0.12;
+  const fc = e.face || 0; const fwd = P === POSES.stab ? pose.step || 0 : lunge * 0.12; model.position.x = Math.sin(fc) * fwd; model.position.z = Math.cos(fc) * fwd;
 }
 // ---------- Great Eagle: stup med klørne ----------
 // Før angrepet stiger ørnen, legger hodet bakover og løfter vingene. Så stuper den fram med klørne først, river, og slår seg opp igjen med et kraftig vingeslag.
@@ -1747,6 +1752,13 @@ function felComet(ev) {
 }
 // Tekst som stiger og blekner
 function floatText(txt, col, x, y, z) { const s = textSprite(txt, col); s.scale.set(1.5, 0.75, 1); s.position.set(x, y, z); scene.add(s); fx.push({ o: s, t: 0, life: 0.9, upd: (f, p) => { f.o.position.y = y + p * 0.9; f.o.material.opacity = Math.min(1, (1 - p) * 2); } }); }
+// Slayer-stikket: en smal lysstråle gjennom målet, og gnister som skytes ut på baksiden
+function stabFx(ev, y) {
+  const a = ev.from, dx = ev.x - a.x, dz = ev.z - a.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+  const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xffd880, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.userData.keep = true; m.quaternion.setFromUnitVectors(UP, new THREE.Vector3(ux, 0, uz)); scene.add(m);
+  m.visible = false; fx.push({ o: m, t: -0.09, life: 0.24, upd: (f, p) => { if (p <= 0) return; f.o.visible = true; const l = 0.6 + 1.5 * Math.min(1, p * 3); f.o.position.set(a.x + ux * (0.5 + l / 2), y, a.z + uz * (0.5 + l / 2)); f.o.scale.set(0.11 * (1 - p), l, 0.11 * (1 - p)); f.o.material.opacity = 1 - p * p; } });
+  for (let i = many(26); i > 0; i--) { const v = rnd(3, 9); SPARKS.add(ev.x, y + rnd(-0.1, 0.1), ev.z, ux * v + rnd(-1, 1), rnd(-0.6, 1.4), uz * v + rnd(-1, 1), rnd(0.2, 0.5), rnd(0.1, 0.24), 0xffe6a0, 0xe07a10, 3, 0.95); }
+}
 // Lysende bue etter et tungt hugg
 function slashArc(x, y, z, col, R) {
   const m = new THREE.Mesh(new THREE.RingGeometry(R * 0.72, R, 28, 1, 0.3, 2.4), new THREE.MeshBasicMaterial({ color: col, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -1820,6 +1832,7 @@ function spawnFx(li, ev) {
     const a = ev.from, melee = a.range < 2;
     const col = new THREE.Color(CSSC[a.dmgType]);
     if (melee) {
+      if (a.tech && a.tech.maxHpEvery && !(ev.to && ev.to.castle) && a.swings % a.tech.maxHpEvery === 0) { hitSparks(ev.x, 0.8, ev.z, 0xffc850, a.dmgType); return; }   // stikket har sin egen effekt (se giant)
       if (a.type === 'owl') { const y = ev.to && ev.to.flying ? 1.5 : ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z); hitSparks(ox + ev.x, y, ev.z, 0xffe6b0, a.dmgType); return; }
       const s = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.3, 12, 1, 0, Math.PI), new THREE.MeshBasicMaterial({ color: col, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
       s.position.set(ox + ev.x, 0.6, ev.z); s.lookAt(camera.position); scene.add(s);
@@ -1905,7 +1918,7 @@ function spawnFx(li, ev) {
   } else if (ev.k === 'giant') {
     // Giant Slayer: tungt hugg med gyllent skjær, og tallet på ekstraskaden
     const y = ev.to.flying ? 1.5 : 0.9; flash(ev.x, y, ev.z, 0xffb030, 1.3, 1.6); burst(ev.x, y, ev.z, 0xffd070, 20, 4.6, 0.5, 0.2); ringFx(ev.x, ev.z, 1.1, 0xffb030);
-    slashArc(ev.x, y, ev.z, 0xffc850, 1.5); floatText('-' + ev.n, '#ffc83c', ev.x, y + 0.9, ev.z);
+    stabFx(ev, y); floatText('-' + ev.n, '#ffc83c', ev.x, y + 0.9, ev.z);
   } else if (ev.k === 'pounce') {
     clawMarks(ev.x, 0.7, ev.z); flash(ev.x, 0.7, ev.z, 0xff3020, 0.9, 0.9); hitSparks(ev.x, 0.7, ev.z, 0xff5030, 'Physical'); burst(ev.x, 0.1, ev.z, 0x9a8a74, 9, 2.2, 0.7, 0.45, 1, false);
   } else if (ev.k === 'leech') {
