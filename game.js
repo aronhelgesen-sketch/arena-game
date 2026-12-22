@@ -775,12 +775,22 @@ MODELS.gargoyle = () => {
   body.scale.setScalar(1.25);
   return g;
 };
+// Arcanist (id er fortsatt flamepriest): lilla kappe, spiss trollmannshatt og en svevende krystall over staven
 MODELS.flamepriest = () => {
-  const g = humanoid({ armor: 'Light', team: 0x7a1e14, head: 'mitre', weapon: 'staff', robe: true });
+  const robe = 0x3b2a78, gold = mat(0xe0b040, { metalness: 0.5, roughness: 0.35 });
+  const g = humanoid({ armor: 'Light', team: robe, head: 'none', hair: 0xd8d4e0, weapon: 'staff', robe: true });
   const b = g.userData.body;
+  const arcane = () => mat(0xc9a8ff, { emissive: 0x8a4dff, emissiveIntensity: 1.1 });
   g.traverse(o => { if (o.isMesh && o.material.emissive && o.material.emissive.getHex() === 0x7b4dff) o.visible = false; });
-  g.userData.muzzle = flames(g.userData.swing.children[1] || b, 0, 0.66, 0.02, 1.6);   // skuddet starter her (toppen av staven)
-  put(b, gb(0.26, 0.06, 0.03), mat(BLUE), 0, 0.3, 0.13);
+  put(b, gc(0.2, 0.2, 0.025, 16), mat(robe), 0, 0.85, 0);
+  put(b, gc(0.115, 0.115, 0.04, 12), gold, 0, 0.88, 0);
+  put(b, gk(0.11, 0.32, 10), mat(robe), 0, 1.03, -0.02).rotation.x = -0.15;
+  put(b, gb(0.12, 0.14, 0.05), mat(0xd8d4e0), 0, 0.66, 0.1);   // skjegg
+  const tip = new THREE.Group(); tip.position.set(0, 0.74, 0.02); (g.userData.swing.children[1] || b).add(tip);
+  put(tip, new THREE.OctahedronGeometry(0.1), arcane(), 0, 0.06, 0).scale.set(0.8, 1.5, 0.8);
+  for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2; put(tip, new THREE.OctahedronGeometry(0.03), arcane(), Math.cos(a) * 0.15, 0.04, Math.sin(a) * 0.15); }
+  g.userData.muzzle = tip;   // skuddet starter her (toppen av staven)
+  put(b, gb(0.26, 0.06, 0.03), mat(BLUE), 0, 0.3, 0.14);
   b.scale.setScalar(1.3); return g;
 };
 // Ogre: stor, gråbrun kjempe med vom, støttenner og pigget kølle
@@ -949,7 +959,7 @@ function burst(x, y, z, col, n, speed, life, size, grav = 6, additive = true) {
     fx.push({ o: s, t: 0, life: L, part: true, upd: (f, p) => { const t = p * L; f.o.position.set(x + vx * t, Math.max(0.05, y + vy0 * t - grav * t * t / 2), z + vz * t); f.o.material.opacity = (additive ? 1 : 0.6) * (1 - p); f.o.scale.setScalar(size * (additive ? 1 - p * 0.5 : 1 + p * 1.5)); } });
   }
 }
-const FIRE = { flamepriest: 1, dragon: 1, cinderknight: 1, blastdemon: 1, pitfiend: 1 };
+const FIRE = { dragon: 1, cinderknight: 1, blastdemon: 1, pitfiend: 1 };
 
 const ringGeo = new THREE.RingGeometry(0.36, 0.46, 24);
 const barGeo = new THREE.PlaneGeometry(1, 0.09);
@@ -1118,7 +1128,7 @@ function spawnFx(li, ev) {
       const fire = a.def && FIRE[a.type], glowC = fire ? 0xff7a20 : col.getHex();
       const halo = new THREE.Sprite(glowMat(glowC, a.dmgType === 'Spell' || fire ? 0.9 : 0.5)); halo.scale.setScalar(a.dmgType === 'Spell' || fire ? 0.7 : 0.35); p.add(halo);
       if (fire) p.material.color.setHex(0xffc060);
-      // Flame Priest skyter fra toppen av staven, Dragon fra munnen: rett fram, ingen bue
+      // Arcanist skyter fra toppen av staven, Dragon fra munnen: rett fram, ingen bue
       const straight = a.type === 'flamepriest' || a.type === 'dragon' || a.type === 'pitfiend';
       if (a.type === 'pitfiend') p.scale.setScalar(2);
       const fwd = a.type === 'flamepriest' ? 0.35 : a.type === 'dragon' ? 1.1 : 0, side = a.type === 'flamepriest' ? 0.3 : 0;
@@ -1137,7 +1147,7 @@ function spawnFx(li, ev) {
         // spor bak magi, ild og tunge skudd
         if ((a.dmgType === 'Spell' || fire || arc) && (trailT += 1) % 2 === 0) burst(f.o.position.x, f.o.position.y, f.o.position.z, fire ? 0xff8a30 : arc ? 0x8a7a66 : glowC, 1, 0.3, 0.35, arc && !fire ? 0.3 : 0.22, 0, !(arc && !fire));
       }, end: () => {
-        if (ev.splash) { ringFx(tx, tz, ev.splash, col); burst(tx, 0.3, tz, fire ? 0xff7a20 : 0xc8a070, 10, 3, 0.5, 0.25); if (!fire) burst(tx, 0.2, tz, 0x9a8a74, 5, 1.2, 0.9, 0.5, 1, false); }
+        if (ev.splash) { ringFx(tx, tz, ev.splash, col); burst(tx, 0.3, tz, fire ? 0xff7a20 : a.dmgType === 'Spell' ? glowC : 0xc8a070, 10, 3, 0.5, 0.25); if (!fire && a.dmgType !== 'Spell') burst(tx, 0.2, tz, 0x9a8a74, 5, 1.2, 0.9, 0.5, 1, false); }
         else hitSparks(tx, ty, tz, glowC, a.dmgType);
       } });
     }
