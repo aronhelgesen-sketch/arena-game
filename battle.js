@@ -2,12 +2,18 @@
 // Bygger på DATA (units, matrix) og hjelpefunksjoner fra sim.js (makeRng, growMult).
 
 var ARENA = {
-  cols: 16, rows: 8, cell: 1,           // utplasseringssone per spiller: 16 x 8 ruter à 1 x 1 meter, én figur per rute
-  width: 16, depth: 28,                 // hele slagmarken i meter
+  cols: 24, rows: 10, cell: 1,          // utplasseringssone per spiller: 24 x 10 ruter à 1 x 1 meter, én figur per rute (Aron 22.12: +50 % bredde, +25 % lengde)
+  width: 24, depth: 35,                 // hele slagmarken i meter
+  // Borger (Aron 22.12): når en side av banen er ryddet, angriper figurene der motstanderens borg.
+  castleHp: function (round) { return 600 + 500 * round; },   // vokser med rundene, fordi hærene gjør det (x antall spillere på laget)
+  castleLane: 6,                        // en side er ryddet når ingen fiende er nærmere enn dette sidelengs (en fjerdedel av bredden til hver side)
+  castleGuard: 6,                       // figurer som alt slår på borgen, snur bare for fiender så nær
+  castleZ: 1.9,                         // hvor langt utenfor banen muren står
+  broken: { speed: 0.2, dmg: 0.1, taken: 1.5 },   // borgen ødelagt: -80 % fart, -90 % skade, tar 50 % mer skade resten av kampen
   startHp: 100,                         // Commander HP
   startSupply: 350,                     // Aron 21.12
   income: function (round) { return 150 + 40 * round; },   // supply etter hver runde (priser 100/200/300/400 siden 22.12)
-  deployTime: 45, battleTime: 60, maxRounds: 12,
+  deployTime: 45, battleTime: 90, maxRounds: 12,
   maxUnlocked: 6, unlockCost: 75,       // alle units i én pool: start med én type, lås opp flere (maks 6)
   // hvor mange figurer en kjøpt squad har. Prisen (cost i data.js) gjelder hele squaden, og stats (hp, dmg) gjelder hver figur.
   squad: { shieldbearer: 4, crossbowman: 3, mortar: 3, priest: 1, greatsword: 2, catapult: 1,
@@ -158,6 +164,21 @@ Battle.prototype.reset = function () {
     });
   });
   this.entities = out;
+  // borgene har full HP i hver kamp
+  var round = 0; this.armies.forEach(function (A) { A.placed.forEach(function (p) { if (p.round > round) round = p.round; }); });
+  var chp = ARENA.castleHp(round) * (ARENA.perSide || 1);
+  this.castles = [0, 1].map(function (side) {
+    return { castle: true, id: 'castle' + side, side: side, hp: chp, maxHp: chp, alive: true, x: ARENA.width / 2, z: side === 0 ? ARENA.depth + ARENA.castleZ : -ARENA.castleZ, radius: 0.4, flying: false, def: { armor: 'Medium' } };
+  });
+};
+// Skade på borgen: armor teller ikke. Når den faller, blir hele laget svekket resten av kampen.
+Battle.prototype.hitCastle = function (src, c, amount) {
+  if (!c.alive) return;
+  if (!this.castles[src.side].alive) amount *= ARENA.broken.dmg;
+  var done = Math.min(amount, c.hp);
+  if (src.place) { src.place.dmgDone = (src.place.dmgDone || 0) + done; src.place.waveDmg = (src.place.waveDmg || 0) + done; }
+  c.hp -= amount; c.hitT = 0.15;
+  if (c.hp <= 0) { c.hp = 0; c.alive = false; this.events.push({ k: 'castle', side: c.side, x: c.x, z: c.z }); }
 };
 Battle.prototype.start = function () {
   this.armies.forEach(function (A) { A.placed.forEach(function (p) { p.waveDmg = 0; p.waveKills = 0; }); });
@@ -181,6 +202,8 @@ Battle.prototype.damage = function (src, t, amount, raw, effect) {
   if (!t.alive) return;
   var a = raw ? amount : amount * dmgMult(src.dmgType, t.def);
   if (!raw && src.def.vsFlying && t.flying) a *= src.def.vsFlying;
+  if (!this.castles[src.side].alive) a *= ARENA.broken.dmg;     // eget lag har mistet borgen
+  if (!this.castles[t.side].alive) a *= ARENA.broken.taken;
   if (t.curseT > 0) a *= 1 + t.curseAmt;                       // Seeress-curse
   if (t.projRes && !raw && !effect && src.range >= 2) a *= 1 - t.projRes;   // Shield Wall: mindre skade fra prosjektiler (alle angrep med range 2+)
   // Thorns (Cinder Knight): nærkampangripere får en del av skaden tilbake
@@ -274,12 +297,16 @@ Battle.prototype.step = function (dt) {
     // nærmeste fiende
     if (!e.target || !e.target.alive || e.retarget <= 0) {
       e.retarget = 0.4;
-      var best = null, bd = 1e9;
+      var best = null, bd = 1e9, near = null, nd = 1e9, fort = this.castles[1 - e.side];   // near = nærmeste på samme side av banen
       for (var j = 0; j < ents.length; j++) {
         var t = ents[j]; if (!t.alive || t.side === e.side || !canHit(e, t)) continue;
         var dd = d2(e, t); if (dd < bd) { bd = dd; best = t; }
+        if (dd < nd && Math.abs(t.x - e.x) <= ARENA.castleLane) { nd = dd; near = t; }
       }
-      e.target = best;
+      // siden er ryddet: gå løs på borgen. De som alt slår på den, snur bare for fiender som er helt inntil.
+      if (!fort.alive || e.speed <= 0) e.target = best;
+      else if (e.target === fort) e.target = near && nd < ARENA.castleGuard * ARENA.castleGuard ? near : fort;
+      else e.target = near || fort;
     }
     // healer: helbreder egen side
     if (e.heal) {
@@ -308,12 +335,13 @@ Battle.prototype.step = function (dt) {
 
     var t3 = e.target; e.moving = false;
     if (!t3) continue;
-    var dx = t3.x - e.x, dz = t3.z - e.z, dist = Math.sqrt(dx * dx + dz * dz) || 0.001;
+    var aimX = t3.castle ? Math.max(0.5, Math.min(ARENA.width - 0.5, e.x)) : t3.x;   // muren kan angripes langs hele bredden
+    var dx = aimX - e.x, dz = t3.z - e.z, dist = Math.sqrt(dx * dx + dz * dz) || 0.001;
     var reach = e.range + t3.radius + e.radius * 0.5;
     e.face = Math.atan2(dx, dz);
     if (dist > reach) {
       if (e.speed > 0) {
-        var mv = Math.min(e.speed * dt, dist - reach + 0.01);
+        var mv = Math.min(e.speed * (this.castles[e.side].alive ? 1 : ARENA.broken.speed) * dt, dist - reach + 0.01);
         e.x += dx / dist * mv; e.z += dz / dist * mv; e.moving = true;
       } else e.target = null;   // står fast (tårn): vent på at noen kommer innenfor rekkevidde
     } else if (e.cdT <= 0) {
@@ -321,6 +349,11 @@ Battle.prototype.step = function (dt) {
       var fr = 1;
       if (e.def.frenzy) { e.frenzyN = e.lastHit === t3 ? Math.min(Math.round(e.def.frenzyMax / e.def.frenzy), (e.frenzyN || 0) + 1) : 0; e.lastHit = t3; fr = 1 + e.frenzyN * e.def.frenzy; }
       e.cdT = e.cd / (e.hasteT > 0 ? 1 + e.haste : 1) / fr; e.atk = 0.25;
+      if (t3.castle) {
+        this.events.push({ k: 'shot', from: e, to: { castle: true, x: aimX, z: t3.z, flying: false }, x: aimX, z: t3.z, splash: e.def.splash });
+        this.hitCastle(e, t3, e.dmg);
+        continue;
+      }
       // Sweeping Strikes (Greatsword-tech): hvert tredje slag treffer alle fiender i en bue foran figuren
       if (e.sweep && ++e.swings % e.sweep === 0) {
         var sr = reach + 0.8, fx0 = dx / dist, fz0 = dz / dist;
@@ -367,7 +400,7 @@ Battle.prototype.step = function (dt) {
     }
   }
   });
-  live.forEach(function (e) { e.x = Math.max(0.2, Math.min(ARENA.width - 0.2, e.x)); e.z = Math.max(0.2, Math.min(ARENA.depth - 0.2, e.z)); });
+  live.forEach(function (e) { e.x = Math.max(0.2, Math.min(ARENA.width - 0.2, e.x)); e.z = Math.max(-1.2, Math.min(ARENA.depth + 1.2, e.z)); });
 
   var alive0 = live.some(function (e) { return e.side === 0; }), alive1 = live.some(function (e) { return e.side === 1; });
   if (!alive0 || !alive1 || this.t >= ARENA.battleTime) this.active = false;
@@ -396,6 +429,14 @@ Battle.prototype.grow = function () {
 };
 
 // ---------- AI ----------
+// Kolonner fra midten og utover (eller fra en flanke og innover)
+function aiCols(flank) {
+  var n = ARENA.cols, out = [], m = Math.floor(n / 2) - 1;
+  if (flank === 'L') for (var i = 1; i < n; i++) out.push(i);
+  else if (flank === 'R') for (var j = n - 4; j >= 0; j--) out.push(j);
+  else for (var k = 0; k < n; k++) out.push(m + (k % 2 ? -1 : 1) * Math.ceil(k / 2));
+  return out;
+}
 // Ser på motstanderens hær (slik den var forrige runde) og kjøper units som kontrer armor typen den har mest av.
 // Enkel AI (brukes i runde 1, når AI-en ennå ikke har sett motstanderen)
 function arenaAIBasic(me, opps, round, rng) {
@@ -445,8 +486,8 @@ function arenaAIBasic(me, opps, round, rng) {
       if (!cheap.length) break;
       want = cheap[Math.floor(rng() * cheap.length)];
     }
-    var rows = want === tank ? [0, 1, 2, 3, 4, 5, 6] : U[want].range >= 2 ? [4, 5, 3, 6, 2, 7, 1, 0] : [2, 1, 3, 0, 4, 5, 6];
-    var cols = [7, 6, 8, 5, 9, 4, 10, 3, 11, 2, 12, 1, 13, 0, 14], ok = false;
+    var rows = want === tank ? [0, 1, 2, 3, 4, 5, 6] : U[want].range >= 2 ? [5, 6, 4, 7, 3, 8, 2, 9, 1, 0] : [2, 1, 3, 0, 4, 5, 6];
+    var cols = aiCols(), ok = false;
     for (var r = 0; r < rows.length && !ok; r++) for (var c = 0; c < cols.length && !ok; c++)
       if (me.canPlace(want, cols[c], rows[r])) { ok = !!me.buy(want, cols[c], rows[r], round); }
     if (!ok) break;
@@ -469,7 +510,7 @@ function seenArmy(a, round) { var c = cloneArmy(a); c.placed = c.placed.filter(f
 // Prøvekamp: poeng = verdien av egne overlevende minus fiendens overlevende, pluss bonus for seier
 function aiScore(me, allies, opps) {
   var arm = [me].concat(allies, opps), b = new Battle(arm); b.start();
-  var guard = 0; while (b.active && guard++ < 700) b.step(0.1);
+  var guard = 0; while (b.active && guard++ < 900) b.step(0.1);
   var sc = 0, alive = [0, 0];
   b.entities.forEach(function (e) {
     if (!e.alive) return;
@@ -482,8 +523,8 @@ function aiScore(me, allies, opps) {
 // Hvor en ny squad skal stå: tanks og nærkamp foran, skyttere bak, fra midten og utover
 function aiPlace(me, type, round, flank) {
   var U = DATA.units[type];
-  var rows = U.role === 'Tank' ? [0, 1, 2, 3, 4, 5, 6] : U.range >= 2 ? [4, 5, 3, 6, 2, 7, 1, 0] : [1, 2, 0, 3, 4, 5, 6];
-  var cols = flank ? [1, 13, 2, 12, 0, 14, 3, 11, 4, 10, 5, 9, 6, 8, 7] : [7, 6, 8, 5, 9, 4, 10, 3, 11, 2, 12, 1, 13, 0, 14];
+  var rows = U.role === 'Tank' ? [0, 1, 2, 3, 4, 5, 6] : U.range >= 2 ? [5, 6, 4, 7, 3, 8, 2, 9, 1, 0] : [1, 2, 0, 3, 4, 5, 6];
+  var cols = aiCols(flank);
   for (var r = 0; r < rows.length; r++) for (var c = 0; c < cols.length; c++) if (me.canPlace(type, cols[c], rows[r])) return !!me.buy(type, cols[c], rows[r], round);
   return false;
 }
@@ -503,7 +544,7 @@ function arenaAI(me, opps, round, rng, allies) {
     var pool = allUnits().filter(function (id) { return me.unlocked.indexOf(id) < 0 && DATA.units[id].speed > 0; });
     for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)), t0 = pool[i]; pool[i] = pool[j]; pool[j] = t0; }
     var bestU = null, bestS = test(function () {});
-    pool.slice(0, 7).forEach(function (id) {
+    pool.slice(0, 5).forEach(function (id) {
       var sc = test(function (c) { if (!c.unlock(id)) return false; if (!aiPlace(c, id, round)) return false; });
       if (sc > bestS + 15) { bestS = sc; bestU = id; }
     });
@@ -515,8 +556,7 @@ function arenaAI(me, opps, round, rng, allies) {
     var opts = [];
     me.unlocked.forEach(function (id) {
       if (DATA.units[id].speed <= 0 || squadCost(id) > me.supply) return;
-      opts.push({ k: 'buy', id: id, flank: false });
-      if (DATA.units[id].speed > 2.4 || DATA.units[id].flying) opts.push({ k: 'buy', id: id, flank: true });   // raske og flyvende kan prøve flanken
+      ['', guard % 2 ? 'L' : 'R'].forEach(function (f) { opts.push({ k: 'buy', id: id, flank: f }); });   // midten, eller annenhver gang venstre og høyre flanke
       techsOf(id).forEach(function (t) { if (me.canBuyTech(id, t.id) && me.placed.some(function (p) { return p.type === id; })) opts.push({ k: 'tech', id: id, t: t.id }); });
     });
     me.placed.forEach(function (p) { var c = squadUpCost(p.type, p.level); if (c !== null && rankReady(p) && c <= me.supply) opts.push({ k: 'up', pid: p.id, cost: c }); });

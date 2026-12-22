@@ -24,19 +24,19 @@ view.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fbcd0);
-scene.fog = new THREE.Fog(0x9fbcd0, 45, 155);
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+scene.fog = new THREE.Fog(0x9fbcd0, 56, 194);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 260);
 // Lys: himmel/bakke-lys, varm sol med myke skygger, og et kjølig motlys som tegner kantene på figurene
 scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x4a3a28, 0.62));
 const sun = new THREE.DirectionalLight(0xffe6c4, 1.15);
 const rim = new THREE.DirectionalLight(0x9cc4ff, 0.4);
 rim.position.set(14, 10, -20); scene.add(rim);
-sun.position.set(-12, 28, D / 2 + 6);
+sun.position.set(W / 2 - 28, 28, D / 2 + 6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.radius = 4; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
-Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 30, bottom: -30, near: 1, far: 90 });
-sun.target.position.set(16, 0, D / 2);
+Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 34, bottom: -34, near: 1, far: 100 });
+sun.target.position.set(W / 2, 0, D / 2);
 scene.add(sun, sun.target);
 
 const ME = () => G.armies[G.me], SIDE = () => (G.armies[G.me] ? G.armies[G.me].side : 0);
@@ -346,6 +346,8 @@ function buildCamps(grp) {
 function buildWorld() {
   if (G.world) { scene.remove(G.world); G.world.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); }); }
   W = A.width;
+  // skyggene må dekke hele banen (2 mot 2 er dobbelt så bred)
+  sun.position.x = W / 2 - 28; sun.target.position.x = W / 2; const sr = Math.max(32, W / 2 + 9); sun.shadow.camera.left = -sr; sun.shadow.camera.right = sr; sun.shadow.camera.updateProjectionMatrix();
   const grp = G.world = new THREE.Group(); scene.add(grp);
   buildTerrain(grp);
   // Slagmarken: ett sammenhengende dekke av store, jevnt grå steinheller, én per rute
@@ -358,7 +360,7 @@ function buildWorld() {
   for (const side of [0, 1]) {
     const z0 = side === 0 ? D - A.rows * C : 0;
     const pts = [];
-    for (let x = 0; x <= A.cols; x++) pts.push(x * C, 0.03, z0, x * C, 0.03, z0 + A.rows * C);
+    for (let x = 0; x <= A.cols * A.perSide; x++) pts.push(x * C, 0.03, z0, x * C, 0.03, z0 + A.rows * C);
     for (let z = 0; z <= A.rows; z++) pts.push(0, 0.03, z0 + z * C, W, 0.03, z0 + z * C);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     marks.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xd8d4cc, transparent: true, opacity: 0.28 })));
@@ -1161,6 +1163,39 @@ function createMesh(e) {
   return root;
 }
 
+// ---------- Borger med HP ----------
+// Hver borg har en bred HP-bar. Når den ødelegges, synker muren sammen i støv og steinblokker, og ruinen brenner til neste runde.
+function makeCastles(grp) {
+  G.castleFx = [0, 1].map(side => {
+    const fort = side ? G.fort1 : G.fort0, hb = new THREE.Group(), z = side ? -2.6 : D + 2.6;
+    const m = c => new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, fog: false });
+    const edge = new THREE.Mesh(barGeo, m(0x000000)), bg = new THREE.Mesh(barGeo, m(0x3a0e0e)), fg = new THREE.Mesh(barGeo, m(0x3dff5a));
+    edge.scale.set(1.02, 1.5, 1); edge.renderOrder = 20; bg.renderOrder = 21; fg.renderOrder = 22; hb.add(edge, bg, fg); hb.scale.set(6, 3.2, 1); grp.add(hb);
+    const ruin = new THREE.Group(), r = makeRng(5 + side);
+    for (let i = 0; i < 34; i++) { const b = boulder(0.25 + r() * 0.5), q = (r() - 0.5) * 2; b.position.set(W / 2 + q * Math.abs(q) * (W / 2 + 3), 0.12, z + (side ? 1 : -1) * (0.3 + r() * 1.7)); b.rotation.set(r() * 6, r() * 6, r() * 6); ruin.add(b); }
+    ruin.visible = false; grp.add(ruin);
+    return { fort, hb, fg, ruin, z, side, k: 0, smoke: 0 };
+  });
+}
+function syncCastles(dt) {
+  if (!G.battle || !G.battle.castles) return;
+  if (G.castleWorld !== G.world) { G.castleWorld = G.world; makeCastles(G.world); }
+  for (const c of G.castleFx) {
+    const s = G.battle.castles[c.side], my = c.side === SIDE(), near = my, f = Math.max(0, s.hp / s.maxHp);
+    // din egen borg står nærmest kameraet, så baren ligger foran muren. Motstanderens svever over porten.
+    c.hb.position.set(W / 2, near ? 0.5 : 4.6, near ? c.z + (c.side ? 1 : -1) * 2.1 : c.z); c.hb.quaternion.copy(camera.quaternion); c.hb.visible = s.alive && (G.phase === 'battle' || G.phase === 'deploy');
+    c.fg.scale.x = Math.max(0.001, f); c.fg.position.x = -(1 - f) / 2; c.fg.material.color.setHex(my ? 0x3dff5a : 0xff2e22);
+    c.k = s.alive ? 0 : Math.min(1, c.k + dt / 1.1);
+    const e = c.k * c.k; c.fort.scale.y = 1 - e * 0.62; c.fort.rotation.z = Math.sin(e * 3) * 0.012; c.fort.position.x = W / 2 + (c.k > 0 && c.k < 1 ? rnd(-0.08, 0.08) : s.hitT > 0 && s.alive ? rnd(-0.02, 0.02) : 0);
+    c.ruin.visible = !s.alive; c.ruin.scale.y = 1;
+    if (s.hitT > 0) s.hitT -= dt;
+    if (!s.alive) {
+      const n = c.k < 1 ? 10 : 1.1;
+      for (let i = many(n); i > 0; i--) { const x = W / 2 + rnd(-1, 1) * (W / 2 + 3); smoke(x, rnd(0.2, 1.4), c.z + rnd(-0.8, 0.8), 1, c.k < 1 ? 1.5 : 1, c.k < 1 ? 0xa8987e : 0x3a3430, 1.1); }
+      for (let i = many(1.2); i > 0; i--) { const x = W / 2 + [-0.32, -0.12, 0.1, 0.3][Math.floor(Math.random() * 4)] * W; embers(x + rnd(-0.4, 0.4), 0.7, c.z, 1.6, 0.25, 0.26, 0xffb040, 0xe02a04, 1.8); }
+    } else if (f < 0.5 && Math.random() < 0.3) smoke(W / 2 + rnd(-0.4, 0.4) * W, 1.7, c.z, 1, 0.7, 0x3a3430, 1);
+  }
+}
 const meshes = new Map();
 function syncMeshes(dt, t) {
   const seen = new Set();
@@ -1186,6 +1221,11 @@ function syncMeshes(dt, t) {
       else if (model.userData.anim) swordAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
       else if (model.userData.swing) model.userData.swing.rotation.x = (model.userData.swingBase || 0) - 1.6 * sw * (model.userData.swingAmt || 1);
       if (model.userData.flap) { const fl = model.userData.flap; fl.position.y = 0.55 + Math.sin(t * 3 + e.x) * 0.06; fl['wing1'].rotation.z = 0.4 + Math.sin(t * 16) * 0.4; fl['wing-1'].rotation.z = -0.4 - Math.sin(t * 16) * 0.4; }
+      // laget har mistet borgen: rød pil ned over hodet og mørk røyk rundt figuren
+      const weak = e.alive && G.phase === 'battle' && !lane.castles[e.side].alive;
+      if (weak && !m.userData.weak) { const w = m.userData.weak = textSprite('▼', '#ff4a3a'); w.scale.set(1.7, 0.85, 1); w.position.set(0.5, m.userData.hb.position.y + 0.24, 0); m.add(w); }
+      if (m.userData.weak) m.userData.weak.visible = weak;
+      if (weak && Math.random() < 0.05) smoke(e.x, fy + 0.3, e.z, 1, 0.45, 0x2a2430, 0.6);
       // bein som går, og en rolig pust når figuren står stille
       if (model.userData.legs) {
         const u = model.userData, going = e.moving && e.alive; u.gait = (u.gait || 0) + ((going ? 1 : 0) - (u.gait || 0)) * Math.min(1, dt * 10);
@@ -1414,11 +1454,21 @@ function comets(a, ev) {
 }
 function spawnFx(li, ev) {
   const ox = 0;
+  if (ev.k === 'castle') {
+    const my = ev.side === SIDE(), dir = ev.side ? 1 : -1;
+    toast(my ? 'Your castle has fallen! Your units are crippled for the rest of this battle.' : 'Enemy castle destroyed! Their units are crippled for the rest of this battle.');
+    for (let k = 0; k < 9; k++) { const x = W * (k + 0.5) / 9; burst(x, 1.2, ev.z, 0xa8987e, 12, 3.5, 1.4, 1.1, 2, false); if (k % 2) { flash(x, 1.2, ev.z, 0xff8a30, 2.4, 2); embers(x, 1, ev.z, 16, 0.8, 0.24); } }
+    for (let k = 0; k < 16; k++) {
+      const c = boulder(rnd(0.2, 0.5)), x0 = rnd(0, W), vx = rnd(-2, 2), vz = dir * rnd(0.5, 3), up = rnd(4, 8); scene.add(c);
+      fx.push({ o: c, t: 0, life: 1.8, upd: (f, p) => { const s = f.t; f.o.position.set(x0 + vx * s, Math.max(0.15, 1.5 + up * s - 7 * s * s), ev.z + vz * s); f.o.rotation.set(s * 6, x0, s * 4); if (f.r0 === undefined) f.r0 = f.o.scale.x; f.o.scale.setScalar(f.r0 * Math.min(1, (1 - p) * 4) + 0.001); } });
+    }
+    return;
+  }
   if (ev.k === 'shot') {
     const a = ev.from, melee = a.range < 2;
     const col = new THREE.Color(CSSC[a.dmgType]);
     if (melee) {
-      if (a.type === 'owl') { const y = ev.to && ev.to.flying ? 1.5 : 0.75; clawMarks(ox + ev.x, y, ev.z); hitSparks(ox + ev.x, y, ev.z, 0xffe6b0, a.dmgType); return; }
+      if (a.type === 'owl') { const y = ev.to && ev.to.flying ? 1.5 : ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z); hitSparks(ox + ev.x, y, ev.z, 0xffe6b0, a.dmgType); return; }
       const s = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.3, 12, 1, 0, Math.PI), new THREE.MeshBasicMaterial({ color: col, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
       s.position.set(ox + ev.x, 0.6, ev.z); s.lookAt(camera.position); scene.add(s);
       fx.push({ o: s, t: 0, life: 0.18, upd: (f, p) => { f.o.material.opacity = 1 - p; f.o.scale.setScalar(1 + p); } });
@@ -1552,14 +1602,14 @@ function updateFx(dt) {
 
 
 // ---------- Kamera ----------
+const look0 = s => D / 2 + s * 30.1;
 function placeCamera() {
   const w = view.clientWidth, h = view.clientHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   // Kameraet står alltid bak din egen ende av slagmarken
-  const s0 = SIDE() === 0, wide = W / 16;
-  const k = 0.85 * Math.max(1, 1.1 * wide / camera.aspect);
-  const look = new THREE.Vector3(W / 2, 0, s0 ? D / 2 + 1.5 : D / 2 - 1.5), pos = new THREE.Vector3(W / 2, 30, s0 ? D + 15 : -15);
+  const s0 = SIDE() === 0, k = Math.max(0.95 * D / 28, 0.935 * W / 16 / camera.aspect);   // hele banen skal få plass, både i lengden og bredden
+  const look = new THREE.Vector3(W / 2, 0, s0 ? D / 2 + 2.6 : D / 2 - 2.6), pos = new THREE.Vector3(W / 2, 30, s0 ? look0(1) : look0(-1));
   pos.sub(look).multiplyScalar(k).add(look);
   camera.position.copy(pos); camera.lookAt(look); camera.updateProjectionMatrix();
 }
@@ -2058,6 +2108,7 @@ function frame(now) {
   }
   autoQuality(now);
   syncMeshes(dt, clock);
+  syncCastles(dt * (G.phase === 'battle' ? G.speed : 1));
   if (G.marks) G.marks.visible = G.phase !== 'battle';
   updateFx(dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
   hudT -= dt; if (hudT <= 0) { hudT = 0.25; renderHud(); if (G.phase === 'battle') { renderInfo(); if (G.selPid) renderSel(); } }

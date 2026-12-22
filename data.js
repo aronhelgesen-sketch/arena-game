@@ -47,48 +47,48 @@ var DATA = {
 
   units: {
     shieldbearer: { name: 'Shieldbearer', role: 'Tank', dmgType: 'Physical', armor: 'Heavy', cost: 100,
-      hp: 240, dmg: 8, cd: 1.0, range: 0.9, speed: 2.2, size: 1.1, model: 'shieldbearer', art: 'art/shieldbearer-shield.jpg',   // art = splash art på kortet (kvadratisk bilde i mappen art/)
+      hp: 225, dmg: 7.5, cd: 1.0, range: 0.9, speed: 2.2, size: 1.1, model: 'shieldbearer', art: 'art/shieldbearer-shield.jpg',   // art = splash art på kortet (kvadratisk bilde i mappen art/)
       // Oppgraderinger (tech) som kjøpes én gang og gjelder alle squads av denne typen. Legg gjerne til flere.
       techs: [{ id: 'shieldwall', name: 'Shield Wall', cost: 150, desc: '-25% damage from projectiles', projectileResist: 0.25 }] },
     crossbowman: { name: 'Ranger', role: 'Single-target DPS', dmgType: 'Physical', armor: 'Medium', cost: 100,
-      hp: 93, dmg: 14.2, cd: 1.0, range: 7.5, speed: 2.0, size: 0.85, model: 'crossbowman', art: 'art/ranger-bow2.jpg' },
+      hp: 96, dmg: 14.7, cd: 1.0, range: 7.5, speed: 2.0, size: 0.85, model: 'crossbowman', art: 'art/ranger-bow2.jpg' },
     mortar: { name: 'Mortar Team', role: 'AoE DPS', dmgType: 'Physical', armor: 'Medium', cost: 200,
       hp: 180, dmg: 34, cd: 2.0, range: 9, speed: 1.6, size: 0.95, splash: 1.5, groundOnly: true, model: 'mortar', art: 'art/mortar-cannon.jpg' },
     priest: { name: 'Field Priest', role: 'Support (heal)', dmgType: 'Spell', armor: 'Light', cost: 100,
-      hp: 140, dmg: 18.8, cd: 1.0, range: 6, speed: 2.0, size: 0.75, heal: 34, healCd: 2.5, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg' },
+      hp: 150, dmg: 20, cd: 1.0, range: 6, speed: 2.0, size: 0.75, heal: 37, healCd: 2.5, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg' },
     greatsword: { name: 'Greatsword', role: 'Melee DPS (two-handed sword)', dmgType: 'Physical', armor: 'Light', cost: 200,
-      hp: 645, dmg: 135, cd: 1.5, range: 1.1, speed: 2.0, size: 1.1, model: 'greatsword', art: 'art/greatsword-blade.jpg',
+      hp: 525, dmg: 110, cd: 1.5, range: 1.1, speed: 2.0, size: 1.1, model: 'greatsword', art: 'art/greatsword-blade.jpg',
       techs: [{ id: 'sweep', name: 'Sweeping Strikes', cost: 150, desc: 'Every 3rd swing hits all enemies in front', sweep: 3 }] },
     catapult: { name: 'Catapult', role: 'Siege AoE (slow shots, long range)', dmgType: 'Physical', armor: 'Medium', cost: 400,
-      hp: 1450, dmg: 235, cd: 4.0, range: 12.75, speed: 0.9, size: 1.1, splash: 2.0, groundOnly: true, model: 'catapult', art: 'art/catapult-rock.jpg' },
+      hp: 1620, dmg: 260, cd: 4.0, range: 12.75, speed: 0.9, size: 1.1, splash: 2.0, groundOnly: true, model: 'catapult', art: 'art/catapult-rock.jpg' },
 
     // ---- Wildwood ----
     barkbear: { name: 'Barkbear', role: 'Tank', dmgType: 'Physical', armor: 'Light', cost: 200,
-      hp: 990, dmg: 34, cd: 1.0, range: 0.9, speed: 2.0, size: 1.15, model: 'barkbear', art: 'art/barkbear-paw.jpg' },
+      hp: 940, dmg: 32, cd: 1.0, range: 0.9, speed: 2.0, size: 1.15, model: 'barkbear', art: 'art/barkbear-paw.jpg' },
     wolfpack: { name: 'Wolf Pack', role: 'Single-target DPS (three wolves)', dmgType: 'Physical', armor: 'Light', cost: 100,
-      hp: 950, dmg: 77, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 3, model: 'wolf', art: 'art/wolfpack-fangs.jpg' },
+      hp: 800, dmg: 65, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 3, model: 'wolf', art: 'art/wolfpack-fangs.jpg' },
     // Gargoyle: tre flygende steinfigurer som skyter rød laser fra øynene (Aron 22.12, erstatter Grove)
     gargoyle: { name: 'Gargoyles', role: 'Ranged flyers (red eye lasers)', dmgType: 'Spell', armor: 'Medium', cost: 200, flying: true,
-      hp: 135, dmg: 17.8, cd: 1.2, range: 5.25, speed: 2.4, size: 0.8, model: 'gargoyle', art: 'art/gargoyle-stone.jpg' },
+      hp: 145, dmg: 19, cd: 1.2, range: 5.25, speed: 2.4, size: 0.8, model: 'gargoyle', art: 'art/gargoyle-stone.jpg' },
     // Berserker: ork med en øks i hver hånd. Hvert slag på SAMME fiende gjør ham 10 % raskere (opp til +100 %). Bytter han fiende, starter det på nytt.
     berserker: { name: 'Berserker', role: 'Melee DPS (frenzy: +10% attack speed per hit on the same enemy, max +100%)', dmgType: 'Physical', armor: 'Medium', cost: 300,
-      hp: 1520, dmg: 115, cd: 1.0, range: 1.0, speed: 2.5, size: 1.2, frenzy: 0.1, frenzyMax: 1.0, model: 'berserker', art: 'art/berserker-axe.jpg' },
+      hp: 1300, dmg: 98, cd: 1.0, range: 1.0, speed: 2.5, size: 1.2, frenzy: 0.1, frenzyMax: 1.0, model: 'berserker', art: 'art/berserker-axe.jpg' },
     owl: { name: 'Great Eagle', role: 'Flying melee DPS (+50% vs flying)', dmgType: 'Physical', armor: 'Light', cost: 300, flying: true,
-      hp: 490, dmg: 50, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, model: 'owl', art: 'art/greateagle-talon.jpg' },
+      hp: 450, dmg: 46, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, model: 'owl', art: 'art/greateagle-talon.jpg' },
 
     // ---- Ash Order ----
     cinderknight: { name: 'Cinder Knight', role: 'Tank (thorns: melee attackers take 30% back)', dmgType: 'Spell', armor: 'Heavy', magicArmor: true, cost: 300,
-      hp: 925, dmg: 21, cd: 1.0, range: 0.9, speed: 1.9, size: 1.0, thorns: 0.3, model: 'cinderknight', art: 'art/cinderknight-shield.jpg' },
+      hp: 955, dmg: 22, cd: 1.0, range: 0.9, speed: 1.9, size: 1.0, thorns: 0.3, model: 'cinderknight', art: 'art/cinderknight-shield.jpg' },
     // Ogre: stor og treg, svinger en kølle som treffer flere fiender rundt målet
     ogre: { name: 'Ogre', role: 'Heavy melee (club smash hits a small area)', dmgType: 'Physical', armor: 'Medium', cost: 400,
-      hp: 1940, dmg: 130, cd: 1.6, range: 1.2, speed: 1.44, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre', art: 'art/ogre-club.jpg' },
+      hp: 2070, dmg: 140, cd: 1.6, range: 1.2, speed: 1.44, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre', art: 'art/ogre-club.jpg' },
     flamepriest: { name: 'Archmage', role: 'AoE DPS (arcane comets)', dmgType: 'Spell', armor: 'Light', cost: 300,
-      hp: 600, dmg: 70, cd: 1.6, range: 6.75, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest', art: 'art/archmage-staff.jpg' },
+      hp: 630, dmg: 73, cd: 1.6, range: 6.75, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest', art: 'art/archmage-staff.jpg' },
     dragon: { name: 'Dragon', role: 'Flying heavy (fire breath, AoE)', dmgType: 'Physical', armor: 'Heavy', cost: 400, flying: true,
-      hp: 1310, dmg: 58, cd: 1.6, range: 5.25, speed: 1.92, size: 1.5, splash: 1.6, radius: 1.3, model: 'dragon', art: 'art/dragon-fire.jpg' },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
+      hp: 1555, dmg: 69, cd: 1.6, range: 5.25, speed: 1.92, size: 1.5, splash: 1.6, radius: 1.3, model: 'dragon', art: 'art/dragon-fire.jpg' },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
     // Pit Fiend: demon som kaster store ildkuler (range magic)
     pitfiend: { name: 'Pit Fiend', role: 'Ranged Spell DPS (big fireballs)', dmgType: 'Spell', armor: 'Medium', magicArmor: true, cost: 400,
-      hp: 1130, dmg: 100, cd: 2.0, range: 8.25, speed: 1.36, size: 1.7, splash: 1.2, radius: 0.8, model: 'pitfiend', art: 'art/pitfiend-horns.jpg' },
+      hp: 1265, dmg: 110, cd: 2.0, range: 8.25, speed: 1.36, size: 1.7, splash: 1.2, radius: 0.8, model: 'pitfiend', art: 'art/pitfiend-horns.jpg' },
   },
 
   abilities: {
