@@ -66,16 +66,16 @@ var DATA = {
     barkbear: { name: 'Barkbear', role: 'Tank', dmgType: 'Physical', armor: 'Light', cost: 150,
       hp: 735, dmg: 25, cd: 1.0, range: 0.9, speed: 2.0, size: 1.15, model: 'barkbear', art: 'art/barkbear-paw.jpg' },
     wolfpack: { name: 'Wolf Pack', role: 'Single-target DPS (three wolves)', dmgType: 'Physical', armor: 'Light', cost: 100,
-      hp: 775, dmg: 63, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 3, model: 'wolf' },
+      hp: 775, dmg: 63, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 3, model: 'wolf', art: 'art/wolfpack-fangs.jpg' },
     // Grove: druide som heler allierte og binder fiender fast med røtter
     grove: { name: 'Grove', role: 'Druid (heals allies, roots enemies)', dmgType: 'Spell', armor: 'Medium', magicArmor: true, cost: 150,
       hp: 330, dmg: 21, cd: 1.2, range: 4.5, speed: 1.9, size: 1.0, heal: 47, healCd: 2.5, healRange: 5,
-      root: 2, rootCd: 6, rootRange: 5, model: 'grove' },
+      root: 2, rootCd: 6, rootRange: 5, model: 'grove', art: 'art/grove-staff.jpg' },
     // Berserker: ork med en øks i hver hånd. Hvert slag på SAMME fiende gjør ham 10 % raskere (opp til +100 %). Bytter han fiende, starter det på nytt.
     berserker: { name: 'Berserker', role: 'Melee DPS (frenzy: +10% attack speed per hit on the same enemy, max +100%)', dmgType: 'Physical', armor: 'Medium', cost: 200,
-      hp: 920, dmg: 69, cd: 1.0, range: 1.0, speed: 2.5, size: 1.2, frenzy: 0.1, frenzyMax: 1.0, model: 'berserker' },
-    owl: { name: 'Great Owl', role: 'Flying DPS (+50% vs flying)', dmgType: 'Spell', armor: 'Light', cost: 200, flying: true,
-      hp: 335, dmg: 35, cd: 0.9, range: 3, speed: 3.2, size: 0.9, vsFlying: 1.5, model: 'owl' },
+      hp: 920, dmg: 69, cd: 1.0, range: 1.0, speed: 2.5, size: 1.2, frenzy: 0.1, frenzyMax: 1.0, model: 'berserker', art: 'art/berserker-axe.jpg' },
+    owl: { name: 'Great Eagle', role: 'Flying melee DPS (+50% vs flying)', dmgType: 'Physical', armor: 'Light', cost: 200, flying: true,
+      hp: 470, dmg: 49, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, model: 'owl' },
 
     // ---- Ash Order ----
     cinderknight: { name: 'Cinder Knight', role: 'Tank (thorns: melee attackers take 30% back)', dmgType: 'Spell', armor: 'Heavy', magicArmor: true, cost: 200,
@@ -85,8 +85,8 @@ var DATA = {
       hp: 1830, dmg: 122, cd: 1.6, range: 1.2, speed: 1.44, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre' },
     flamepriest: { name: 'Flame Priest', role: 'AoE DPS (fire burst)', dmgType: 'Spell', armor: 'Light', cost: 200,
       hp: 410, dmg: 48, cd: 1.6, range: 4.5, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest' },
-    dragon: { name: 'Dragon', role: 'Flying heavy (fire breath, AoE)', dmgType: 'Spell', armor: 'Heavy', cost: 300, flying: true,
-      hp: 1280, dmg: 57, cd: 1.6, range: 3.5, speed: 1.92, size: 1.5, splash: 1.6, radius: 1.3, model: 'dragon' },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
+    dragon: { name: 'Dragon', role: 'Flying heavy (fire breath, AoE)', dmgType: 'Physical', armor: 'Heavy', cost: 300, flying: true,
+      hp: 1410, dmg: 63, cd: 1.6, range: 3.5, speed: 1.92, size: 1.5, splash: 1.6, radius: 1.3, model: 'dragon' },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
     // Pit Fiend: demon som kaster store ildkuler (range magic)
     pitfiend: { name: 'Pit Fiend', role: 'Ranged Spell DPS (big fireballs)', dmgType: 'Spell', armor: 'Medium', magicArmor: true, cost: 300,
       hp: 1300, dmg: 115, cd: 2.0, range: 5.5, speed: 1.36, size: 1.7, splash: 1.2, radius: 0.8, model: 'pitfiend' },

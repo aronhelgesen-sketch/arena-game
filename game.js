@@ -697,28 +697,28 @@ MODELS.catapult = () => {
   return g;
 };
 // Flygende ugle med vinger som slår
+// Great Eagle (id owl): mørkebrun kropp, hvitt hode og hale, kraftig gult nebb og brede vinger
 MODELS.owl = () => {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const feather = mat(0x8a6a48), light = mat(0xd8c8a8), eyeM = mat(0xffd24a, { emissive: 0xc88a10, emissiveIntensity: 0.8 });
-  const ob = put(body, gs(0.22, 14, 10), feather, 0, 0.25, 0, true); ob.scale.set(1, 1.15, 1);
-  put(body, gs(0.15, 12, 8), light, 0, 0.21, 0.1).scale.set(1, 1.3, 0.6);
-  const head = new THREE.Group(); head.position.set(0, 0.5, 0.03); body.add(head);
-  put(head, gs(0.17, 14, 10), feather, 0, 0, 0, true);
+  const feather = mat(0x4a3020), white = mat(0xf2efe6), beak = mat(0xf0b020), eyeM = mat(0xffd24a, { emissive: 0xc88a10, emissiveIntensity: 0.6 });
+  const ob = put(body, gs(0.21, 14, 10), feather, 0, 0.25, 0, true); ob.scale.set(0.95, 1.05, 1.25);
+  const head = new THREE.Group(); head.position.set(0, 0.46, 0.12); body.add(head);
+  put(head, gs(0.13, 14, 10), white, 0, 0, 0, true).scale.set(0.95, 1, 1.15);
+  const bk = put(head, gk(0.045, 0.16, 6), beak, 0, -0.02, 0.17); bk.rotation.x = Math.PI / 2.2;
+  put(head, gs(0.03, 6, 5), beak, 0, -0.07, 0.22);                                   // krok på nebbet
   for (const s of [-1, 1]) {
-    put(head, gs(0.065, 10, 8), light, s * 0.07, 0.01, 0.12);
-    put(head, gs(0.04, 8, 6), eyeM, s * 0.07, 0.01, 0.16);
-    const t = put(head, gk(0.04, 0.12, 5), feather, s * 0.11, 0.15, 0); t.rotation.z = -s * 0.4;
-    const wing = new THREE.Group(); wing.position.set(s * 0.18, 0.32, 0); body.add(wing);
-    const wm = put(wing, gb(0.5, 0.03, 0.26), feather, s * 0.25, 0, -0.02, true);
-    put(wing, gb(0.3, 0.031, 0.12), light, s * 0.35, 0, -0.14);
+    put(head, gs(0.022, 8, 6), eyeM, s * 0.07, 0.03, 0.09);
+    put(head, gb(0.06, 0.015, 0.03), mat(0x1a1410), s * 0.065, 0.06, 0.09).rotation.z = s * 0.3;   // sint øyebryn
+    const wing = new THREE.Group(); wing.position.set(s * 0.17, 0.33, 0); body.add(wing);
+    const wm = put(wing, gb(0.62, 0.03, 0.28), feather, s * 0.31, 0, -0.02, true);
+    for (let k = 0; k < 4; k++) put(wing, gb(0.07, 0.025, 0.14), mat(0x2e1d12), s * (0.5 + k * 0.05), 0, -0.2 + k * 0.01);   // lange svingfjær
     body['wing' + s] = wing; wm.rotation.y = s * 0.1;
-    put(body, gk(0.025, 0.1, 4), mat(0xd8a030), s * 0.06, 0.02, 0.05).rotation.x = Math.PI;
+    const claw = put(body, gk(0.03, 0.12, 4), beak, s * 0.07, 0.04, 0.06); claw.rotation.x = Math.PI;
   }
-  put(head, gk(0.03, 0.08, 5), mat(0xd8a030), 0, -0.05, 0.17).rotation.x = Math.PI / 1.6;
-  put(body, gk(0.08, 0.2, 5), feather, 0, 0.2, -0.24).rotation.x = -1.9;
-  put(body, new THREE.TorusGeometry(0.15, 0.03, 6, 16), mat(BLUE), 0, 0.38, 0.02).rotation.x = Math.PI / 2;
+  const tail = put(body, gb(0.22, 0.03, 0.22), white, 0, 0.2, -0.3); tail.rotation.x = 0.3;
+  put(body, new THREE.TorusGeometry(0.14, 0.03, 6, 16), mat(BLUE), 0, 0.38, 0.06).rotation.x = Math.PI / 2;
   g.userData.swing = head; g.userData.swingAmt = 0.35;
-  body.scale.setScalar(1.2);
+  body.scale.setScalar(1.25);
   return g;
 };
 

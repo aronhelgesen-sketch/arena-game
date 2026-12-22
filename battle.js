@@ -208,7 +208,7 @@ Battle.prototype.damage = function (src, t, amount, raw, effect) {
 };
 
 // Bakkenære nærkampunits og units som bare skyter på bakken når ikke flygende units
-function canHit(a, t) { return !t.flying || (a.range >= 2 && !a.def.groundOnly); }
+function canHit(a, t) { return !t.flying || a.flying || (a.range >= 2 && !a.def.groundOnly); }   // flyvende kan treffes av ranged og av andre flyvende (f.eks. Great Owl i nærkamp)
 // XP: 50 % til den som drepte, 50 % delt på alle andre som skadet målet.
 // Drept av en effekt (eksplosjon eller thorns): XP deles likt på alle overlevende squads på drapssiden.
 Battle.prototype.giveXp = function (t, src, effect) {
