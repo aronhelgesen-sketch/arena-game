@@ -60,31 +60,14 @@ function canvasTex(size, draw, rx, ry) {
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
   t.anisotropy = 4; return t;
 }
-// Brostein: firkantede heller i rette rader (én per rute på banen), smale fuger, litt slitte kanter, sprekker og mose.
-// Samme bilde brukes også som høydekart (bumpMap), så fugene ser dype ut når sola treffer.
-function flagstones(x, n, base, vary) {
-  const r = makeRng(n * 31 + base), cells = 8, cs = n / cells, u = n / 512;
-  x.fillStyle = '#17161a'; x.fillRect(0, 0, n, n);
-  for (let k = 0; k < 260; k++) { const v = 24 + r() * 22; x.fillStyle = `rgba(${v + 8},${v + 3},${v - 4},0.6)`; x.fillRect(r() * n, r() * n, 6 * u, 6 * u); }
-  for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
-    const px = i * cs + (0.7 + r() * 0.4) * u, py = j * cs + (0.7 + r() * 0.4) * u, w = cs - (1.7 + r() * 0.5) * u, h = cs - (1.7 + r() * 0.5) * u;
-    const v = base + (r() - 0.5) * vary, warm = (r() - 0.5) * 3, c = (k, al = 1) => `rgba(${v + k + warm | 0},${v + k + 1 | 0},${v + k + 4 - warm | 0},${al})`, seed = r();
-    for (const dx of [0, -n]) {
-      const q = makeRng(1 + Math.floor(seed * 1e6)), k = 2.5 * u, X = px + dx;
-      // hjørnene er slått litt av
-      const cut = [0, 1, 2, 3].map(() => (0.8 + q() * 1.6) * u), path = () => { x.beginPath(); x.moveTo(X + cut[0], py); x.lineTo(X + w - cut[1], py + q() * 0.3 * u); x.lineTo(X + w, py + cut[1]); x.lineTo(X + w - q() * 0.4 * u, py + h - cut[2]); x.lineTo(X + w - cut[2], py + h); x.lineTo(X + cut[3], py + h - q() * 0.3 * u); x.lineTo(X, py + h - cut[3]); x.lineTo(X, py + cut[0]); x.closePath(); };
-      x.save(); path(); x.fillStyle = c(0); x.fill(); x.clip();
-      const g = x.createLinearGradient(X, py, X + w * 0.4, py + h); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,0.14)'); x.fillStyle = g; x.fillRect(X, py, w, h);
-      for (let m = 0; m < 10; m++) { x.fillStyle = c((q() - 0.5) * 16, 0.28); x.beginPath(); x.ellipse(X + q() * w, py + q() * h, (3 + q() * 12) * u, (2 + q() * 7) * u, q() * 3, 0, 7); x.fill(); }
-      for (let m = 0; m < 34; m++) { x.fillStyle = q() < 0.6 ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.12)'; x.fillRect(X + q() * w, py + q() * h, (1 + q()) * u, (1 + q()) * u); }
-      x.lineWidth = 1.2 * u; x.strokeStyle = 'rgba(255,255,255,0.15)'; x.beginPath(); x.moveTo(X + 0.7 * u, py + h - k); x.lineTo(X + 0.7 * u, py + k); x.lineTo(X + k, py + 0.7 * u); x.lineTo(X + w - k, py + 0.7 * u); x.stroke();
-      x.strokeStyle = 'rgba(0,0,0,0.35)'; x.beginPath(); x.moveTo(X + k, py + h - 0.7 * u); x.lineTo(X + w - k, py + h - 0.7 * u); x.lineTo(X + w - 0.7 * u, py + k); x.stroke();
-      if (q() < 0.3) { let ax = X + q() * w, ay = py; x.lineWidth = 1.5 * u; x.strokeStyle = 'rgba(8,8,10,0.75)'; x.beginPath(); x.moveTo(ax, ay); for (let m = 0; m < 5; m++) { ax += (q() - 0.5) * 18 * u; ay += h / 5; x.lineTo(ax, ay); } x.stroke(); }
-      x.restore();
-    }
-  }
-  for (let k = 0; k < 46; k++) { const row = Math.floor(r() * cells) * cs, a = r() * n; for (let m = 0; m < 9; m++) { x.fillStyle = `rgba(${58 + r() * 30 | 0},${84 + r() * 34 | 0},${38 + r() * 16 | 0},0.5)`; x.beginPath(); x.arc(a + (r() - 0.5) * 26 * u, row + (r() - 0.5) * 2.4 * u, (0.5 + r() * 1.1) * u, 0, 7); x.fill(); } }
-}
+// Slitt stein uten fuger: brukes på trappetrinnene og steinhellene på banen
+let wornTex_ = null;
+const wornTex = () => wornTex_ || (wornTex_ = canvasTex(512, (x, n) => {
+  const q = makeRng(31); x.fillStyle = '#cfccc4'; x.fillRect(0, 0, n, n);
+  for (let k = 0; k < 170; k++) { const v = q() < 0.5; x.fillStyle = v ? 'rgba(70,64,56,0.10)' : 'rgba(255,250,238,0.12)'; const X = q() * n, Y = q() * n, a = 8 + q() * 46, b = 5 + q() * 22; for (const dx of [0, n, -n]) { x.beginPath(); x.ellipse(X + dx, Y, a, b, 0, 0, 7); x.fill(); } }
+  for (let k = 0; k < 2600; k++) { x.fillStyle = q() < 0.6 ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.16)'; x.fillRect(q() * n, q() * n, 1 + q() * 2, 1 + q() * 2); }
+  for (let k = 0; k < 9; k++) { let X = q() * n, Y = q() * n; x.strokeStyle = 'rgba(30,26,22,0.45)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X, Y); for (let m = 0; m < 6; m++) { X += (q() - 0.5) * 30; Y += 8 + q() * 16; x.lineTo(X, Y); } x.stroke(); }
+}, 1, 1));
 // Murstein: rader med hugget stein, mørke fuger, lyse kanter og striper der regnet har rent
 function bricks(x, n, base) {
   const r = makeRng(base * 7), rows = 8, rh = n / rows, u = n / 256;
@@ -118,9 +101,51 @@ function stoneMesh(geo, m) {
   const u = geo.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * m.rx, u.getY(i) * m.ry); return new THREE.Mesh(geo, m.stone);
 }
 
+// Heller oppå muren: store, rolige steiner med fuger, sprekker og litt slitasje. Bildet dekker 4 m.
+let slabStone = null;
+function slabMat(len) {
+  if (!slabStone) {
+    const t = canvasTex(512, (x, n) => {
+      const r = makeRng(77); x.fillStyle = '#4a4844'; x.fillRect(0, 0, n, n); let a = 0;
+      for (const w of [0.3, 0.22, 0.27, 0.21]) {
+        const cut = r() < 0.5 ? [[0, 1]] : [[0, 0.55], [0.55, 0.45]];
+        for (const [v, h] of cut) {
+          const X = a * n + 3, Y = v * n + 5, ww = w * n - 6, hh = h * n - 10, k = 176 + r() * 56 | 0, warm = r() * 10 | 0; x.fillStyle = `rgb(${k + warm},${k + 4},${k})`; x.fillRect(X, Y, ww, hh);
+          for (let m = 0; m < 16; m++) { const q = r() < 0.5; x.fillStyle = q ? 'rgba(60,56,50,0.12)' : 'rgba(255,250,240,0.10)'; x.beginPath(); x.ellipse(X + r() * ww, Y + r() * hh, 6 + r() * 26, 10 + r() * 50, 0, 0, 7); x.fill(); }
+          x.fillStyle = 'rgba(255,255,255,0.22)'; x.fillRect(X, Y, ww, 6); x.fillRect(X, Y, 2, hh); x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(X, Y + hh - 8, ww, 8); x.fillRect(X + ww - 2, Y, 2, hh);
+          if (r() < 0.55) { let px = X + r() * ww, py = Y; x.strokeStyle = 'rgba(25,22,20,0.7)'; x.lineWidth = 2; x.beginPath(); x.moveTo(px, py); for (let m = 0; m < 5; m++) { px += (r() - 0.5) * 24; py += hh / 5; x.lineTo(px, py); } x.stroke(); }
+        }
+        a += w;
+      }
+    }, 1, 1);
+    slabStone = mat(0x3a3733, { map: t, bumpMap: t, bumpScale: 0.02, roughness: 1 });
+  }
+  return { stone: slabStone, rx: len / 4, ry: 1 };
+}
+// Ting vaktene har lagt fra seg oppå muren, og mose. Spredt med god avstand, så muren fortsatt er rolig.
+function wallTop(g, L, y, clear, rnd) {
+  if (!window.ArenaModels) return;
+  const { Rig, shapes: S, C: P } = window.ArenaModels, PI = Math.PI, R = new Rig(), wd = 0x4a3220, wd2 = 0x35241a, st = 0x5c5a55; let last = -1;
+  for (const s of [-1, 1]) for (let x = clear + 1.6; x < L / 2 - 1.6; x += 2.6 + rnd() * 1.2) {
+    let k; do k = Math.floor(rnd() * 6); while (k === last); last = k; const X = s * x;
+    if (k === 0) { for (let i = 0; i < 3; i++) R.add(S.cyl(0.018, 0.018, 1.0, 6), 'matte', wd, X + i * 0.13, y + 0.42, 0.13, 0.5, 0, (i - 1) * 0.1).add(S.gem(0.045, 2), 'metal', P.steelD, X + i * 0.13 - (i - 1) * 0.05, y + 0.88, 0.39, 0.5); }
+    else if (k === 1) { R.add(S.lathe([[0, -0.2], [0.13, -0.2], [0.165, 0], [0.13, 0.2], [0, 0.2]], 12), 'matte', wd, X, y + 0.2, 0.05); for (const h of [-0.12, 0.12]) R.add(S.cyl(0.157, 0.157, 0.03, 12), 'metal', P.iron, X, y + 0.2 + h, 0.05); R.add(S.box(0.3, 0.26, 0.3, 0.012), 'matte', wd2, X + 0.38, y + 0.13, 0.02, 0, 0.4).add(S.box(0.32, 0.04, 0.32, 0.01), 'matte', wd, X + 0.38, y + 0.24, 0.02, 0, 0.4); }
+    else if (k === 2) for (const [a, h, b] of [[0, 0, 0], [0.2, 0, 0.04], [0.09, 0, -0.17], [0.1, 0.15, -0.03]]) R.add(S.rock(0.115, a * 50, 1), 'matte', st, X + a, y + 0.09 + h, b);
+    else if (k === 3) { for (let i = 0; i < 3; i++) R.add(S.ring(0.17 - i * 0.012, 0.03, 6, 18), 'matte', 0x7a6a48, X, y + 0.03 + i * 0.05, -0.05, PI / 2); }
+    else if (k === 4) for (const [a, c] of [[0, wd], [0.36, wd2]]) R.add(S.cyl(0.21, 0.21, 0.035, 18), 'matte', c, X + a, y + 0.19, 0.2, PI / 2 - 0.35).add(S.ring(0.2, 0.02, 5, 20), 'metal', P.iron, X + a, y + 0.19, 0.2, -0.35).add(S.ball(0.05, 8, 6), 'metal', P.steelD, X + a, y + 0.2, 0.17);
+    else { R.add(S.ball(0.17, 9, 6), 'matte', 0x8a7a58, X, y + 0.09, 0, 0, 0.3, 0, 1.25, 0.65, 0.9).add(S.ball(0.16, 9, 6), 'matte', 0x7a6b4c, X + 0.34, y + 0.09, 0.05, 0, -0.4, 0, 1.2, 0.65, 0.9).add(S.ball(0.15, 9, 6), 'matte', 0x94845f, X + 0.17, y + 0.25, 0.02, 0, 0.1, 0, 1.25, 0.6, 0.9); }
+  }
+  // mose og småstein langs kantene
+  for (let i = 0; i < L * 0.9; i++) { const x = (rnd() - 0.5) * (L - 1); if (Math.abs(x) < clear + 0.4) continue; const z = rnd() < 0.6 ? 0.22 : -0.46 + rnd() * 0.1; if (rnd() < 0.7) R.add(S.ball(0.1, 7, 4), 'matte', rnd() < 0.5 ? 0x3f5228 : 0x4c6030, x, y + 0.005, z, 0, rnd() * 3, 0, 1.2 + rnd() * 1.6, 0.22, 0.7 + rnd() * 0.5); else R.add(S.rock(0.04 + rnd() * 0.03, i, 0), 'matte', st, x, y + 0.02, z); }
+  g.add(R.bake().instance().root);
+}
+
 // Festning, bygd med innsiden mot -z. part velger hva som bygges:
 // 'keep' = borgen i midten (port, to tårn med spir i lagfarge og et høyere hovedtårn), 'wall' = muren på hver side av den med hjørnetårn, 'side' = muren langs banens langside, med fakler.
-const WALL = 1.9;   // hvor langt utenfor banen midten av langsidemurene står
+// Rundt banen: 1 m steingulv, så to trappetrinn opp til muren. STAIR = der første trinn begynner, dybden på hvert trinn og høyden på dem.
+const WALL = 2.8, WZ = 3.6;   // hvor langt utenfor banen midten av langsidemurene og kortsidemurene (med borgene) står
+const STAIR = { at: 1, d: 0.5, h: 0.21 }, TOP = STAIR.h * 2;
+function stepY(x, z) { const d = Math.max(-x, x - W, -z, z - D) - STAIR.at, f = v => Math.min(1, Math.max(0, v / 0.2 + 0.5)); return STAIR.h * (f(d) + f(d - STAIR.d)); }   // høyden på underlaget, så figurer som angriper borgen går opp trinnene
 function fortress(color, width, part) {
   const g = new THREE.Group(), tile = canvasTex(256, shingles, 6, 3), team = mat(color, { roughness: 0.8, map: tile, bumpMap: tile, bumpScale: 0.03 }), cloth = mat(color, { roughness: 0.8 }); g.userData.team = team; g.userData.cloth = cloth;
   const gold = mat(0xd8a03a, { metalness: 0.6, roughness: 0.4 }), lit = mat(0xffc468, { emissive: 0xffa030, emissiveIntensity: 0.9 }), ivy = [mat(0x3c6428), mat(0x54803a)], rnd = makeRng(width + 3);
@@ -135,15 +160,19 @@ function fortress(color, width, part) {
   const cap = mat(0x292724, { roughness: 1 }), capD = mat(0x201e1c, { roughness: 1 });
   // firkantet tårn som står rett på linje med muren: sokkel, skaft, utkraget topp og én bred tinde i hvert hjørne
   function squareTower(x, z, w, h) {
-    box(w + 0.24, 0.34, w + 0.24, capD, x, 0.17, z); box(w, h, w, stoneMat(w / 2, h / 1.7, 108), x, h / 2, z); box(w + 0.26, 0.24, w + 0.26, capD, x, h + 0.02, z); box(w + 0.1, 0.1, w + 0.1, cap, x, h + 0.17, z);
+    box(w + 0.24, 0.34, w + 0.24, capD, x, 0.17, z); box(w, h, w, stoneMat(w / 2, h / 1.7, 108), x, h / 2, z); box(w + 0.26, 0.24, w + 0.26, capD, x, h + 0.02, z); box(w + 0.1, 0.1, w + 0.1, slabMat(w * 1.4), x, h + 0.17, z);
+    box(0.52, 0.05, 0.52, wood, x, h + 0.24, z); for (const i of [-1, 1]) box(0.54, 0.03, 0.06, iron, x, h + 0.265, z + i * 0.15); box(0.1, 0.03, 0.05, iron, x + 0.15, h + 0.28, z);   // luke ned i tårnet
+
     const q = w / 2 - 0.12; for (const i of [-1, 1]) for (const j of [-1, 1]) box(0.46, 0.4, 0.46, cap, x + i * q, h + 0.4, z + j * q);
     for (const j of [-1, 1]) { box(0.12, 0.5, 0.05, dark, x, h * 0.62, z + j * (w / 2 + 0.01)); box(0.05, 0.5, 0.12, dark, x + j * (w / 2 + 0.01), h * 0.62, z); }
   }
   if (part !== 'keep') {
     const L = part === 'side' ? width : width + WALL * 2 + 0.8, wallH = 1.7, gap = part === 'side' ? 0 : 1, clear = gap ? 3.3 : 2.5;   // clear = plass til borgen eller porten i midten
     box(L, wallH, 0.9, stoneMat(L / 2, 1, 108), 0, wallH / 2, 0); box(L, 0.26, 1.1, capD, 0, 0.13, 0);
+    // grunnmuren under trinnhøyden (synes bare fra utsiden), og et trinn ned fra porten
+    box(L, 0.6, 1.14, capD, 0, -0.3, 0); if (part === 'side') { box(2.2, 0.2, 0.9, cap, 0, -0.24, 0.9); box(4.9, 0.6, 1.5, capD, 0, -0.3, 0); }
     // murtopp: én sammenhengende flate, med et lavt brystvern i lange stykker ytterst
-    box(L, 0.16, 1.12, cap, 0, wallH + 0.06, 0);
+    box(L, 0.16, 1.12, slabMat(L), 0, wallH + 0.06, 0); wallTop(g, L, wallH + 0.14, clear, rnd);
     for (const s of [-1, 1]) for (let x = clear + 0.9; x + 1.5 < L / 2; x += 3) box(2.2, 0.26, 0.26, cap, s * (x + 0.75), wallH + 0.25, 0.42);
     // få, brede støttepilarer, og bannere midt mellom dem
     for (const s of [-1, 1]) for (let x = gap ? 6 : 4.5; x < L / 2 - 1; x += 6) { box(0.7, wallH - 0.1, 0.34, stoneMat(0.4, 1, 100), s * x, wallH / 2, -0.58); box(0.8, 0.12, 0.44, capD, s * x, wallH - 0.08, -0.58).rotation.x = 0.2; }
@@ -166,11 +195,11 @@ function fortress(color, width, part) {
       }
     }
     // hjørnetårn ytterst på muren
-    if (gap) for (const s of [-1, 1]) squareTower(s * (L / 2 - 0.4), 0, 1.5, 2.3);
+    if (gap) for (const s of [-1, 1]) { squareTower(s * (L / 2 - 0.4), 0, 1.5, 2.3); box(1.74, 0.6, 1.74, capD, s * (L / 2 - 0.4), -0.3, 0); }
   }
   if (part === 'keep') {
   // hovedtårn (keep) bak porten
-  const keepH = 3.2; box(3.2, keepH, 2.4, stoneMat(1.6, 1.6, 136), 0, keepH / 2, 1.0);
+  box(3.4, 0.6, 2.6, capD, 0, -0.3, 1.0); const keepH = 3.2; box(3.2, keepH, 2.4, stoneMat(1.6, 1.6, 136), 0, keepH / 2, 1.0);
   for (let k = 0; k < 5; k++) for (const z of [-0.2, 2.2]) box(0.42, 0.42, 0.4, stoneMat(0.2, 0.2, 124), -1.4 + k * 0.7, keepH + 0.21, z);
   const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.4, 4).rotateY(Math.PI / 4), team);   // dreies før den strekkes, ellers blir taket skjevt
   roof.position.set(0, keepH + 1.1, 1.0); roof.scale.set(1, 1, 0.8); g.add(roof);
@@ -226,7 +255,7 @@ function buildTerrain(grp) {
   const size = 220, seg = 110;
   const geo = new THREE.PlaneGeometry(size, size, seg, seg); geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, col = [];
-  const cA = new THREE.Color(0x4a7a34), cB = new THREE.Color(0x6a9a40), cDry = new THREE.Color(0x8a8a4a), cDirt = new THREE.Color(0x6b5a3e), cRock = new THREE.Color(0x77736a), c = new THREE.Color();
+  const cA = new THREE.Color(0x233d1c), cB = new THREE.Color(0x325023), cDry = new THREE.Color(0x5a5e34), cDirt = new THREE.Color(0x6b5a3e), cRock = new THREE.Color(0x77736a), c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i) + W / 2, z = pos.getZ(i) + D / 2, h = terrainH(x, z);
     pos.setY(i, h - 0.06);
@@ -257,17 +286,17 @@ function buildTerrain(grp) {
 // Bilde nummer to styrer glans og høyde: mørkt = blankt og lavt (vann), lyst = matt og høyt (tørr jord).
 function mudTextures() {
   const OUT = 20, x0 = -OUT, z0 = -OUT, w = W + OUT * 2, h = D + OUT * 2, pxm = Math.min(30, 2048 / Math.max(w, h)), mk = () => { const c = document.createElement('canvas'); c.width = Math.round(w * pxm); c.height = Math.round(h * pxm); const x = c.getContext('2d'); x.scale(pxm, pxm); x.translate(-x0, -z0); return x; };
-  const a = mk(), b = mk(), r = makeRng(63), R = (lo, hi) => lo + r() * (hi - lo), dist = (x, z) => Math.hypot(Math.max(-WALL - x, 0, x - W - WALL), Math.max(-2.6 - z, 0, z - D - 2.6));
+  const a = mk(), b = mk(), r = makeRng(63), R = (lo, hi) => lo + r() * (hi - lo), dist = (x, z) => Math.hypot(Math.max(-WALL - x, 0, x - W - WALL), Math.max(-WZ - z, 0, z - D - WZ));
   const spot = (x, cx, cz, rx, rz, rot, col, al) => { x.save(); x.translate(cx, cz); x.rotate(rot); x.scale(rx, rz); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(0.6, `rgba(${col},${al * 0.75})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); };
   b.fillStyle = '#e6e6e6'; b.fillRect(x0, z0, w, h);
   // jorda: tett inntil muren, flekkete og tynnere utover
   for (let k = 0; k < 1500; k++) { const x = R(x0 + 3, x0 + w - 3), z = R(z0 + 3, z0 + h - 3), d = dist(x, z), f = Math.max(0, 1 - d / 15); if (r() > f * 1.5) continue; const s = R(1.2, 3), c = ['92,68,44', '104,78,50', '80,58,38', '112,86,58'][k & 3]; spot(a, x, z, s, s * R(0.6, 1), r() * 3, c, 0.35 + 0.5 * f); }
   // tett jord bak begge borgene, så det ikke synes gress over murkanten i standardutsnittet
-  for (let k = 0; k < 900; k++) { const x = R(-9, W + 9), d = R(0, 12), s = R(1.6, 3); spot(a, x, k & 1 ? -2.6 - d : D + 2.6 + d, s, s * R(0.6, 1), r() * 3, ['92,68,44', '100,74,48', '82,60,39', '108,82,55'][(k >> 1) & 3], 0.85); }
+  for (let k = 0; k < 900; k++) { const x = R(-9, W + 9), d = R(0, 12), s = R(1.6, 3); spot(a, x, k & 1 ? -WZ - d : D + WZ + d, s, s * R(0.6, 1), r() * 3, ['92,68,44', '100,74,48', '82,60,39', '108,82,55'][(k >> 1) & 3], 0.85); }
   for (let k = 0; k < 5200; k++) { const x = R(x0 + 3, x0 + w - 3), z = R(z0 + 3, z0 + h - 3), d = dist(x, z); if (r() > 1 - d / 13) continue; const s = R(0.05, 0.3), dk = r() < 0.55; spot(a, x, z, s, s * R(0.5, 1), r() * 3, dk ? '52,36,22' : '146,116,80', 0.4); if (k & 1) spot(b, x, z, s, s, 0, dk ? '150,150,150' : '255,255,255', 0.6); }
   // kjerrespor: rundt hele muren, og veier ut mot skogen
   const wob = (pts, n = 1) => { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0] + R(-n, n), 0, p[1] + R(-n, n)))); return c.getSpacedPoints(Math.ceil(c.getLength() * 3)); };
-  const m = 5.2, X0 = -WALL - m, X1 = W + WALL + m, Z0 = -2.6 - m, Z1 = D + 2.6 + m, roads = [
+  const m = 5.2, X0 = -WALL - m, X1 = W + WALL + m, Z0 = -WZ - m, Z1 = D + WZ + m, roads = [
     wob([[X0, D * 0.5], [X0, Z0 + 3], [X0 + 3, Z0], [W * 0.5, Z0], [X1 - 3, Z0], [X1, Z0 + 3], [X1, D * 0.5], [X1, Z1 - 3], [X1 - 3, Z1], [W * 0.5, Z1], [X0 + 3, Z1], [X0, Z1 - 3], [X0, D * 0.5 + 2]], 0.7),
     wob([[X0 + 0.5, D * 0.72], [X0 - 4, D * 0.6], [X0 - 9, D * 0.55], [X0 - 15, D * 0.45]]), wob([[X1 - 0.5, D * 0.3], [X1 + 4, D * 0.38], [X1 + 9, D * 0.4], [X1 + 15, D * 0.52]]),
     wob([[W * 0.3, Z0], [W * 0.22, Z0 - 5], [W * 0.1, Z0 - 13]]), wob([[-WALL - 0.4, D / 2], [-WALL - 2.4, D / 2 + 0.3], [X0 + 0.6, D / 2 + 2.5], [X0, D / 2 + 6]], 0.15), wob([[W + WALL + 0.4, D / 2], [W + WALL + 2.4, D / 2 - 0.3], [X1 - 0.6, D / 2 - 2.5], [X1, D / 2 - 6]], 0.15), wob([[X0 + 1.5, D * 0.1], [X0 - 1, D * 0.4], [X0 + 1.2, D * 0.95]], 0.5), wob([[X1 - 1.4, D * 0.05], [X1 + 1, D * 0.55], [X1 - 1, D * 0.9]], 0.5) ];
@@ -307,6 +336,26 @@ function mudTextures() {
   G.dirtAt = (x, z) => { const i = Math.floor((x - x0) / w * sn), j = Math.floor((z - z0) / h * sn); return i < 0 || j < 0 || i >= sn || j >= sn ? 0 : px[(j * sn + i) * 4 + 3] / 255; };   // 0 = gress, 1 = bare jord
   const tx = (x, srgb) => { const t = new THREE.CanvasTexture(x.canvas); if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; };
   return { map: tx(a, true), rough: tx(b), x0, z0, w, h };
+}
+// Tåke som ligger lavt over gresset: tre tynne lag som følger bakken og driver sakte hver sin vei. Den tynnes ut mot jorda og murene, så banen alltid er klar.
+function buildMist(grp) {
+  const tex = canvasTex(256, (x, n) => {
+    const r = makeRng(5), im = x.createImageData(n, n), f = [...Array(26)].map(() => { const a = 1 + Math.floor(r() * 6), b = Math.floor(r() * 7) - 3; return [a, b, r() * 6.283, 1 / Math.hypot(a, b)]; }); let lo = 9, hi = -9; const v = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let s = 0; for (const q of f) s += Math.sin((q[0] * i + q[1] * j) / n * 6.283 + q[2]) * q[3]; v[j * n + i] = s; lo = Math.min(lo, s); hi = Math.max(hi, s); }
+    for (let k = 0; k < n * n; k++) { const a = Math.max(0, ((v[k] - lo) / (hi - lo) - 0.3) / 0.7); im.data[k * 4] = im.data[k * 4 + 1] = im.data[k * 4 + 2] = 255; im.data[k * 4 + 3] = 255 * Math.min(1, a * a * 2.2); } x.putImageData(im, 0, 0);
+  }, 1, 1);
+  G.mist = []; const X0 = -46, X1 = W + 46, Z0 = -34, Z1 = D + 26, nx = Math.round((X1 - X0) / 2), nz = Math.round((Z1 - Z0) / 2), smooth = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+  for (let l = 0; l < 3; l++) {
+    const p = [], c = [], u = [], ix = [], size = [17, 24, 31][l];
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      const x = X0 + (X1 - X0) * i / nx, z = Z0 + (Z1 - Z0) * j / nz, d = Math.hypot(Math.max(-WALL - x, 0, x - W - WALL), Math.max(-WZ - z, 0, z - D - WZ)), edge = Math.min(x - X0, X1 - x, z - Z0, Z1 - z);
+      p.push(x, terrainH(x, z) + 0.35 + l * 0.45, z); u.push(x / size, z / size); c.push(1, 1, 1, smooth(3, 10, d) * (1 - 0.75 * G.dirtAt(x, z)) * smooth(0, 8, edge));
+      if (i < nx && j < nz) { const a = j * (nx + 1) + i, b = a + nx + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix);
+    const t = l ? tex.clone() : tex; t.needsUpdate = true; t.offset.set(l * 0.37, l * 0.21);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, color: 0x9fb0b0, vertexColors: true, transparent: true, opacity: 0.2, depthWrite: false })); m.renderOrder = 1 + l; m.userData.v = [[0.012, 0.004], [-0.007, 0.006], [0.005, -0.006]][l]; grp.add(m); G.mist.push(m);
+  }
 }
 // Lyset er litt dempet utenfor murene, så blikket trekkes mot banen. Materialene her brukes bare av terreng og natur.
 const DIM = 0.7;
@@ -408,20 +457,29 @@ function buildNature(grp) {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
   })();
-  const tufts = G.tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true, side: THREE.DoubleSide }), GN);
+  const tufts = G.tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshStandardMaterial({ color: 0xc4c4c4, roughness: 1, vertexColors: true, side: THREE.DoubleSide }), GN);
   tufts.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal); geometryNormal = normal;'); };   // baksiden av et strå skal ikke være mørk
   const flowerGeo = new THREE.SphereGeometry(0.06, 5, 4); flowerGeo.translate(0, 0.28, 0);
   const flowers = new THREE.InstancedMesh(flowerGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), 500);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), E = new THREE.Euler(), cc = new THREE.Color();
-  const grassC = [0x5c8a36, 0x6e9a3a, 0x4a7a2e, 0x7f9e44, 0x8a8a4a], flowerC = [0xf2e15a, 0xf4f0e6, 0xd86a8a, 0x9a7bff, 0xf28a3a];
+  const grassC = [0x2a481e, 0x345622, 0x233e1a, 0x3e5a27, 0x4c502c], flowerC = [0xf2e15a, 0xf4f0e6, 0xd86a8a, 0x9a7bff, 0xf28a3a];
   let ti = 0, fi = 0; const dirt = G.dirtAt || (() => 0);
   for (let i = 0; i < 140000 && ti < GN; i++) {
     const x = -44 + r() * (W + 88), z = -26 + r() * (D + 46), fd = flatDist(x, z); if (!free(x, z) && dirt(x, z) > 0.2) continue;
-    const m = dirt(x, z); if (m > 0.55 || r() < m * 1.2 || r() < (fd - 16) / 26 || (x > -WALL - 1 && x < W + WALL + 1 && z > -4 && z < D + 4)) continue;   // ingen strå i søla eller på banen, og færre langt unna
+    const m = dirt(x, z); if (m > 0.55 || r() < m * 1.2 || r() < (fd - 16) / 26 || (x > -WALL - 1 && x < W + WALL + 1 && z > -WZ - 1.4 && z < D + WZ + 1.4)) continue;   // ingen strå i søla eller på banen, og færre langt unna
     P.set(x, terrainH(x, z) - 0.06, z); E.set((r() - 0.5) * 0.3, r() * 6.3, (r() - 0.5) * 0.3); Q.setFromEuler(E); const sc = 0.85 + r() * 0.75; S.set(sc * 1.25, sc * (0.75 + 0.35 * noise2(x * 2, z * 2) + r() * 0.4), sc * 1.25); S.y = Math.max(0.45, S.y);
     M.compose(P, Q, S); tufts.setMatrixAt(ti, M); tufts.setColorAt(ti, cc.setHex(grassC[Math.floor(r() * (r() < 0.85 ? 4 : 5))])); ti++;
     if (r() < 0.02 && fi < 500) { S.setScalar(0.9 + r() * 0.7); M.compose(P, Q.identity(), S); flowers.setMatrixAt(fi, M); flowers.setColorAt(fi, cc.setHex(flowerC[Math.floor(r() * flowerC.length)])); fi++; }
   }
+  // lave gresstuster og løse steiner på selve banen: flest langs kantene, og aldri midt på en helle
+  const low = new THREE.InstancedMesh(tuftGeo, tufts.material, 900), peb = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.07, 0), mat(0x6f675c), 500), C2 = new THREE.Color(); let li = 0, pi = 0;
+  for (let i = 0; i < 9000; i++) {
+    const x = -0.9 + r() * (W + 1.8), z = -0.9 + r() * (D + 1.8), rim = Math.min(x + 1, W + 1 - x, z + 1, D + 1 - z), m = paveMask(x, z); if (m > 0.3) continue;
+    P.set(x, 0, z); E.set(r() * 0.3, r() * 6.3, r() * 0.3); Q.setFromEuler(E);
+    if (li < 900 && r() < 0.03 + 0.5 * Math.exp(-rim * 1.1)) { const sc = 0.5 + r() * 0.45; S.set(sc, sc * 0.75, sc); M.compose(P, Q, S); low.setMatrixAt(li, M); low.setColorAt(li++, C2.setHex([0x4a5a2a, 0x3c4e24, 0x6a6434, 0x57602e][i & 3])); }
+    else if (pi < 500 && r() < 0.07) { const sc = 0.35 + r() * r() * 1.1; S.set(sc, sc * 0.6, sc * (0.7 + r() * 0.5)); M.compose(P, Q, S); peb.setMatrixAt(pi, M); peb.setColorAt(pi++, C2.setScalar(0.75 + r() * 0.5)); }
+  }
+  low.count = li; peb.count = pi; low.receiveShadow = peb.receiveShadow = peb.castShadow = true; grp.add(low, peb);
   tufts.count = matchMedia('(pointer: coarse)').matches ? Math.round(ti * 0.55) : ti;   // litt tynnere gress på mobil og nettbrett
   flowers.count = fi; tufts.receiveShadow = true; grp.add(tufts, flowers);
 }
@@ -455,54 +513,114 @@ function buildCamps(grp) {
     if (kind === 1) { camp.updateMatrixWorld(true); const f = camp.localToWorld(new THREE.Vector3(side, 0.4, 0.1)); G.fires.push({ x: f.x, y: f.y, z: f.z, s: 1.3 }); }
   }
 }
-// Hver rute får sin egen stein: en tilfeldig av de 64 på bildet, tilfeldig snudd, med sin egen gråtone. Da gjentar mønsteret seg aldri.
-// Store, svake flekker (støv og slitasje) går på tvers av rutene, så gulvet lever uten at det blir synlige soner.
-function fieldGeometry(MX, MZ) {
-  const cuts = (m, L) => { const o = [-m]; for (let i = Math.ceil(-m); i < L + m; i++) o.push(i); o.push(L + m); return o; }, xs = cuts(MX, W), zs = cuts(MZ, D), pos = [], uv = [], col = [], nor = [], r = makeRng(91);
-  const patch = (x, z) => 1 + 0.05 * noise2(x * 1.5 + 11, z * 1.5 - 4) + 0.025 * noise2(x * 4 - 3, z * 4 + 8);
-  for (let a = 0; a + 1 < xs.length; a++) for (let b = 0; b + 1 < zs.length; b++) {
-    const x0 = xs[a], x1 = xs[a + 1], z0 = zs[b], z1 = zs[b + 1], cx = Math.floor(x0), cz = Math.floor(z0), u = Math.floor(r() * 8), v = Math.floor(r() * 8), fx = r() < 0.5, fz = r() < 0.5, odd = r();
-    const tone = 1 + (r() - 0.5) * 0.17 + (odd < 0.06 ? -0.14 : odd > 0.95 ? 0.12 : 0), warm = (r() - 0.45) * 0.09;
-    const vert = (x, z) => { const p = x - cx, q = z - cz, k = tone * patch(x, z); pos.push(x, 0.01, z); nor.push(0, 1, 0); uv.push((u + (fx ? 1 - p : p)) / 8, (v + (fz ? 1 - q : q)) / 8); col.push(k * (1 + warm), k, k * (1 - warm)); };
-    vert(x0, z0); vert(x0, z1); vert(x1, z1); vert(x0, z0); vert(x1, z1); vert(x1, z0);
+// To slitte trappetrinn rundt hele banen, lagt av lange steiner med ulik lengde og tone. Det øverste går helt inn til muren.
+function buildSteps(grp) {
+  const r = makeRng(58), S = window.ArenaModels && window.ArenaModels.shapes, group = new THREE.Group();
+  const tex = wornTex(), stone = new THREE.MeshStandardMaterial({ color: 0x534f48, map: tex, bumpMap: tex, bumpScale: 0.025, roughness: 0.95, vertexColors: true }), moss = [mat(0x3f5228), mat(0x4c6030)];
+  const slab = (x0, x1, z0, z1, y0, y1) => {
+    const w = x1 - x0 - 0.03, d = z1 - z0 - 0.02, h = y1 - y0, g = S ? S.box(w, h, d, 0.035) : new THREE.BoxGeometry(w, h, d), p = g.attributes.position, n = g.attributes.normal, u0 = r(), v0 = r(), k = 0.84 + r() * 0.3, warm = (r() - 0.4) * 0.07, c = [], uv = [], along = w > d;
+    for (let i = 0; i < p.count; i++) { const up = n.getY(i) > 0.7, f = k * (up ? 1 : 0.55); c.push(f * (1 + warm), f, f * (1 - warm)); const a = along ? p.getX(i) : p.getZ(i), b = along ? p.getZ(i) : p.getX(i); uv.push(u0 + a / 2.4, v0 + (up ? b : p.getY(i) + 0.4) / 2.4); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const m = new THREE.Mesh(g, stone); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.rotation.set((r() - 0.5) * 0.012, (r() - 0.5) * 0.008, (r() - 0.5) * 0.008); m.castShadow = m.receiveShadow = true; group.add(m);
+  };
+  const row = (len, put) => { let a = 0; while (a < len - 0.01) { let l = 1.1 + r() * 1.3; if (len - a - l < 0.9) l = len - a; put(a, a + l); a += l; } };
+  for (const k of [0, 1]) {
+    const a = STAIR.at + STAIR.d * k, y1 = STAIR.h * (k + 1), y0 = y1 - STAIR.h - 0.04, bx = k ? WALL - 0.4 : a + STAIR.d + 0.08, bz = k ? WZ - 0.4 : a + STAIR.d + 0.08, jit = () => (r() - 0.5) * 0.012;
+    for (const s of [0, 1]) {
+      row(W + bx * 2, (p, q) => { const j = jit(); s ? slab(p - bx, q - bx, D + a, D + bz, y0, y1 + j) : slab(p - bx, q - bx, -bz, -a, y0, y1 + j); });      // kortsidene, med hjørnene
+      row(D + a * 2, (p, q) => { const j = jit(); s ? slab(W + a, W + bx, p - a, q - a, y0, y1 + j) : slab(-bx, -a, p - a, q - a, y0, y1 + j); });           // langsidene
+    }
+    // litt mose i krokene mellom trinnene
+    for (let i = 0; i < 40; i++) { const side = r() < 0.6, e = a - 0.04, o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 1), moss[i & 1]), t = r(); o.position.set(side ? (i % 4 < 2 ? -e : W + e) : t * W, STAIR.h * k + 0.01, side ? t * D : (i % 4 < 2 ? -e : D + e)); o.scale.set(side ? 0.5 : 1 + r() * 2, 0.35, side ? 1 + r() * 2 : 0.5); o.receiveShadow = true; group.add(o); }
   }
-  const g = new THREE.BufferGeometry(); for (const [n, v, s] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(v, s)); return g;
+  grp.add(window.ArenaModels ? window.ArenaModels.mergeStatic(group) : group);
+}
+// Bakken på banen: tråkket jord med flekker av leire og grus, og ujevne steinheller som ligger tett langs stiene mellom portene og spredt ellers.
+const paveMask = (x, z) => Math.max(1 - Math.abs(x - W / 2 - 1.9 * Math.sin(z * 0.19 + 0.6) - 0.8 * Math.sin(z * 0.47)) / 2.7, 0.95 - Math.abs(z - D / 2 - 1.5 * Math.sin(x * 0.24 + 1)) / 2.3, 0.62 * noise2(x * 3.6 + 7, z * 3.6 - 2) - 0.12);   // høyt tall = tett med heller
+function buildField(grp) {
+  const M = STAIR.at + 0.3, w = W + M * 2, h = D + M * 2, r = makeRng(204), R = (a, b) => a + r() * (b - a), pxm = 3072 / Math.max(w, h);
+  const mk = k => { const c = document.createElement('canvas'); c.width = Math.round(w * pxm * k); c.height = Math.round(h * pxm * k); const x = c.getContext('2d'); x.scale(pxm * k, pxm * k); x.translate(M, M); return x; }, a = mk(1), b = mk(0.5);
+  // grunnfargen: myke overganger mellom flere jordtoner
+  const lo = document.createElement('canvas'), lw = lo.width = Math.round(w * 5), lh = lo.height = Math.round(h * 5), lx = lo.getContext('2d'), im = lx.createImageData(lw, lh), tones = [[72, 60, 46], [92, 78, 60], [106, 93, 74], [86, 80, 70], [64, 55, 43]];
+  for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) {
+    const x = i / 5 - M, z = j / 5 - M, v = Math.min(3.999, Math.max(0, 1.9 + 1.0 * noise2(x * 4.3 + 3, z * 4.3 - 8) + 0.55 * noise2(x * 13 - 4, z * 13 + 2))), q = Math.floor(v), f = v - q, A = tones[q], B = tones[q + 1], k = 0.93 + 0.1 * r();
+    for (let c = 0; c < 3; c++) im.data[(j * lw + i) * 4 + c] = (A[c] + (B[c] - A[c]) * f) * k; im.data[(j * lw + i) * 4 + 3] = 255;
+  }
+  lx.putImageData(im, 0, 0); a.imageSmoothingQuality = 'high'; a.drawImage(lo, -M, -M, w, h); b.fillStyle = '#808080'; b.fillRect(-M, -M, w, h);
+  const spot = (x, cx, cz, rx, rz, rot, col, al) => { x.save(); x.translate(cx, cz); x.rotate(rot); x.scale(rx, rz); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(0.65, `rgba(${col},${al * 0.7})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); }, any = () => [R(-M, W + M), R(-M, D + M)], area = w * h;
+  // glatte leireflekker, og groper og hauger som gir ujevnt terreng
+  for (let k = 0; k < area / 75; k++) { const [x, z] = any(), t = R(0, 3), s = R(0.8, 1.7); for (let i = 0; i < 6; i++) spot(a, x + R(-s, s), z + R(-s, s) * 0.7, s * R(0.6, 1), s * R(0.4, 0.8), t, '92,90,84', 0.3); }
+  for (let k = 0; k < area * 1.6; k++) { const [x, z] = any(), s = R(0.2, 0.9), up = r() < 0.5, t = r() * 3, q = R(0.5, 1); spot(b, x, z, s, s * q, t, up ? '255,255,255' : '0,0,0', 0.28); spot(a, x, z, s, s * q, t, up ? '150,130,102' : '48,37,27', 0.13); }
+  // grus, småstein, kvister og visne blader
+  for (let k = 0; k < area * 26; k++) { const [x, z] = any(), s = R(0.012, 0.05), dk = r() < 0.5; a.fillStyle = dk ? `rgba(46,36,27,${R(0.2, 0.5)})` : `rgba(${R(140, 180) | 0},${R(126, 160) | 0},${R(100, 130) | 0},${R(0.2, 0.5)})`; a.beginPath(); a.ellipse(x, z, s, s * R(0.5, 1), r() * 3, 0, 7); a.fill(); if (!dk) { b.fillStyle = 'rgba(255,255,255,0.4)'; b.beginPath(); b.arc(x, z, s, 0, 7); b.fill(); } }
+  a.lineCap = 'round'; for (let k = 0; k < area * 0.5; k++) { const [x, z] = any(), t = r() * 6.28, l = R(0.08, 0.3); a.strokeStyle = 'rgba(52,36,24,0.55)'; a.lineWidth = R(0.012, 0.025); a.beginPath(); a.moveTo(x, z); a.quadraticCurveTo(x + Math.cos(t) * l * 0.5 + R(-0.05, 0.05), z + Math.sin(t) * l * 0.5 + R(-0.05, 0.05), x + Math.cos(t) * l, z + Math.sin(t) * l); a.stroke(); }
+  for (let k = 0; k < area * 0.7; k++) { const [x, z] = any(); a.fillStyle = ['rgba(136,92,44,0.6)', 'rgba(110,74,38,0.6)', 'rgba(92,96,50,0.55)'][k % 3]; a.beginPath(); a.ellipse(x, z, R(0.03, 0.06), R(0.015, 0.03), r() * 3, 0, 7); a.fill(); }
+  // Steinhellene: et ujevnt Voronoi-mønster (hver stein eier plassen nærmest sitt midtpunkt), krympet litt så det blir jord imellom, med avrundede hjørner
+  const S = 0.66, seed = (i, j) => { const q = makeRng((i + 60) * 733 + (j + 60) * 9187); q(); return [(i + 0.5 + (q() - 0.5) * 0.86) * S, (j + 0.5 + (q() - 0.5) * 0.86) * S]; }, pos = [], nor = [], col = [], uv = [], e = STAIR.at - 0.02;
+  const vert = (x, y, z, nx, ny, nz, k, c, o) => { pos.push(x, y, z); nor.push(nx, ny, nz); col.push(c[0] * k, c[1] * k, c[2] * k); uv.push(o[0] + x / 1.7, o[1] + z / 1.7); };
+  for (let i = Math.floor(-M / S); i < (W + M) / S; i++) for (let j = Math.floor(-M / S); j < (D + M) / S; j++) {
+    const [cx, cz] = seed(i, j), m = paveMask(cx, cz), roll = r(); if (m < 0.12 + roll * 0.4 && roll > 0.05) continue;
+    let P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(q => [cx + q[0], cz + q[1]]);
+    const cut = (px, pz, nx, nz) => { const Q = []; for (let k = 0; k < P.length; k++) { const A = P[k], B = P[(k + 1) % P.length], da = (A[0] - px) * nx + (A[1] - pz) * nz, db = (B[0] - px) * nx + (B[1] - pz) * nz; if (da <= 0) Q.push(A); if (da * db < 0) { const t = da / (da - db); Q.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); } } P = Q; };
+    const gap = 0.022 + r() * 0.03 + (m < 0.35 ? 0.03 : 0);
+    for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) if (u || v) { const [ox, oz] = seed(i + u, j + v), dx = ox - cx, dz = oz - cz, l = Math.hypot(dx, dz); cut((cx + ox) / 2 - dx / l * gap, (cz + oz) / 2 - dz / l * gap, dx / l, dz / l); }
+    cut(-e, 0, -1, 0); cut(W + e, 0, 1, 0); cut(0, -e, 0, -1); cut(0, D + e, 0, 1); if (P.length < 3) continue;
+    for (let t = 0; t < 2; t++) { const Q = []; for (let k = 0; k < P.length; k++) { const A = P[k], B = P[(k + 1) % P.length], f = t ? 0.25 : 0.2; Q.push([A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f], [B[0] + (A[0] - B[0]) * f, B[1] + (A[1] - B[1]) * f]); } P = Q; }
+    let mx = 0, mz = 0; for (const p of P) { mx += p[0] / P.length; mz += p[1] / P.length; } let rad = 0; for (const p of P) rad += Math.hypot(p[0] - mx, p[1] - mz) / P.length; if (rad < 0.09) continue;
+    // mørk, fuktig jord rundt steinen
+    a.fillStyle = 'rgba(38,29,21,0.34)'; for (const g of [1.22, 1.1]) { a.beginPath(); P.forEach((p, k) => { const X = mx + (p[0] - mx) * g + 0.015, Z = mz + (p[1] - mz) * g + 0.02; k ? a.lineTo(X, Z) : a.moveTo(X, Z); }); a.fill(); }
+    const v = R(0.74, 1.12) * (r() < 0.1 ? 0.8 : 1), warm = R(-0.02, 0.09), c = [v * (1 + warm), v, v * (1 - warm)], o = [r(), r()], tx = R(-0.09, 0.09), tz = R(-0.09, 0.09), top = R(0.012, 0.024), n = P.length, inner = P.map(p => [mx + (p[0] - mx) * 0.86, mz + (p[1] - mz) * 0.86]);
+    for (let k = 0; k < n; k++) {
+      const q = (k + 1) % n, A = P[k], B = P[q], a1 = inner[k], b1 = inner[q], out = p => { const l = Math.hypot(p[0] - mx, p[1] - mz) || 1; return [(p[0] - mx) / l, (p[1] - mz) / l]; }, oa = out(A), ob = out(B);
+      vert(mx, top, mz, tx, 1, tz, 1.03, c, o); vert(b1[0], top, b1[1], tx + ob[0] * 0.2, 1, tz + ob[1] * 0.2, 1, c, o); vert(a1[0], top, a1[1], tx + oa[0] * 0.2, 1, tz + oa[1] * 0.2, 1, c, o);
+      const lowA = [A[0], 0.001, A[1], oa[0], 0.75, oa[1], 0.72, c, o], lowB = [B[0], 0.001, B[1], ob[0], 0.75, ob[1], 0.72, c, o], hiA = [a1[0], top, a1[1], tx + oa[0] * 0.2, 1, tz + oa[1] * 0.2, 1, c, o], hiB = [b1[0], top, b1[1], tx + ob[0] * 0.2, 1, tz + ob[1] * 0.2, 1, c, o];
+      vert(...hiA); vert(...hiB); vert(...lowB); vert(...hiA); vert(...lowB); vert(...lowA);
+    }
+  }
+  const g = new THREE.BufferGeometry(); for (const [k, v, q] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, q)); g.normalizeNormals();
+  const slabs = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x4b4740, map: wornTex(), bumpMap: wornTex(), bumpScale: 0.02, roughness: 0.9, vertexColors: true })); slabs.receiveShadow = true; grp.add(slabs);
+  // selve jorda, med et finkornet mønster oppå, så den er skarp også når man zoomer inn
+  const T = (x, srgb) => { const t = new THREE.CanvasTexture(x.canvas); if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; };
+  const fine = canvasTex(512, (x, n) => { const q = makeRng(8); x.fillStyle = '#808080'; x.fillRect(0, 0, n, n); for (let k = 0; k < 9000; k++) { const v = q() < 0.5 ? 60 + q() * 50 : 150 + q() * 70, X = q() * n, Y = q() * n, s = 0.8 + q() * q() * 6; x.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},0.55)`; for (const dx of [0, n, -n]) { x.beginPath(); x.ellipse(X + dx, Y, s, s * (0.5 + q() * 0.5), q() * 3, 0, 7); x.fill(); } } }, 1, 1); fine.encoding = THREE.LinearEncoding;
+  const mt = new THREE.MeshStandardMaterial({ map: T(a, true), bumpMap: T(b), bumpScale: 0.12, roughness: 1 });
+  mt.onBeforeCompile = q => { q.uniforms.fine = { value: fine }; q.fragmentShader = 'uniform sampler2D fine;\n' + q.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n diffuseColor.rgb *= 0.55 + 0.9 * texture2D(fine, vUv * vec2(${(w / 2.6).toFixed(3)}, ${(h / 2.6).toFixed(3)})).r;`); };
+  const soil = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), mt); soil.position.set(W / 2, 0, D / 2); soil.receiveShadow = true; grp.add(soil);
 }
 function buildWorld() {
+  if (G.world && W === A.width) return;   // samme bane som før: ingen grunn til å bygge den på nytt
   if (G.world) { scene.remove(G.world); G.world.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); }); }
   W = A.width;
   // skyggene må dekke hele banen (2 mot 2 er dobbelt så bred)
   sun.position.x = W / 2 - 28; sun.target.position.x = W / 2; const sr = Math.max(32, W / 2 + 9); sun.shadow.camera.left = -sr; sun.shadow.camera.right = sr; sun.shadow.camera.updateProjectionMatrix();
   const grp = G.world = new THREE.Group(); scene.add(grp);
   const land = new THREE.Group(); buildTerrain(land); dimOutside(land); grp.add(land);
-  // Slagmarken: ett sammenhengende dekke av store, jevnt grå steinheller, én per rute
-  // Steingulvet går helt inn til murene på alle sider. MX/MZ er hvor langt det stikker utenfor rutene.
-  const MX = WALL, MZ = 2.6, fieldTex = canvasTex(2048, (x, n) => flagstones(x, n, 96, 12), 1, 1);
-  const field = new THREE.Mesh(fieldGeometry(MX, MZ), new THREE.MeshStandardMaterial({ map: fieldTex, bumpMap: fieldTex, bumpScale: 0.035, roughness: 0.92, vertexColors: true })); field.receiveShadow = true; grp.add(field);
+  buildField(grp);
   // utplasseringssonene: rutenett, din nederst (blå kant), motstanderen øverst (rød kant). Vises bare i deploy (se frame)
   const marks = G.marks = new THREE.Group(); grp.add(marks);
   for (const side of [0, 1]) {
     const z0 = side === 0 ? D - A.rows * C : 0;
     const pts = [];
-    for (let x = 0; x <= A.cols * A.perSide; x++) pts.push(x * C, 0.03, z0, x * C, 0.03, z0 + A.rows * C);
-    for (let z = 0; z <= A.rows; z++) pts.push(0, 0.03, z0 + z * C, W, 0.03, z0 + z * C);
+    for (let x = 0; x <= A.cols * A.perSide; x++) pts.push(x * C, 0.05, z0, x * C, 0.05, z0 + A.rows * C);
+    for (let z = 0; z <= A.rows; z++) pts.push(0, 0.05, z0 + z * C, W, 0.05, z0 + z * C);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    marks.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xd8d4cc, transparent: true, opacity: 0.28 })));
-    for (let k = 1; k < A.perSide; k++) { const sep = new THREE.Mesh(new THREE.PlaneGeometry(0.14, A.rows * C), new THREE.MeshBasicMaterial({ color: 0x2a2a2c })); sep.rotation.x = -Math.PI / 2; sep.position.set(k * A.cols * C, 0.036, z0 + A.rows * C / 2); marks.add(sep); }
+    marks.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xf0e8d8, transparent: true, opacity: 0.34 })));
+    for (let k = 1; k < A.perSide; k++) { const sep = new THREE.Mesh(new THREE.PlaneGeometry(0.14, A.rows * C), new THREE.MeshBasicMaterial({ color: 0x2a2a2c })); sep.rotation.x = -Math.PI / 2; sep.position.set(k * A.cols * C, 0.054, z0 + A.rows * C / 2); marks.add(sep); }
     const edge = new THREE.Mesh(new THREE.PlaneGeometry(W, 0.12), new THREE.MeshBasicMaterial({ color: side ? 0xe0453a : 0x3d8bfd }));
-    edge.rotation.x = -Math.PI / 2; edge.position.set(W / 2, 0.035, side ? A.rows * C : D - A.rows * C); marks.add(edge); G['edge' + side] = edge;
+    edge.rotation.x = -Math.PI / 2; edge.position.set(W / 2, 0.056, side ? A.rows * C : D - A.rows * C); marks.add(edge); G['edge' + side] = edge;
   }
+  buildSteps(grp);
   // murer rundt hele banen: borgen står midt på hver kortside
   G.fires = [];
   for (const s of [0, 1]) {
-    const col = s ? 0xa8352c : 0x2f5fa8, z = s ? -2.6 : D + 2.6;
-    for (const [k, part] of [['fort', 'keep'], ['wall', 'wall']]) { const o = G[k + s] = fortress(col, W, part); o.position.set(W / 2, 0, z); o.rotation.y = s ? Math.PI : 0; grp.add(o); }
-    for (const q of [-1, 1]) G.fires.push({ x: W / 2 + q * 0.75, y: 1.88, z: s ? -1.62 : D + 1.62, s: 0.7 });   // faklene ved porten
-    const side = fortress(0x4a4440, D + 5.2, 'side'); side.position.set(s ? W + WALL : -WALL, 0, D / 2); side.rotation.y = s ? Math.PI / 2 : -Math.PI / 2; grp.add(side); side.updateMatrixWorld(true);
+    const col = s ? 0xa8352c : 0x2f5fa8, z = s ? -WZ : D + WZ;
+    for (const [k, part] of [['fort', 'keep'], ['wall', 'wall']]) { const o = G[k + s] = fortress(col, W, part); o.position.set(W / 2, TOP, z); o.rotation.y = s ? Math.PI : 0; grp.add(o); }
+    for (const q of [-1, 1]) G.fires.push({ x: W / 2 + q * 0.75, y: 1.88 + TOP, z: s ? 0.98 - WZ : D + WZ - 0.98, s: 0.7 });   // faklene ved porten
+    const side = fortress(0x4a4440, D + WZ * 2, 'side'); side.position.set(s ? W + WALL : -WALL, TOP, D / 2); side.rotation.y = s ? Math.PI / 2 : -Math.PI / 2; grp.add(side); side.updateMatrixWorld(true);
     for (const p of side.userData.torches) { const v = side.localToWorld(p.clone()); G.fires.push({ x: v.x, y: v.y, z: v.z, s: 0.75 }); }
   }
   const nature = new THREE.Group(); buildNature(nature); buildCamps(nature); grp.add(nature);
   dimOutside(nature); if (window.ArenaModels) window.ArenaModels.mergeStatic(nature);
+  buildMist(grp);
 }
 buildWorld();
 
@@ -1218,6 +1336,7 @@ function flash(x, y, z, hex, size, power = 1.6) {
 let ambT = 0;
 function ambientFx(dt, t) {
   for (const l of FLASH) { l.userData.t += dt; l.intensity = Math.max(0, 1 - l.userData.t / 0.28) * (l.userData.p || 0); }
+  for (const m of G.mist || []) { const o = m.material.map.offset; o.x = (o.x + m.userData.v[0] * dt) % 1; o.y = (o.y + m.userData.v[1] * dt) % 1; }
   ambT += dt; if (ambT < 0.05) return; const k = Math.min(3, ambT / 0.05); ambT = 0;
   for (const f of G.fires || []) { embers(f.x, f.y, f.z, 1.1 * k * f.s, 0.1 * f.s, 0.2 * f.s, 0xffc050, 0xe02a04, 1.1); if (f.s > 0.8) smoke(f.x, f.y + 0.5, f.z, 0.14 * k, 0.5); }
   // lysende støv i sola over slagmarken
@@ -1259,12 +1378,12 @@ function createMesh(e) {
     const au = new THREE.Sprite(glowMat(0xff6a18, 0.35)); au.scale.set(1.7, 2.1, 1); au.position.y = 0.6; au.userData.ol = true; model.add(au); model.userData.aura = au;
     const gl = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: 0xff5a10, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); gl.rotation.x = -Math.PI / 2; gl.position.y = 0.04; gl.scale.setScalar(2.4); root.add(gl); root.userData.warm = gl;
   }
-  const blob = new THREE.Mesh(blobGeo, blobMat); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03; root.add(blob); root.userData.blob = blob;
+  const blob = new THREE.Mesh(blobGeo, blobMat); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.045; root.add(blob); root.userData.blob = blob;
   const scale = VIS * (e.def ? e.def.size : e.merc ? e.size : e.boss ? 2.4 : e.small ? 0.68 : 1);
   model.scale.setScalar(scale);
   blob.scale.setScalar(scale * (e.flying ? 0.9 : 1.1));
   const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: mine(e) ? COLORS.you : COLORS.foe, transparent: true, opacity: 0.9, depthWrite: false }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.scale.setScalar(scale); root.add(ring); root.userData.ring = ring;
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.055; ring.scale.setScalar(scale); root.add(ring); root.userData.ring = ring;
   const top = (e.type === 'watchtower' ? 2.4 : e.type === 'catapult' ? 1.5 : 1.45) * scale + 0.35 + (e.flying ? 1.2 : 0);   // HP-baren godt over hodet (Aron: mer synlig)
   const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTex[e.dmgType], depthWrite: false }));
   icon.scale.setScalar(0.34); icon.position.y = top + 0.22; if (!e.by) root.add(icon);   // Imps er mange: bare en liten HP-bar over dem
@@ -1297,7 +1416,7 @@ function createMesh(e) {
 // Hver borg har en bred HP-bar. Når den ødelegges, synker muren sammen i støv og steinblokker, og ruinen brenner til neste runde.
 function makeCastles(grp) {
   G.castleFx = [0, 1].map(side => {
-    const fort = side ? G.fort1 : G.fort0, hb = new THREE.Group(), z = side ? -2.6 : D + 2.6;
+    const fort = side ? G.fort1 : G.fort0, hb = new THREE.Group(), z = side ? -WZ : D + WZ;
     const m = c => new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, fog: false });
     const edge = new THREE.Mesh(barGeo, m(0x000000)), bg = new THREE.Mesh(barGeo, m(0x3a0e0e)), fg = new THREE.Mesh(barGeo, m(0x3dff5a));
     edge.scale.set(1.02, 1.5, 1); edge.renderOrder = 20; bg.renderOrder = 21; fg.renderOrder = 22; hb.add(edge, bg, fg); hb.scale.set(6, 3.2, 1); grp.add(hb);
@@ -1339,9 +1458,9 @@ function syncMeshes(dt, t) {
       if (!m) { m = createMesh(e); meshes.set(key, m); }
       // tunge skapninger beveger seg rolig. Flygende løftes i takt med hvert vingeslag.
       const slow = m.userData.model.userData.slow, flapT = t * 18 * (slow || 1) + (slow ? parseInt(e.pid) || 0 : 0) * 1.7;
-      const fy = e.flying ? 1.2 + (slow ? Math.cos(flapT) * 0.13 : Math.sin(t * 4 + e.x) * 0.12) : 0;
+      const fy = e.flying ? 1.2 + (slow ? Math.cos(flapT) * 0.13 : Math.sin(t * 4 + e.x) * 0.12) : stepY(e.x, e.z), gy = e.flying ? stepY(e.x, e.z) : fy;
       m.position.set(ox + e.x, fy, e.z);
-      m.userData.blob.position.y = 0.03 - fy; m.userData.blob.material.opacity = 1; m.userData.blob.visible = e.alive;
+      m.userData.blob.position.y = 0.045 + gy - fy; m.userData.blob.material.opacity = 1; m.userData.blob.visible = e.alive;
       const model = m.userData.model;
       model.rotation.y = lerpAngle(model.rotation.y, e.face || 0, Math.min(1, dt * 10));
       const bob = e.moving && e.alive ? Math.abs(Math.sin(t * 10 * (slow && !e.flying ? slow : 1) + (slow ? 0 : e.x * 3))) * (slow ? 0.11 : 0.08) : 0;
@@ -1873,10 +1992,10 @@ function updateFx(dt) {
 // u = avstand langs banen fra motstanderens side (0) mot deg (D). Gir k (avstand) og u (punktet kameraet ser på).
 const CAM = { y: 30, u: 27.5 };
 function fitCamera() {
-  const th = Math.atan2(CAM.y, CAM.u), hf = camera.fov * Math.PI / 360, ta = Math.tan(th - hf), tb = Math.tan(th + hf), topY = 5, topU = -3.6, botU = D + 3.6;
+  const th = Math.atan2(CAM.y, CAM.u), hf = camera.fov * Math.PI / 360, ta = Math.tan(th - hf), tb = Math.tan(th + hf), topY = 5 + TOP, topU = -WZ - 1, botU = D + WZ + 1;
   let y = (topY + ta * (botU - topU)) / (1 - ta / tb), u = 0;
   for (let i = 0; i < 200; i++) {
-    u = topU + (y - topY) / ta; const u1 = D + 2.6, depth = (u - u1) * Math.cos(th) + y * Math.sin(th);
+    u = topU + (y - topY) / ta; const u1 = D + WZ, depth = (u - u1) * Math.cos(th) + y * Math.sin(th);
     if ((W / 2 + WALL + 0.9) <= depth * Math.tan(hf) * camera.aspect) break; y *= 1.01;
   }
   return { k: y / CAM.y, u: u - CAM.u * y / CAM.y };
@@ -1941,11 +2060,27 @@ CSSC.Melee = '#e8dcc0'; CSSC.Ranged = '#e8dcc0';
 // rekkevidde med kjøpte oppgraderinger (Longbow)
 const rangeWith = id => techsOf(id).reduce((v, t) => ME().hasTech(id, t.id) && t.rangeMult ? v * t.rangeMult : v, DATA.units[id].range);
 const rangeKey = d => d.range >= 2 ? 'Ranged' : 'Melee';
+ICONS.Flying = c => `<path d="M12 10.5C10 6 6 3.6 1.5 4c.4 3.4 1.6 5.6 3.6 6.8-.8.3-1.4.4-2 .3 1 2 2.6 3.1 4.6 3.3-.5.5-1 .8-1.6.9 1.8 1.3 4 1.2 5.9-.6z" fill="${c}"/><path d="M12 10.5C14 6 18 3.6 22.5 4c-.4 3.4-1.6 5.6-3.6 6.8.8.3 1.4.4 2 .3-1 2-2.6 3.1-4.6 3.3.5.5 1 .8 1.6.9-1.8 1.3-4 1.2-5.9-.6z" fill="${c}"/><path d="M12 9.5l1.6 5.5-1.6 5-1.6-5z" fill="${c}"/>`; CSSC.Flying = '#9fd8ff';
+const pct = v => Math.round(v * 100) + '%';
+const TIPS = {
+  Physical: () => 'Physical damage (reduced by armor)', Spell: () => 'Spell damage (ignores armor, reduced by Magic armor)',
+  Magic: () => `Magic armor: ${pct(DATA.magicArmor)} less Spell damage`, Flying: () => 'Flying: can only be hit by ranged units and other flyers'
+};
+const tipOf = k => TIPS[k] ? TIPS[k]() : `${k} armor: ${pct(1 - DATA.matrix.Physical[k])} less Physical damage`;
+const iconChip = (k, tip = tipOf(k)) => `<span class="chip only" data-tip="${tip}" title="" role="img" aria-label="${tip}">${chipIcon(k)}</span>`;   // bare ikon, med tekst når man holder over
 const rangeChip = (d, label) => `<span class="chip${label ? '' : ' only'}" title="${rangeKey(d)} (range ${d.range})">${chipIcon(rangeKey(d))}${label ? rangeKey(d) : ''}</span>`;
-const unitChips = d => chip(d.dmgType, d.dmgType) + armorChips(d) + rangeChip(d);
-const cardChips = d => chip(d.dmgType, d.dmgType) + (d.magicArmor ? `<span class="chip" title="${d.armor} armor + Magic armor (-${Math.round(DATA.magicArmor * 100)}% Spell damage)">${chipIcon(d.armor)}${d.armor}${chipIcon('Magic')}</span>` : chip(d.armor, d.armor));   // Magic som ikon i armor-merket, så alt får plass på én rad
+const unitChips = d => chip(d.dmgType, d.dmgType) + armorChips(d) + (d.flying ? chip('Flying', 'Flying') : '') + rangeChip(d);
+const cardChips = d => iconChip(d.dmgType) + iconChip(d.armor) + (d.magicArmor ? iconChip('Magic') : '') + (d.flying ? iconChip('Flying') : '');
 // på kortene står melee/ranged som et lite merke oppe til høyre
-const rangeBadge = d => `<span class="rbadge" title="${rangeKey(d)} (range ${d.range})">${chipIcon(rangeKey(d))}</span>`;
+const rangeBadge = d => `<span class="rbadge" data-tip="${rangeKey(d)}: range ${d.range}" title="" role="img" aria-label="${rangeKey(d)}">${chipIcon(rangeKey(d))}</span>`;
+// Liten tekstboks over ikonene. På mobil vises den når man trykker på ikonet, og forsvinner av seg selv.
+const tipBox = document.createElement('div'); tipBox.id = 'tipbox'; tipBox.hidden = true; document.body.appendChild(tipBox); let tipT = 0;
+document.addEventListener('pointerover', ev => {
+  const o = ev.target.closest && ev.target.closest('[data-tip]'); clearTimeout(tipT); if (!o) { tipBox.hidden = true; return; }
+  tipBox.textContent = o.dataset.tip; tipBox.hidden = false; const b = o.getBoundingClientRect(), w = tipBox.offsetWidth, h = tipBox.offsetHeight;
+  tipBox.style.left = Math.max(6, Math.min(innerWidth - w - 6, b.left + b.width / 2 - w / 2)) + 'px'; tipBox.style.top = (b.top - h - 7 < 4 ? b.bottom + 7 : b.top - h - 7) + 'px';
+  if (ev.pointerType === 'touch') tipT = setTimeout(() => { tipBox.hidden = true; }, 2200);
+});
 // armor-chip, pluss en Magic-chip for units med magic armor
 const armorChips = (d, suffix = '') => chip(d.armor + suffix, d.armor) + (d.magicArmor ? chip('Magic' + suffix, 'Magic') : '');
 function toast(t) { const m = $('msg'); m.textContent = t; m.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => m.classList.remove('show'), 2200); }
@@ -2084,7 +2219,7 @@ function renderFoe() {
   const box = $('foe'), e = G.foe;
   if (!e || (G.phase !== 'deploy' && G.phase !== 'battle')) { box.style.display = 'none'; return; }
   const d = e.def;
-  box.innerHTML = `<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${armorChips(d, ' armor')}${rangeChip(d, true)}</span>`;
+  box.innerHTML = `<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${armorChips(d, ' armor')}${d.flying ? chip('Flying', 'Flying') : ''}${rangeChip(d, true)}</span>`;
   box.style.display = 'block';
 }
 function pickFoe(ev) {

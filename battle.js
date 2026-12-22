@@ -8,7 +8,7 @@ var ARENA = {
   castleHp: function (round) { return 600 + 500 * round; },   // vokser med rundene, fordi hærene gjør det (x antall spillere på laget)
   castleLane: 6,                        // en side er ryddet når ingen fiende er nærmere enn dette sidelengs (en fjerdedel av bredden til hver side)
   castleGuard: 6,                       // figurer som alt slår på borgen, snur bare for fiender så nær
-  castleZ: 1.9,                         // hvor langt utenfor banen borgen står
+  castleZ: 2.7,                         // hvor langt utenfor banen borgen står
   castleHalf: 3,                        // borgen er 6 m bred, midt på muren. Bare den kan angripes, ikke muren ved siden av
   broken: { speed: 0.2, dmg: 0.1, taken: 1.5 },   // borgen ødelagt: -80 % fart, -90 % skade, tar 50 % mer skade resten av kampen
   startHp: 100,                         // Commander HP
@@ -526,7 +526,7 @@ Battle.prototype.step = function (dt) {
     }
   }
   });
-  live.forEach(function (e) { e.x = Math.max(0.2, Math.min(ARENA.width - 0.2, e.x)); e.z = Math.max(-1.2, Math.min(ARENA.depth + 1.2, e.z)); });
+  live.forEach(function (e) { e.x = Math.max(0.2, Math.min(ARENA.width - 0.2, e.x)); e.z = Math.max(-2, Math.min(ARENA.depth + 2, e.z)); });
 
   var alive0 = live.some(function (e) { return e.side === 0; }), alive1 = live.some(function (e) { return e.side === 1; });
   if (!alive0 || !alive1 || this.t >= this.maxT) this.active = false;

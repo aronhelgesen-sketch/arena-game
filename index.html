@@ -60,6 +60,7 @@ button:disabled{opacity:.45;cursor:default}
 .chip b{width:10px;height:10px;border-radius:3px;display:inline-block}
 .chip .ic{width:15px;height:15px;flex:none;display:block}
 .chip.only{padding:2px 5px;gap:0}
+#tipbox{position:fixed;z-index:60;max-width:260px;padding:6px 10px;border-radius:8px;background:rgba(14,11,8,.96);border:1px solid var(--gold);color:#eee;font-size:13px;font-weight:600;line-height:1.35;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.5)}
 .rbadge{position:absolute;top:7px;right:8px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.7);border:1px solid rgba(232,220,192,.45);display:grid;place-items:center;z-index:1}
 .rbadge .ic{width:14px;height:14px}
 .card .rbadge{right:26px;top:5px}
@@ -109,7 +110,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
 .fac.art .bot{display:flex;flex-direction:column;gap:4px;padding:7px 11px 8px;background:rgba(0,0,0,.88);border-top:1px solid rgba(242,193,78,.35)}
 .fac.art .tag{color:var(--gold)}
 .fac.art.on{box-shadow:inset 0 0 0 2px var(--gold)}
-.fac.art:disabled{filter:saturate(.35) brightness(.75)}
+.fac.art:disabled{filter:brightness(.75)}
 .ver{margin:-6px 0 6px;font-size:12px;color:var(--dim)}
 .fac.info{cursor:default;background-color:var(--panel);border:1px solid var(--line)}.fac.art.info{background-color:#111}
 .go{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:18px}
@@ -161,13 +162,12 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
 .card.art .rl{color:#e8e0d0;text-shadow:0 1px 2px #000}
 .card.art .bot{display:flex;flex-direction:column;gap:3px;padding:6px 9px 7px;background:rgba(0,0,0,.88);border-top:1px solid rgba(242,193,78,.35)}
 .card.art .key{color:#fff;text-shadow:0 1px 2px #000;z-index:1}
-.card.art.locked{filter:saturate(.35) brightness(.75)}
-.card.art.locked:not(:disabled){filter:saturate(.6) brightness(.9)}
+.card.art.locked:disabled{filter:brightness(.7)}
 .card.art.on{box-shadow:inset 0 0 0 2px var(--gold)}
 #bRestart.confirm{background:#a8352c;color:#fff;border-color:#e0453a}
 .card.art .chips{flex-wrap:nowrap}.card.art .chip{font-size:12px;padding:1px 6px}
 #shop .card{flex:0 0 162px}
-#shop .card .chips{flex-wrap:wrap;row-gap:3px}#shop .card .chip{font-size:11px;padding:1px 5px;gap:3px}#shop .card .chips{gap:3px}#shop .chip .ic{width:13px;height:13px}
+#shop .card .chips{flex-wrap:wrap;row-gap:3px}#shop .card .chip{font-size:11px;padding:1px 5px;gap:3px}#shop .card .chips{gap:3px}#shop .chip .ic{width:13px;height:13px}.card .chip.only,#shop .card .chip.only{padding:3px 6px}.card .chip.only .ic,#shop .chip.only .ic{width:18px;height:18px}
 .card.locked .cs{color:var(--dim)}
 .card.locked:not(:disabled) .cs{color:var(--gold)}
 .cmd{display:flex;align-items:center;gap:6px;font-size:14px}
@@ -255,14 +255,14 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
   </div>
 </div>
 
-<script>var GAME_VERSION = "22.12 21:17";</script>
-<script src="data.js?v=1797970657"></script>
-<script src="sim.js?v=1797970657"></script>
-<script src="battle.js?v=1797970657"></script>
+<script>var GAME_VERSION = "22.12 21:53";</script>
+<script src="data.js?v=1797972813"></script>
+<script src="sim.js?v=1797972813"></script>
+<script src="battle.js?v=1797972813"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1797970657"></script>
-<script src="models.js?v=1797970657"></script>
-<script src="game.js?v=1797970657"></script>
+<script src="net-web.js?v=1797972813"></script>
+<script src="models.js?v=1797972813"></script>
+<script src="game.js?v=1797972813"></script>
 </body>
 </html>
