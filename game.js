@@ -131,36 +131,49 @@ function fortress(color, width, part) {
   // gullemblem (et stående sverd foran en sol) på bannere
   function emblem(x, y, z, s) { const q = new THREE.Mesh(new THREE.TorusGeometry(0.17 * s, 0.028 * s, 5, 18), gold); q.position.set(x, y, z); g.add(q); box(0.05 * s, 0.56 * s, 0.03, gold, x, y, z); box(0.26 * s, 0.05 * s, 0.035, gold, x, y + 0.12 * s, z); }
   function window_(x, y, z, w = 0.16, h = 0.36) { box(w + 0.12, h + 0.12, 0.06, stoneMat(0.2, 0.2, 96), x, y, z + 0.01); box(w, h, 0.07, lit, x, y, z); box(0.025, h, 0.09, iron, x, y, z); box(w, 0.025, 0.09, iron, x, y, z); }
+  // rolig, glatt stein til murtoppene, så de ikke stjeler oppmerksomhet fra kampen
+  const cap = mat(0x292724, { roughness: 1 }), capD = mat(0x201e1c, { roughness: 1 });
+  // firkantet tårn som står rett på linje med muren: sokkel, skaft, utkraget topp og én bred tinde i hvert hjørne
+  function squareTower(x, z, w, h) {
+    box(w + 0.24, 0.34, w + 0.24, capD, x, 0.17, z); box(w, h, w, stoneMat(w / 2, h / 1.7, 108), x, h / 2, z); box(w + 0.26, 0.24, w + 0.26, capD, x, h + 0.02, z); box(w + 0.1, 0.1, w + 0.1, cap, x, h + 0.17, z);
+    const q = w / 2 - 0.12; for (const i of [-1, 1]) for (const j of [-1, 1]) box(0.46, 0.4, 0.46, cap, x + i * q, h + 0.4, z + j * q);
+    for (const j of [-1, 1]) { box(0.12, 0.5, 0.05, dark, x, h * 0.62, z + j * (w / 2 + 0.01)); box(0.05, 0.5, 0.12, dark, x + j * (w / 2 + 0.01), h * 0.62, z); }
+  }
   if (part !== 'keep') {
-  const L = part === 'side' ? width : width + WALL * 2 + 0.8, wallH = 1.7, gap = part === 'side' ? 0 : 1;
-  box(L, wallH, 0.9, stoneMat(L / 2, 1, 120), 0, wallH / 2, 0);
-  box(L, 0.12, 1.1, stoneMat(L / 2, 0.1, 100), 0, wallH + 0.06, 0);
-  for (let x = -L / 2 + 0.3; x <= L / 2 - 0.3; x += 0.7) box(0.38, 0.38, 0.95, stoneMat(0.2, 0.2, 116), x, wallH + 0.31, -0.05);
-  // støttepilarer
-  for (let x = -L / 2 + 2; x < L / 2 - 1; x += 4) if (Math.abs(x) > 3 * gap) box(0.5, wallH, 0.4, stoneMat(0.3, 1, 108), x, wallH / 2, -0.6);
-  // murfot, bannere mellom pilarene, eføy og løse steiner foran muren
-  box(L, 0.28, 1.14, stoneMat(L / 2, 0.2, 100), 0, 0.14, 0);
-  for (let x = -L / 2 + 2; x < L / 2 - 1; x += 4) if (Math.abs(x) > 3 * gap) { const c = box(0.6, 0.14, 0.52, stoneMat(0.3, 0.1, 96), x, wallH - 0.05, -0.6); c.rotation.x = 0.25; box(0.62, 0.26, 0.56, stoneMat(0.3, 0.1, 96), x, 0.13, -0.6); }
-  for (let x = -L / 2 + 4; x < L / 2 - 2; x += 4) if (gap && Math.abs(x) > 3.2) { box(0.62, 1.05, 0.04, cloth, x, 0.98, -0.49); box(0.78, 0.06, 0.09, wood, x, 1.52, -0.5); box(0.66, 0.05, 0.05, gold, x, 0.47, -0.49); emblem(x, 1.02, -0.53, 0.8); }
-  for (let k = 0; k < 26; k++) { const cx = (rnd() - 0.5) * L; if (Math.abs(cx) < 3.2 * gap) continue; for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07 + rnd() * 0.08, 0), ivy[i % 2]); o.position.set(cx + (rnd() - 0.5) * 0.7, rnd() * rnd() * 1.7, -0.47); o.scale.z = 0.5; o.rotation.z = rnd() * 3; g.add(o); } }
-  for (let k = 0; k < 24; k++) { const o = stoneMesh(new THREE.DodecahedronGeometry(0.09 + rnd() * 0.13, 0), stoneMat(0.3, 0.3, 108)); const cx = (rnd() - 0.5) * L; if (Math.abs(cx) < 1.2 * gap) continue; o.position.set(cx, 0.06, -0.85 - rnd() * 0.5); o.rotation.set(rnd() * 3, rnd() * 3, 0); g.add(o); }
-  // fakler langs langsiden
-  if (part === 'side') for (const q of [-0.36, -0.12, 0.12, 0.36]) {
-    const x = Math.round(q * L / 4) * 4 + 1; box(0.07, 0.42, 0.07, wood, x, 1.12, -0.56).rotation.x = 0.35; box(0.16, 0.07, 0.16, iron, x, 1.32, -0.64);
-    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), fire); fl.position.set(x, 1.42, -0.64); g.add(fl); const glow = new THREE.Sprite(glowMat(0xff8a30, 0.7)); glow.scale.setScalar(1.1); glow.position.copy(fl.position); g.add(glow); (g.userData.torches = g.userData.torches || []).push(fl.position.clone());
-  }
-  // hjørnetårn ytterst på muren
-  if (gap) for (const s of [-1, 1]) {
-    const tx = s * (L / 2 - 0.4);
-    cyl(0.7, 0.8, 2.4, stoneMat(2, 1.2, 124), tx, 1.2, 0, 12);
-    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; box(0.26, 0.3, 0.26, stoneMat(0.15, 0.15, 116), tx + Math.cos(a) * 0.68, 2.55, Math.sin(a) * 0.68); }
-  }
+    const L = part === 'side' ? width : width + WALL * 2 + 0.8, wallH = 1.7, gap = part === 'side' ? 0 : 1, clear = gap ? 3.3 : 2.5;   // clear = plass til borgen eller porten i midten
+    box(L, wallH, 0.9, stoneMat(L / 2, 1, 108), 0, wallH / 2, 0); box(L, 0.26, 1.1, capD, 0, 0.13, 0);
+    // murtopp: én sammenhengende flate, med et lavt brystvern i lange stykker ytterst
+    box(L, 0.16, 1.12, cap, 0, wallH + 0.06, 0);
+    for (const s of [-1, 1]) for (let x = clear + 0.9; x + 1.5 < L / 2; x += 3) box(2.2, 0.26, 0.26, cap, s * (x + 0.75), wallH + 0.25, 0.42);
+    // få, brede støttepilarer, og bannere midt mellom dem
+    for (const s of [-1, 1]) for (let x = gap ? 6 : 4.5; x < L / 2 - 1; x += 6) { box(0.7, wallH - 0.1, 0.34, stoneMat(0.4, 1, 100), s * x, wallH / 2, -0.58); box(0.8, 0.12, 0.44, capD, s * x, wallH - 0.08, -0.58).rotation.x = 0.2; }
+    if (gap) for (const s of [-1, 1]) for (let x = 9; x < L / 2 - 2; x += 6) { box(0.62, 1.05, 0.04, cloth, s * x, 0.98, -0.49); box(0.78, 0.06, 0.09, wood, s * x, 1.52, -0.5); box(0.66, 0.05, 0.05, gold, s * x, 0.47, -0.49); emblem(s * x, 1.02, -0.53, 0.8); }
+    for (let k = 0; k < 13; k++) { const cx = (rnd() - 0.5) * L; if (Math.abs(cx) < clear) continue; for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07 + rnd() * 0.08, 0), ivy[i % 2]); o.position.set(cx + (rnd() - 0.5) * 0.7, rnd() * rnd() * 1.6, -0.47); o.scale.z = 0.5; o.rotation.z = rnd() * 3; g.add(o); } }
+    for (let k = 0; k < 12; k++) { const o = stoneMesh(new THREE.DodecahedronGeometry(0.09 + rnd() * 0.13, 0), stoneMat(0.3, 0.3, 108)); const cx = (rnd() - 0.5) * L; if (Math.abs(cx) < clear) continue; o.position.set(cx, 0.06, -0.85 - rnd() * 0.5); o.rotation.set(rnd() * 3, rnd() * 3, 0); g.add(o); }
+    if (part === 'side') {
+      const torch = (x, y, z, d) => { box(0.07, 0.42, 0.07, wood, x, y, z).rotation.x = -d * 0.35; box(0.16, 0.07, 0.16, iron, x, y + 0.2, z + d * 0.08); const fl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), fire); fl.position.set(x, y + 0.3, z + d * 0.08); g.add(fl); const glow = new THREE.Sprite(glowMat(0xff8a30, 0.7)); glow.scale.setScalar(1.1); glow.position.copy(fl.position); g.add(glow); (g.userData.torches = g.userData.torches || []).push(fl.position.clone()); };
+      for (const s of [-1, 1]) for (const x of [7.5, 13.5]) torch(s * x, 1.12, -0.56, -1);
+      // porten: to firkantede tårn med et portrom imellom, og store tredører med jernbeslag på begge sider
+      for (const s of [-1, 1]) { squareTower(s * 1.75, 0, 1.25, 2.5); torch(s * 1.75, 1.35, -0.7, -1); }
+      box(2.4, 2.35, 1.15, stoneMat(1.2, 1.3, 100), 0, 1.175, 0); box(2.4, 0.16, 1.3, cap, 0, 2.42, 0);
+      for (const d of [-1, 1]) {
+        const z = d * 0.58, arch = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.06, 20, 1, false, 0, Math.PI), capD); arch.rotation.set(Math.PI / 2, 0, Math.PI / 2); arch.position.set(0, 1.1, z); g.add(arch);
+        const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.1, 20, 1, false, 0, Math.PI), wood); inner.rotation.copy(arch.rotation); inner.position.set(0, 1.1, z); g.add(inner);
+        box(1.84, 1.1, 0.06, capD, 0, 0.55, z); box(1.52, 1.1, 0.1, wood, 0, 0.55, z);
+        for (let k = -3; k <= 3; k++) box(k ? 0.02 : 0.05, k ? 1.5 : 1.8, 0.03, dark, k * 0.21, k ? 0.75 : 0.9, z + d * 0.045);
+        for (const y of [0.35, 1.05]) box(1.5, 0.09, 0.05, iron, 0, y, z + d * 0.05);
+        for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.02, 5, 14), iron); o.position.set(s * 0.17, 0.72, z + d * 0.09); g.add(o); }
+      }
+    }
+    // hjørnetårn ytterst på muren
+    if (gap) for (const s of [-1, 1]) squareTower(s * (L / 2 - 0.4), 0, 1.5, 2.3);
   }
   if (part === 'keep') {
   // hovedtårn (keep) bak porten
   const keepH = 3.2; box(3.2, keepH, 2.4, stoneMat(1.6, 1.6, 136), 0, keepH / 2, 1.0);
   for (let k = 0; k < 5; k++) for (const z of [-0.2, 2.2]) box(0.42, 0.42, 0.4, stoneMat(0.2, 0.2, 124), -1.4 + k * 0.7, keepH + 0.21, z);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.9, 1.4, 4), team); roof.rotation.y = Math.PI / 4; roof.position.set(0, keepH + 1.1, 1.0); roof.scale.set(1, 1, 0.8); g.add(roof);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.4, 4).rotateY(Math.PI / 4), team);   // dreies før den strekkes, ellers blir taket skjevt
+  roof.position.set(0, keepH + 1.1, 1.0); roof.scale.set(1, 1, 0.8); g.add(roof);
   for (const x of [-1, 0, 1]) window_(x, 2.72, -0.22);
   box(3.4, 0.14, 2.6, stoneMat(1.6, 0.1, 100), 0, keepH - 0.08, 1.0); cyl(0.03, 0.03, 0.5, gold, 0, keepH + 1.95, 1.0, 6); { const o = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), gold); o.position.set(0, keepH + 1.86, 1.0); g.add(o); }
   // port: portåpning, treport og jerngitter
@@ -176,13 +189,13 @@ function fortress(color, width, part) {
   // to runde tårn ved porten
   for (const s of [-1, 1]) {
     const tx = s * 2.2, th = 2.8;
-    cyl(0.75, 0.85, th, stoneMat(2, 1.4, 128), tx, th / 2, -0.3, 14);
-    cyl(0.92, 0.92, 0.22, stoneMat(2, 0.15, 110), tx, th + 0.1, -0.3, 14);
-    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; box(0.28, 0.34, 0.28, stoneMat(0.15, 0.15, 120), tx + Math.cos(a) * 0.8, th + 0.38, -0.3 + Math.sin(a) * 0.8); }
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.5, 14), team); cone.position.set(tx, th + 1.25, -0.3); g.add(cone);
+    cyl(0.8, 0.8, th, stoneMat(3, 1.6, 120), tx, th / 2, -0.3, 24);
+    cyl(0.95, 0.84, 0.24, capD, tx, th + 0.1, -0.3, 24);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; box(0.2, 0.3, 0.4, cap, tx + Math.cos(a) * 0.84, th + 0.36, -0.3 + Math.sin(a) * 0.84).rotation.y = -a; }
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.5, 24), team); cone.position.set(tx, th + 1.25, -0.3); g.add(cone);
     box(0.08, 0.3, 0.08, wood, tx, th + 2.1, -0.3);
     for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2; box(0.09, 0.22, 0.14, wood, tx + Math.cos(a) * 0.84, th - 0.1, -0.3 + Math.sin(a) * 0.84).rotation.y = -a; }
-    cyl(0.88, 0.95, 0.3, stoneMat(2, 0.2, 96), tx, 0.15, -0.3, 14); window_(tx, 2.35, -1.07, 0.13, 0.28);
+    cyl(0.92, 0.92, 0.3, capD, tx, 0.15, -0.3, 24); window_(tx, 2.35, -1.07, 0.13, 0.28);
     { const o = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), gold); o.position.set(tx, th + 2.02, -0.3); g.add(o); }
     const flag = box(0.45, 0.26, 0.03, cloth, tx + 0.24, th + 2.12, -0.3); g.userData['flag' + s] = flag; flag.userData.keep = true;
     // smale vinduer (skyteskår)
@@ -257,7 +270,7 @@ function mudTextures() {
   const m = 5.2, X0 = -WALL - m, X1 = W + WALL + m, Z0 = -2.6 - m, Z1 = D + 2.6 + m, roads = [
     wob([[X0, D * 0.5], [X0, Z0 + 3], [X0 + 3, Z0], [W * 0.5, Z0], [X1 - 3, Z0], [X1, Z0 + 3], [X1, D * 0.5], [X1, Z1 - 3], [X1 - 3, Z1], [W * 0.5, Z1], [X0 + 3, Z1], [X0, Z1 - 3], [X0, D * 0.5 + 2]], 0.7),
     wob([[X0 + 0.5, D * 0.72], [X0 - 4, D * 0.6], [X0 - 9, D * 0.55], [X0 - 15, D * 0.45]]), wob([[X1 - 0.5, D * 0.3], [X1 + 4, D * 0.38], [X1 + 9, D * 0.4], [X1 + 15, D * 0.52]]),
-    wob([[W * 0.3, Z0], [W * 0.22, Z0 - 5], [W * 0.1, Z0 - 13]]), wob([[X0 + 1.5, D * 0.1], [X0 - 1, D * 0.4], [X0 + 1.2, D * 0.95]], 0.5), wob([[X1 - 1.4, D * 0.05], [X1 + 1, D * 0.55], [X1 - 1, D * 0.9]], 0.5) ];
+    wob([[W * 0.3, Z0], [W * 0.22, Z0 - 5], [W * 0.1, Z0 - 13]]), wob([[-WALL - 0.4, D / 2], [-WALL - 2.4, D / 2 + 0.3], [X0 + 0.6, D / 2 + 2.5], [X0, D / 2 + 6]], 0.15), wob([[W + WALL + 0.4, D / 2], [W + WALL + 2.4, D / 2 - 0.3], [X1 - 0.6, D / 2 - 2.5], [X1, D / 2 - 6]], 0.15), wob([[X0 + 1.5, D * 0.1], [X0 - 1, D * 0.4], [X0 + 1.2, D * 0.95]], 0.5), wob([[X1 - 1.4, D * 0.05], [X1 + 1, D * 0.55], [X1 - 1, D * 0.9]], 0.5) ];
   const line = (x, pts, wd, col) => { x.strokeStyle = col; x.lineWidth = wd; x.lineCap = x.lineJoin = 'round'; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p.x, p.z) : x.moveTo(p.x, p.z)); x.stroke(); };
   for (const p of roads) {
     line(a, p, 2.9, 'rgba(78,56,36,0.22)'); line(a, p, 2.1, 'rgba(72,52,33,0.22)');
@@ -290,6 +303,8 @@ function mudTextures() {
   }
   // tynnes ut mot kanten av bildet, så jorda går over i gresset
   a.globalCompositeOperation = 'destination-in'; a.filter = 'blur(' + Math.round(1.6 * pxm) + 'px)'; a.fillStyle = '#000'; a.beginPath(); a.roundRect(x0 + 5, z0 + 5, w - 10, h - 10, 8); a.fill();
+  const sc = document.createElement('canvas'), sn = sc.width = sc.height = 200, sx = sc.getContext('2d'); sx.drawImage(a.canvas, 0, 0, sn, sn); const px = sx.getImageData(0, 0, sn, sn).data;
+  G.dirtAt = (x, z) => { const i = Math.floor((x - x0) / w * sn), j = Math.floor((z - z0) / h * sn); return i < 0 || j < 0 || i >= sn || j >= sn ? 0 : px[(j * sn + i) * 4 + 3] / 255; };   // 0 = gress, 1 = bare jord
   const tx = (x, srgb) => { const t = new THREE.CanvasTexture(x.canvas); if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; };
   return { map: tx(a, true), rough: tx(b), x0, z0, w, h };
 }
@@ -307,28 +322,47 @@ function buildNature(grp) {
   [...pineM, ...leafM, ...bushM, ...rockM].forEach(m => { m.vertexColors = true; });
   const shade = (g, lo = 0.55, hi = 1.3) => { g.computeBoundingBox(); const b = g.boundingBox, p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const v = lo + (hi - lo) * (p.getY(i) - b.min.y) / (b.max.y - b.min.y || 1) + Math.sin(p.getX(i) * 31 + p.getZ(i) * 17) * 0.06; c.push(v, v, v * 0.94); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; };
   // granlag: takkete kant der annenhver spiss henger lavere
-  const bough = (R, h, n = 9) => { const g = new THREE.ConeGeometry(R, h, n * 2, 1, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) { const k = Math.round(Math.atan2(p.getX(i), p.getZ(i)) / Math.PI * n) & 1; if (k) { p.setX(i, p.getX(i) * 0.66); p.setZ(i, p.getZ(i) * 0.66); p.setY(i, p.getY(i) + h * 0.13); } } const q = g.toNonIndexed(); q.computeVertexNormals(); return shade(q, 0.45, 1.25); };
+  const bough = (R, h, n = 9) => { const g = new THREE.ConeGeometry(R, h, n * 2, 1, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) { const k = Math.round(Math.atan2(p.getX(i), p.getZ(i)) / Math.PI * n) & 1; if (k) { p.setX(i, p.getX(i) * 0.66); p.setZ(i, p.getZ(i) * 0.66); p.setY(i, p.getY(i) + h * 0.13); } } const q = g.toNonIndexed(); q.computeVertexNormals(); shade(q, 0.4, 1.0); const P = q.attributes.position, K = q.attributes.color; for (let i = 0; i < P.count; i++) { const f = 0.72 + 0.62 * Math.pow(Math.hypot(P.getX(i), P.getZ(i)) / R, 2); K.setXYZ(i, K.getX(i) * f, K.getY(i) * f, K.getZ(i) * f * 0.95); } return q; };   // tuppene er lysest
   const add = (o, x, z, cast = true) => { o.position.set(x, terrainH(x, z), z); o.traverse(m => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = true; } }); grp.add(o); return o; };
   const ico = (rad, m, x, y, z, parent) => { const g = new THREE.IcosahedronGeometry(rad, 1), p = g.attributes.position, sd = r() * 9; for (let i = 0; i < p.count; i++) { const f = 1 + 0.16 * Math.sin(p.getX(i) / rad * 5 + sd) * Math.cos(p.getZ(i) / rad * 4 + p.getY(i) / rad * 5); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f); } g.rotateY(r() * 6); g.computeVertexNormals(); const o = new THREE.Mesh(shade(g, 0.32, 0.95), m); o.position.set(x, y, z); parent.add(o); return o; };
+  // Løvkrone: en klump med blader utenpå. Hvert blad er en liten spiss flate som peker utover, lysere jo høyere det sitter.
+  const crown = (rad, m, x, y, z, parent, leaves = 130) => {
+    const o = ico(rad * 0.93, m, x, y, z, parent), pos = [], nor = [], col = [], uv = [], n = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), l = new THREE.Vector3();
+    for (let i = 0; i < leaves; i++) {
+      const v = r() * 1.75 - 0.75, a = r() * 6.283, q = Math.sqrt(Math.max(0, 1 - v * v)); n.set(Math.cos(a) * q, v, Math.sin(a) * q); c.copy(n).multiplyScalar(rad * (0.95 + r() * 0.17));
+      l.set(n.x + (r() - 0.5) * 0.9, n.y + (r() - 0.3) * 0.9, n.z + (r() - 0.5) * 0.9).normalize(); t.set(r() - 0.5, -0.5 - r() * 0.5, r() - 0.5).cross(l).normalize(); b.crossVectors(l, t);
+      const s = rad * (0.13 + r() * 0.11), k = (0.3 + 0.34 * (v + 0.75)) * (0.75 + r() * 0.5), hue = (r() - 0.4) * 0.3, P = [[0, -1], [0.55, 0], [0, 1.15], [-0.55, 0]].map(e => [c.x + t.x * e[0] * s + b.x * e[1] * s, c.y + t.y * e[0] * s + b.y * e[1] * s, c.z + t.z * e[0] * s + b.z * e[1] * s]);
+      for (const e of [0, 1, 2, 0, 2, 3]) { pos.push(...P[e]); nor.push(l.x, l.y, l.z); uv.push(0, 0); const w = e === 2 ? k * 1.2 : k; col.push(w * (1 + hue), w, w * (0.9 - hue * 0.5)); }
+    }
+    const g = new THREE.BufferGeometry(); for (const [name, v, s] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(name, new THREE.Float32BufferAttribute(v, s));
+    const f = new THREE.Mesh(g, m); f.position.copy(o.position); parent.add(f); return o;
+  };
+  // Stamme med røtter og et par grove greiner
+  const stem = (t, h, w, m) => {
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.6, w, h, 8), m); tr.position.y = h / 2; t.add(tr);
+    for (let k = 0; k < 4; k++) { const a = k * 1.57 + r(), o = new THREE.Mesh(new THREE.ConeGeometry(w * 0.5, w * 3.4, 5), m); o.position.set(Math.cos(a) * w * 1.1, w * 0.5, Math.sin(a) * w * 1.1); o.rotation.set(Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15); o.rotation.order = 'YXZ'; t.add(o); }
+    for (let k = 0; k < 3; k++) { const a = r() * 6.283, l = h * 0.55, o = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.22, w * 0.42, l, 5), m); o.position.set(Math.cos(a) * l * 0.3, h * 0.82, Math.sin(a) * l * 0.3); o.rotation.set(Math.sin(a) * 0.75, 0, -Math.cos(a) * 0.75); t.add(o); }
+  };
   function pine(x, z) {
     const t = new THREE.Group(), h = 2 + r() * 2.2, m = pineM[Math.floor(r() * 3)];
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 0.9, 6), trunk); tr.position.y = 0.45; t.add(tr);
-    const tiers = 4 + Math.floor(r() * 2);
-    for (let k = 0; k < tiers; k++) { const f = k / tiers, c = new THREE.Mesh(bough((1.05 - f * 0.68) * (0.8 + h * 0.12), h / tiers * 1.6), m); c.position.y = 0.8 + f * h * 0.85 + h / tiers * 0.6; c.rotation.y = r() * 3; t.add(c); }
+    const tiers = 6 + Math.floor(r() * 2);
+    for (let k = 0; k < tiers; k++) { const f = k / tiers, c = new THREE.Mesh(bough((1.05 - f * 0.68) * (0.8 + h * 0.12), h / tiers * 1.9, 11), m); c.position.y = 0.8 + f * h * 0.85 + h / tiers * 0.6; c.rotation.y = r() * 3; t.add(c); }
     t.rotation.z = (r() - 0.5) * 0.08; return add(t, x, z);
   }
   function leafy(x, z) {
     const t = new THREE.Group(), h = 1.2 + r() * 1.2, m = leafM[Math.floor(r() * (r() < 0.15 ? 4 : 3))];
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, h, 6), trunk); tr.position.y = h / 2; t.add(tr);
-    const n = 3 + Math.floor(r() * 3), R = 0.7 + r() * 0.5;
-    for (let k = 0; k < n; k++) { const a = r() * Math.PI * 2; ico(R * (0.6 + r() * 0.5), m, Math.cos(a) * R * 0.5, h + 0.3 + r() * R * 0.8, Math.sin(a) * R * 0.5, t); }
+    stem(t, h, 0.15, trunk);
+    // én stor krone i midten og mindre rundt, så treet får en levende kontur
+    const n = 6 + Math.floor(r() * 3), R = 0.75 + r() * 0.5; crown(R * 0.95, m, 0, h + R * 0.75, 0, t, 230);
+    for (let k = 0; k < n; k++) { const a = k / n * 6.283 + r() * 0.7, u = r(); crown(R * (0.42 + r() * 0.28), r() < 0.75 ? m : leafM[Math.floor(r() * 3)], Math.cos(a) * R * (0.95 - u * 0.4), h + R * (0.25 + u * 1.15), Math.sin(a) * R * (0.95 - u * 0.4), t, 110); }
     return add(t, x, z);
   }
   function birch(x, z) {
     const t = new THREE.Group(), h = 2.2 + r() * 1.2;
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, h, 6), birchM); tr.position.y = h / 2; t.add(tr);
     const stripe = mat(0x2a2620); for (let k = 0; k < 4; k++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.1), stripe); sp.position.set(0, 0.3 + k * h / 5, 0); t.add(sp); }
-    for (let k = 0; k < 4; k++) ico(0.45 + r() * 0.25, leafM[1 + Math.floor(r() * 2)], (r() - 0.5) * 0.6, h - 0.2 + r() * 0.7, (r() - 0.5) * 0.6, t);
+    for (let k = 0; k < 5; k++) crown(0.42 + r() * 0.25, leafM[1 + Math.floor(r() * 2)], (r() - 0.5) * 0.6, h - 0.2 + r() * 0.7, (r() - 0.5) * 0.6, t);
     return add(t, x, z);
   }
   function deadTree(x, z) {
@@ -337,7 +371,7 @@ function buildNature(grp) {
     for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.05, 0.7, 4), dead); b.position.set((r() - 0.5) * 0.3, h * (0.5 + r() * 0.4), (r() - 0.5) * 0.3); b.rotation.set((r() - 0.5) * 1.6, 0, (r() - 0.5) * 1.6); t.add(b); }
     return add(t, x, z);
   }
-  function bush(x, z) { const t = new THREE.Group(), m = bushM[Math.floor(r() * 2)]; for (let k = 0; k < 3; k++) ico(0.3 + r() * 0.25, m, (r() - 0.5) * 0.6, 0.25, (r() - 0.5) * 0.6, t); return add(t, x, z); }
+  function bush(x, z) { const t = new THREE.Group(), m = bushM[Math.floor(r() * 2)]; for (let k = 0; k < 4; k++) crown(0.28 + r() * 0.24, m, (r() - 0.5) * 0.8, 0.25, (r() - 0.5) * 0.8, t, 70); return add(t, x, z); }
   function rocks(x, z) {
     const t = new THREE.Group(), n = 1 + Math.floor(r() * 3);
     for (let k = 0; k < n; k++) { const s = new THREE.Mesh(shade(new THREE.DodecahedronGeometry(0.25 + r() * 0.6, 0), 0.7, 1.2), rockM[Math.floor(r() * 3)]); s.position.set((r() - 0.5) * 1.2, 0.1, (r() - 0.5) * 1.2); s.scale.y = 0.6 + r() * 0.4; s.rotation.set(r() * 3, r() * 3, 0); t.add(s); if (r() < 0.4) { const mo = new THREE.Mesh(new THREE.SphereGeometry(0.2, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2), moss); mo.position.copy(s.position); mo.position.y += 0.2; mo.scale.set(1.2, 0.3, 1.2); t.add(mo); } }
@@ -364,25 +398,32 @@ function buildNature(grp) {
   // steiner og busker også like ved banen
   for (let i = 0; i < 40; i++) { const x = -8 + r() * (W + 16), z = -10 + r() * (D + 20); if (!free(x, z)) continue; if (r() < 0.6) rocks(x, z); else bush(x, z); }
   // gresstuster og blomster (mange små, tegnet som instanser = billig for skjermkortet)
-  const tuftGeo = new THREE.ConeGeometry(0.05, 0.32, 3); tuftGeo.translate(0, 0.16, 0);
-  const tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 4200);
+  // en gresstust = 8 bøyde strå, mørke nederst og lyse i tuppen
+  const GN = 34000, tuftGeo = (() => {
+    const p = [], c = [], n = [], q = makeRng(12);
+    for (let k = 0; k < 8; k++) {
+      const a = q() * 6.283, d = q() * 0.2, x = Math.cos(a) * d, z = Math.sin(a) * d, y = 0.2 + q() * 0.2, w = 0.02 + q() * 0.012, f = q() * 6.283, bx = Math.cos(a) * (0.05 + q() * 0.1), bz = Math.sin(a) * (0.05 + q() * 0.1), wx = Math.cos(f) * w, wz = Math.sin(f) * w;
+      const A0 = [x - wx, 0, z - wz], B0 = [x + wx, 0, z + wz], A1 = [x - wx * 0.7 + bx * 0.35, y * 0.55, z - wz * 0.7 + bz * 0.35], B1 = [x + wx * 0.7 + bx * 0.35, y * 0.55, z + wz * 0.7 + bz * 0.35], T = [x + bx, y, z + bz];
+      for (const v of [A0, B0, B1, A0, B1, A1, A1, B1, T]) { p.push(...v); n.push(0, 1, 0); const l = 0.55 + 0.42 * v[1] / y; c.push(l, l, l * 0.92); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
+  })();
+  const tufts = G.tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true, side: THREE.DoubleSide }), GN);
+  tufts.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal); geometryNormal = normal;'); };   // baksiden av et strå skal ikke være mørk
   const flowerGeo = new THREE.SphereGeometry(0.06, 5, 4); flowerGeo.translate(0, 0.28, 0);
   const flowers = new THREE.InstancedMesh(flowerGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), 500);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), E = new THREE.Euler(), cc = new THREE.Color();
   const grassC = [0x5c8a36, 0x6e9a3a, 0x4a7a2e, 0x7f9e44, 0x8a8a4a], flowerC = [0xf2e15a, 0xf4f0e6, 0xd86a8a, 0x9a7bff, 0xf28a3a];
-  let ti = 0, fi = 0;
-  for (let i = 0; i < 9000 && ti < 4200; i++) {
-    const cx = -30 + r() * (W + 60), cz = -26 + r() * (D + 52);
-    if (!free(cx, cz) || (cx > -9 && cx < W + 9 && cz > -16 && cz < D + 16) || (flatDist(cx, cz) < 9 && r() < 0.85 - flatDist(cx, cz) * 0.06)) continue;   // lite gress i søla
-    // tustene står i små klumper
-    for (let k = 0; k < 5 && ti < 4200; k++) {
-      const x = cx + (r() - 0.5) * 0.5, z = cz + (r() - 0.5) * 0.5; if (!free(x, z)) continue;
-      P.set(x, terrainH(x, z), z); E.set((r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5); Q.setFromEuler(E); const sc = 0.7 + r() * 0.9; S.set(sc, sc * (0.8 + r() * 0.6), sc);
-      M.compose(P, Q, S); tufts.setMatrixAt(ti, M); tufts.setColorAt(ti, cc.setHex(grassC[Math.floor(r() * grassC.length)])); ti++;
-    }
-    if (r() < 0.12 && fi < 500) { P.set(cx, terrainH(cx, cz), cz); Q.identity(); S.setScalar(0.8 + r() * 0.6); M.compose(P, Q, S); flowers.setMatrixAt(fi, M); flowers.setColorAt(fi, cc.setHex(flowerC[Math.floor(r() * flowerC.length)])); fi++; }
+  let ti = 0, fi = 0; const dirt = G.dirtAt || (() => 0);
+  for (let i = 0; i < 140000 && ti < GN; i++) {
+    const x = -44 + r() * (W + 88), z = -26 + r() * (D + 46), fd = flatDist(x, z); if (!free(x, z) && dirt(x, z) > 0.2) continue;
+    const m = dirt(x, z); if (m > 0.55 || r() < m * 1.2 || r() < (fd - 16) / 26 || (x > -WALL - 1 && x < W + WALL + 1 && z > -4 && z < D + 4)) continue;   // ingen strå i søla eller på banen, og færre langt unna
+    P.set(x, terrainH(x, z) - 0.06, z); E.set((r() - 0.5) * 0.3, r() * 6.3, (r() - 0.5) * 0.3); Q.setFromEuler(E); const sc = 0.85 + r() * 0.75; S.set(sc * 1.25, sc * (0.75 + 0.35 * noise2(x * 2, z * 2) + r() * 0.4), sc * 1.25); S.y = Math.max(0.45, S.y);
+    M.compose(P, Q, S); tufts.setMatrixAt(ti, M); tufts.setColorAt(ti, cc.setHex(grassC[Math.floor(r() * (r() < 0.85 ? 4 : 5))])); ti++;
+    if (r() < 0.02 && fi < 500) { S.setScalar(0.9 + r() * 0.7); M.compose(P, Q.identity(), S); flowers.setMatrixAt(fi, M); flowers.setColorAt(fi, cc.setHex(flowerC[Math.floor(r() * flowerC.length)])); fi++; }
   }
-  tufts.count = ti; flowers.count = fi; tufts.receiveShadow = true; grp.add(tufts, flowers);
+  tufts.count = matchMedia('(pointer: coarse)').matches ? Math.round(ti * 0.55) : ti;   // litt tynnere gress på mobil og nettbrett
+  flowers.count = fi; tufts.receiveShadow = true; grp.add(tufts, flowers);
 }
 // ---------- Leirer langs banen ----------
 // Tønner, kasser, våpenstativ, bål og veltede søyler på begge sider av slagmarken
@@ -393,7 +434,7 @@ function buildCamps(grp) {
   const barrel = (R, x, y, z, lie) => { const a = lie ? PI / 2 : 0; R.add(S.lathe([[0, -0.27], [0.17, -0.27], [0.215, 0], [0.17, 0.27], [0, 0.27]], 14), 'matte', P.wood, x, y, z, a); for (const h of [-0.17, 0.17]) R.add(S.cyl(0.203, 0.203, 0.04, 14), 'metal', P.iron, x, lie ? y : y + h, lie ? z + h : z, a); };
   const crate = (R, x, y, z, s, ry) => { R.add(S.box(s, s, s, 0.015), 'matte', P.wood, x, y, z, 0, ry); for (const h of [-1, 1]) R.add(S.box(s * 1.05, s * 0.13, s * 1.05, 0.012), 'matte', P.woodD, x, y + h * s * 0.44, z, 0, ry); };
   for (const side of [-1, 1]) for (let k = 0; k < 3; k++) {
-    const x0 = side < 0 ? -WALL - 2.4 : W + WALL + 2.4, z0 = D * (0.2 + k * 0.3) + (r() - 0.5) * 2, R = new Rig(), kind = (k + (side > 0 ? 1 : 0)) % 3;
+    const x0 = side < 0 ? -WALL - 2.4 : W + WALL + 2.4, z0 = D * [0.17, 0.34, 0.8][k] + (r() - 0.5) * 2, R = new Rig(), kind = (k + (side > 0 ? 1 : 0)) % 3;
     if (kind === 0) {
       // forsyninger
       crate(R, 0, 0.3, 0, 0.6, 0.2); crate(R, 0.1, 0.8, 0.05, 0.42, 0.7); crate(R, -0.1, 0.24, 0.75, 0.48, -0.3); barrel(R, 0.65, 0.27, 0.35); barrel(R, 0.75, 0.27, -0.2); barrel(R, 0.2, 0.21, -0.95, true);
@@ -414,6 +455,19 @@ function buildCamps(grp) {
     if (kind === 1) { camp.updateMatrixWorld(true); const f = camp.localToWorld(new THREE.Vector3(side, 0.4, 0.1)); G.fires.push({ x: f.x, y: f.y, z: f.z, s: 1.3 }); }
   }
 }
+// Hver rute får sin egen stein: en tilfeldig av de 64 på bildet, tilfeldig snudd, med sin egen gråtone. Da gjentar mønsteret seg aldri.
+// Store, svake flekker (støv og slitasje) går på tvers av rutene, så gulvet lever uten at det blir synlige soner.
+function fieldGeometry(MX, MZ) {
+  const cuts = (m, L) => { const o = [-m]; for (let i = Math.ceil(-m); i < L + m; i++) o.push(i); o.push(L + m); return o; }, xs = cuts(MX, W), zs = cuts(MZ, D), pos = [], uv = [], col = [], nor = [], r = makeRng(91);
+  const patch = (x, z) => 1 + 0.05 * noise2(x * 1.5 + 11, z * 1.5 - 4) + 0.025 * noise2(x * 4 - 3, z * 4 + 8);
+  for (let a = 0; a + 1 < xs.length; a++) for (let b = 0; b + 1 < zs.length; b++) {
+    const x0 = xs[a], x1 = xs[a + 1], z0 = zs[b], z1 = zs[b + 1], cx = Math.floor(x0), cz = Math.floor(z0), u = Math.floor(r() * 8), v = Math.floor(r() * 8), fx = r() < 0.5, fz = r() < 0.5, odd = r();
+    const tone = 1 + (r() - 0.5) * 0.17 + (odd < 0.06 ? -0.14 : odd > 0.95 ? 0.12 : 0), warm = (r() - 0.45) * 0.09;
+    const vert = (x, z) => { const p = x - cx, q = z - cz, k = tone * patch(x, z); pos.push(x, 0.01, z); nor.push(0, 1, 0); uv.push((u + (fx ? 1 - p : p)) / 8, (v + (fz ? 1 - q : q)) / 8); col.push(k * (1 + warm), k, k * (1 - warm)); };
+    vert(x0, z0); vert(x0, z1); vert(x1, z1); vert(x0, z0); vert(x1, z1); vert(x1, z0);
+  }
+  const g = new THREE.BufferGeometry(); for (const [n, v, s] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(v, s)); return g;
+}
 function buildWorld() {
   if (G.world) { scene.remove(G.world); G.world.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); }); }
   W = A.width;
@@ -422,11 +476,9 @@ function buildWorld() {
   const grp = G.world = new THREE.Group(); scene.add(grp);
   const land = new THREE.Group(); buildTerrain(land); dimOutside(land); grp.add(land);
   // Slagmarken: ett sammenhengende dekke av store, jevnt grå steinheller, én per rute
-  // Steingulvet går helt inn til murene på alle sider. MX/MZ er hvor langt det stikker utenfor rutene; bildet flyttes like mye, så fugene følger rutenettet.
-  const MX = WALL, MZ = 2.6, fieldTex = canvasTex(2048, (x, n) => flagstones(x, n, 92, 6), (W + MX * 2) / (8 * C), (D + MZ * 2) / (8 * C));
-  fieldTex.offset.set(-MX / (8 * C), -MZ / (8 * C));
-  const field = new THREE.Mesh(new THREE.PlaneGeometry(W + MX * 2, D + MZ * 2), new THREE.MeshStandardMaterial({ map: fieldTex, bumpMap: fieldTex, bumpScale: 0.03, roughness: 0.92 }));
-  field.rotation.x = -Math.PI / 2; field.position.set(W / 2, 0.01, D / 2); field.receiveShadow = true; grp.add(field);
+  // Steingulvet går helt inn til murene på alle sider. MX/MZ er hvor langt det stikker utenfor rutene.
+  const MX = WALL, MZ = 2.6, fieldTex = canvasTex(2048, (x, n) => flagstones(x, n, 96, 12), 1, 1);
+  const field = new THREE.Mesh(fieldGeometry(MX, MZ), new THREE.MeshStandardMaterial({ map: fieldTex, bumpMap: fieldTex, bumpScale: 0.035, roughness: 0.92, vertexColors: true })); field.receiveShadow = true; grp.add(field);
   // utplasseringssonene: rutenett, din nederst (blå kant), motstanderen øverst (rød kant). Vises bare i deploy (se frame)
   const marks = G.marks = new THREE.Group(); grp.add(marks);
   for (const side of [0, 1]) {
@@ -2348,7 +2400,7 @@ function autoQuality(now) {
   if (now - QUAL.from < 3000) return;
   const fps = QUAL.n / (now - QUAL.from) * 1000; QUAL.from = now; QUAL.n = 0;
   if (fps > 27 || QUAL.step > 1) return;
-  pDensity *= 0.6;
+  pDensity *= 0.6; if (G.tufts) G.tufts.count = Math.round(G.tufts.count * 0.45);
   if (++QUAL.step === 1) { if (renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); placeCamera(); return; } QUAL.step = 2; }
   sun.castShadow = false;
 }
