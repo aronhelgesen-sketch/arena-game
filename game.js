@@ -1173,12 +1173,14 @@ function syncMeshes(dt, t) {
       seen.add(key);
       let m = meshes.get(key);
       if (!m) { m = createMesh(e); meshes.set(key, m); }
-      const fy = e.flying ? 1.2 + Math.sin(t * 4 + e.x) * 0.12 : 0;
+      // tunge skapninger beveger seg rolig. Flygende løftes i takt med hvert vingeslag.
+      const slow = m.userData.model.userData.slow, flapT = t * 18 * (slow || 1) + (slow ? parseInt(e.pid) || 0 : 0) * 1.7;
+      const fy = e.flying ? 1.2 + (slow ? Math.cos(flapT) * 0.13 : Math.sin(t * 4 + e.x) * 0.12) : 0;
       m.position.set(ox + e.x, fy, e.z);
       m.userData.blob.position.y = 0.03 - fy; m.userData.blob.material.opacity = 1; m.userData.blob.visible = e.alive;
       const model = m.userData.model;
       model.rotation.y = lerpAngle(model.rotation.y, e.face || 0, Math.min(1, dt * 10));
-      const bob = e.moving && e.alive ? Math.abs(Math.sin(t * 10 + e.x * 3)) * 0.08 : 0;
+      const bob = e.moving && e.alive ? Math.abs(Math.sin(t * 10 * (slow && !e.flying ? slow : 1) + (slow ? 0 : e.x * 3))) * (slow ? 0.11 : 0.08) : 0;
       model.position.y = bob;
       const sw = e.atk > 0 ? Math.sin((1 - e.atk / 0.25) * Math.PI) : 0;
       if (model.userData.anim) swordAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
@@ -1187,7 +1189,9 @@ function syncMeshes(dt, t) {
       // bein som går, og en rolig pust når figuren står stille
       if (model.userData.legs) {
         const u = model.userData, going = e.moving && e.alive; u.gait = (u.gait || 0) + ((going ? 1 : 0) - (u.gait || 0)) * Math.min(1, dt * 10);
-        for (const [leg, ph] of u.legs) leg.rotation.x = Math.sin(t * 10 + e.x * 3 + ph) * (u.beast ? 0.5 : 0.6) * u.gait;
+        for (const [leg, ph] of u.legs) leg.rotation.x = Math.sin(t * 10 * (slow || 1) + (slow ? 0 : e.x * 3) + ph) * (u.beast ? 0.5 : 0.6) * u.gait;
+        // tunge steg: kroppen vugger, og det smeller støv ut når foten treffer bakken
+        if (slow && going) { const st = Math.sin(t * 10 * slow); if (u.body) u.body.rotation.z = st * 0.06; const sg = Math.floor(t * 10 * slow / Math.PI); if (u.stepN !== sg) { if (u.stepN !== undefined) burst(e.x, 0.1, e.z, 0x9a8a74, 9, 2, 0.9, 0.6, 1, false); u.stepN = sg; } } else if (slow && u.body) u.body.rotation.z *= 0.9;
         if (u.body && !u.beast) u.body.position.y = (u.bodyY ?? (u.bodyY = u.body.position.y)) + Math.sin(t * 2.2 + e.x * 2) * 0.008 * (1 - u.gait);
       }
       if (model.userData.aura) { const f = 0.85 + 0.15 * Math.sin(t * 7 + e.x * 5) * Math.sin(t * 11 + e.z); model.userData.aura.material.opacity = 0.35 * f; m.userData.warm.material.opacity = e.alive ? 0.6 * f : 0; }
@@ -1195,7 +1199,7 @@ function syncMeshes(dt, t) {
       if (model.userData.recoil) model.userData.recoil.scale.y = 1 - 0.25 * sw;
       const punch = e.atk > 0 && !model.userData.anim ? 1 + e.atk * 0.2 : 1;
       model.scale.setScalar(VIS * (e.def ? e.def.size : e.merc ? e.size : e.boss ? 2.4 : e.small ? 0.68 : 1) * (e.alive ? punch : Math.max(0.01, 1 - (e.deadT || 0) * 1.6)));
-      if (model.children[0] && model.children[0]['wing1']) { const w = model.children[0]; w['wing1'].rotation.z = Math.sin(t * 18) * 0.5; w['wing-1'].rotation.z = -Math.sin(t * 18) * 0.5; }
+      if (model.children[0] && model.children[0]['wing1']) { const w = model.children[0]; const wz = Math.sin(flapT) * 0.5; w['wing1'].rotation.z = wz; w['wing-1'].rotation.z = -wz; }
       const hb = m.userData.hb;
       hb.quaternion.copy(camera.quaternion);
       const f = Math.max(0, e.hp / e.maxHp);
@@ -1276,6 +1280,42 @@ function lerpAngle(a, b, f) { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.
 // ---------- Effekter ----------
 const fx = [];
 const projGeo = new THREE.SphereGeometry(0.09, 8, 6);
+// ---------- Arkane kometer (Archmage) ----------
+// Staven sender en lysstråle opp, en runesirkel lyser opp på bakken, og så faller én stor og to små kometer ned på målet.
+const cometGeo = new THREE.IcosahedronGeometry(0.2, 0), ARC = { hot: 0x8a5cff, glow: 0x5a2cff, cool: 0x2a08b0 };
+const runeTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.translate(128, 128); x.strokeStyle = '#fff'; x.lineWidth = 5;
+  for (const r of [120, 100, 46]) { x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); }
+  x.lineWidth = 4; for (const o of [0, Math.PI / 3]) { x.beginPath(); for (let k = 0; k < 3; k++) x.lineTo(Math.cos(o + k * 2.094) * 100, Math.sin(o + k * 2.094) * 100); x.closePath(); x.stroke(); }
+  for (let k = 0; k < 12; k++) { x.save(); x.rotate(k * Math.PI / 6); x.translate(0, -110); x.beginPath(); x.moveTo(-5, 5); x.lineTo(0, -6); x.lineTo(5, 5); if (k % 2) x.lineTo(-5, 0); x.stroke(); x.restore(); }
+  return new THREE.CanvasTexture(c);
+})();
+function comets(a, ev) {
+  const R = ev.splash || 1, air = ev.to && ev.to.flying, tx = ev.x, tz = ev.z, FALL = 0.45;
+  const am = meshes.get(a.id + ':' + (a.level || 0) + ':' + (a.growth || 0)), mz = am && am.userData.model.userData.muzzle, wp = new THREE.Vector3(a.x, 1.9, a.z);
+  if (mz) mz.getWorldPosition(wp);
+  flash(wp.x, wp.y, wp.z, ARC.glow, 0.9, 0.9);
+  for (let i = many(26); i > 0; i--) SPARKS.add(wp.x + rnd(-0.07, 0.07), wp.y + rnd(0, 0.5), wp.z + rnd(-0.07, 0.07), rnd(-0.3, 0.3), rnd(4, 13), rnd(-0.3, 0.3), rnd(0.25, 0.5), rnd(0.12, 0.28), ARC.hot, ARC.cool, 0, 0.95);
+  const rune = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: runeTex, color: 0x6a40e8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  rune.rotation.x = -Math.PI / 2; rune.position.set(tx, 0.07, tz); scene.add(rune);
+  fx.push({ o: rune, t: 0, life: FALL + 0.4, upd: (f, p) => { f.o.rotation.z = p * 1.2; f.o.scale.setScalar(R * (0.7 + 0.3 * Math.min(1, p * 4))); f.o.material.opacity = Math.min(1, p * 5) * Math.min(1, (1 - p) * 2.5); } });
+  const side = Math.random() < 0.5 ? -1 : 1;
+  for (let k = 0; k < 3; k++) {
+    const big = k === 0, q0 = Math.random() * 6.28, off = big ? 0 : R * 0.65, x1 = tx + Math.cos(q0) * off, z1 = tz + Math.sin(q0) * off, y1 = air ? 1.5 : 0.15, sz = big ? 1.5 : 0.7;
+    const x0 = x1 + side * rnd(3, 4), y0 = 11, z0 = z1 - rnd(1.5, 2.5);
+    const c = new THREE.Mesh(cometGeo, new THREE.MeshBasicMaterial({ color: 0xcbb8ff })); c.scale.setScalar(sz); c.visible = false;
+    const halo = new THREE.Sprite(glowMat(ARC.glow, 1)); halo.scale.setScalar(1.7); c.add(halo); scene.add(c); let px = x0, py = y0, pz = z0;
+    fx.push({ o: c, t: big ? 0 : -0.06 - k * 0.06, life: FALL, upd: (f, q) => {
+      if (q <= 0) return; const e = q * q * 0.6 + q * 0.4, x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e, z = z0 + (z1 - z0) * e; f.o.visible = true; f.o.position.set(x, y, z); f.o.rotation.set(q * 9, q * 7, 0);
+      // halen legges ut tett langs hele strekningen siden forrige bilde, så den ikke får hull
+      for (let i = many(big ? 20 : 9); i > 0; i--) { const u = Math.random(), w = 0.12 * sz; SPARKS.add(px + (x - px) * u + rnd(-w, w), py + (y - py) * u + rnd(-w, w), pz + (z - pz) * u + rnd(-w, w), rnd(-0.4, 0.4), rnd(0, 1), rnd(-0.4, 0.4), rnd(0.2, 0.6), rnd(0.18, 0.46) * sz, ARC.hot, ARC.cool, 0, 0.9); }
+      px = x; py = y; pz = z;
+    }, end: () => {
+      flash(x1, y1 + 0.3, z1, ARC.glow, big ? R * 1.5 : 0.8, big ? 2.2 : 0.7); burst(x1, y1 + 0.1, z1, ARC.hot, big ? 16 : 5, big ? 4.6 : 2.6, 0.6, 0.24); embers(x1, y1 + 0.2, z1, big ? 22 : 6, big ? R * 0.5 : 0.2, 0.18, ARC.hot, ARC.cool, 1.6);
+      if (big) { ringFx(x1, z1, R, ARC.glow); if (!air) burst(x1, 0.15, z1, 0x7a7484, 12, 2.2, 1, 0.6, 1, false); }
+    } });
+  }
+}
 function spawnFx(li, ev) {
   const ox = 0;
   if (ev.k === 'shot') {
@@ -1289,12 +1329,13 @@ function spawnFx(li, ev) {
       if (a.type === 'cinderknight') { embers(ox + ev.x, 0.7, ev.z, 9, 0.2, 0.2, 0xffc050, 0xe02a04, 1.6); flash(ox + ev.x, 0.7, ev.z, 0xff7a20, 0.7, 0.8); }
       if (ev.splash) { ringFx(ox + ev.x, ev.z, ev.splash, 0xd8c0a0); burst(ox + ev.x, 0.15, ev.z, 0x9a8a74, 14, 2.4, 0.9, 0.55, 1, false); burst(ox + ev.x, 0.2, ev.z, 0xffe6b0, 7, 3.4, 0.45, 0.13); }
     } else {
+      if (a.type === 'flamepriest') { comets(a, ev); return; }
       const p = new THREE.Mesh(projGeo, new THREE.MeshBasicMaterial({ color: col }));
       const fire = a.def && FIRE[a.type], glowC = fire ? 0xff7a20 : col.getHex();
       const halo = new THREE.Sprite(glowMat(glowC, a.dmgType === 'Spell' || fire ? 0.9 : 0.5)); halo.scale.setScalar(a.dmgType === 'Spell' || fire ? 1.1 : 0.4); p.add(halo);
       if (fire) p.material.color.setHex(0xffc060);
-      // Archmage skyter fra toppen av staven, Dragon fra munnen: rett fram, ingen bue
-      const straight = a.type === 'flamepriest' || a.type === 'dragon' || a.type === 'pitfiend';
+      // Dragon skyter fra munnen og Pit Fiend fra hånda: rett fram, ingen bue
+      const straight = a.type === 'dragon' || a.type === 'pitfiend';
       if (a.type === 'pitfiend') p.scale.setScalar(2);
       const fwd = a.type === 'flamepriest' ? 0.35 : a.type === 'dragon' ? 1.1 : 0, side = a.type === 'flamepriest' ? 0.3 : 0;
       const fc = a.face || 0;
@@ -1404,7 +1445,7 @@ function updateFx(dt) {
     f.upd(f, p);
     if (p >= 1) {
       if (f.end) f.end();
-      if (f.o) { scene.remove(f.o); if (f.o.isSprite) f.o.material.dispose(); else if (f.o.geometry && f.o.geometry !== projGeo) f.o.geometry.dispose(); }
+      if (f.o) { scene.remove(f.o); if (f.o.isSprite) f.o.material.dispose(); else if (f.o.geometry && f.o.geometry !== projGeo && f.o.geometry !== cometGeo) f.o.geometry.dispose(); }
       fx.splice(i, 1);
     }
   }

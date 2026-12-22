@@ -272,6 +272,19 @@ window.ArenaModels = (() => {
     g.computeVertexNormals(); const back = g.clone(), ix = back.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } back.computeVertexNormals();
     R.on('body').add(g, cls, hex, 0, 0.69 - len / 2, -0.12).add(back, cls, hex, 0, 0.69 - len / 2, -0.128);
   }
+  // Slitt reisekappe: remser i ulik lengde med revne ender, lapper og en pelskrage
+  function raggedCape(R) {
+    const br = [0x5a3a20, 0x6b4727, 0x4b2f1a, 0x74502e], len = [0.5, 0.58, 0.45, 0.6, 0.52, 0.62, 0.47, 0.56, 0.49];
+    R.on('body');
+    for (let k = 0; k < 9; k++) {
+      const f = (k - 4) / 4, l = len[k], w = 0.036, e = 0.03 + (k % 3) * 0.02;
+      const g = plate([[-w, 0], [-w * 1.5, -l * 0.6], [-w * 1.7, -l + e], [-w * 0.7, -l - 0.015], [-w * 0.2, -l + e * 1.5], [w * 0.5, -l - 0.03], [w * 0.9, -l + e * 0.8], [w * 1.7, -l + 0.01], [w * 1.5, -l * 0.6], [w, 0]].reverse(), 0.01, 0.005), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { const q = -p.getY(i) / 0.6; p.setZ(i, p.getZ(i) - q * q * 0.13); p.setX(i, p.getX(i) + f * q * 0.05); } g.computeVertexNormals();
+      R.add(g, 'matte', br[k % 4], f * 0.15, 0.69, -0.13 - (k % 2) * 0.014 + f * f * 0.03, 0, -f * 0.25, 0);
+    }
+    for (const [x, y, a] of [[-0.06, 0.45, 0.3], [0.08, 0.34, -0.4]]) R.add(box(0.075, 0.07, 0.012, 0.005), 'matte', 0x8a6a42, x, y, -0.2 - (0.5 - y) * 0.2, 0.25, 0, a);
+    for (let k = 0; k < 13; k++) { const a = (k - 6) * 0.3; R.add(plate(leafShape(0.045, 0.13), 0.014, 0.007), 'matte', k % 2 ? 0x8a6a48 : 0x5e432a, Math.sin(a) * 0.17, 0.735, -Math.cos(a) * 0.125, PI - 0.55 * Math.cos(a), 0, Math.sin(a) * 0.7); }
+  }
   // Lang kappe som skjuler beina, med folder, bord og stola
   function robe(R, cls, hex, trim, w = 1) {
     const g = lathe([[0.235, 0], [0.215, 0.06], [0.17, 0.2], [0.135, 0.33]], 24), p = g.attributes.position;
@@ -423,12 +436,11 @@ window.ArenaModels = (() => {
   };
   DEF.greatsword = () => {
     const R = human({ legs: 'plate', torso: 'plate', arms: 'plate', scale: 1.35, metal: 0x9199a6, metal2: 0x5b616c, trim: 0xc79a5a });
-    // åpen hjelm med hestehale, rødt skjerf, lagfarget kjortel
+    // åpen hjelm, rødt skjerf, lagfarget kjortel og en rufsete brun kappe
     R.on('head').add(dome(0.118, 0.52, 16, 7), 'metal', 0x9199a6, 0, 0.05, -0.008, -0.12, 0, 0, 1, 1.05, 1.06).add(ring(0.119, 0.013, 5, 20), 'metal', 0xc79a5a, 0, 0.052, -0.008, PI / 2 - 0.12, 0, 0, 1, 1.06, 1).add(box(0.022, 0.1, 0.02, 0.006), 'metal', 0xc79a5a, 0, 0.05, 0.116);
     S2(s => R.add(plate([[-0.03, 0.06], [0.03, 0.06], [0.036, -0.04], [0, -0.09], [-0.026, -0.04]], 0.012, 0.007), 'metal', 0x9199a6, s * 0.1, 0.02, 0.03, 0, PI / 2).add(plate([[0, 0], [0.05, 0.03], [0.13, 0.12], [0.05, 0.08]], 0.014, 0.007), 'metal', 0xc79a5a, s * 0.1, 0.07, -0.01, 0, s > 0 ? 0.5 : PI - 0.5));
-    R.add(tube([[0, 0.15, -0.03], [0, 0.23, -0.08], [0, 0.2, -0.19], [0, 0.04, -0.24], [0, -0.1, -0.21]], [0.02, 0.036, 0.042, 0.032, 0.005], 8, 16), 'team', C.W).add(ring(0.024, 0.01, 5, 10), 'metal', 0xc79a5a, 0, 0.175, -0.045, PI / 2 - 0.6);
     R.on('body').add(ring(0.1, 0.034, 7, 18), 'matte', C.red, 0, 0.69, 0, PI / 2 + 0.1, 0, 0, 1.12, 0.95, 1).add(plate([[-0.03, 0], [0.035, 0], [0.045, -0.24], [0.01, -0.3], [-0.03, -0.22]].reverse(), 0.012, 0.006), 'matte', C.red, -0.08, 0.68, -0.15, 0.12);
-    tabard(R, 0.32, 0.2); pauldron(R, 'armR', 1, 0x9199a6, 0xc79a5a, 1.18, 2); pauldron(R, 'armL', -1, 0x9199a6, 0xc79a5a, 1.0);
+    raggedCape(R); tabard(R, 0.32, 0.2); pauldron(R, 'armR', 1, 0x9199a6, 0xc79a5a, 1.18, 2); pauldron(R, 'armL', -1, 0x9199a6, 0xc79a5a, 1.0);
     R.on('weapon'); greatsword(R); R.joints.weapon.r = [PI / 2.6, 0, 0.5];
     return { R, anim: 'great' };
   };
@@ -563,7 +575,7 @@ window.ArenaModels = (() => {
     R.add(tube([[0, 0.0, 0.09], [0, 0.012, 0.17], [0, -0.03, 0.225], [0, -0.085, 0.225]], [0.046, 0.042, 0.026, 0.003], 8, 12), 'matte', 0xf2ab1c).add(box(0.05, 0.02, 0.09, 0.008), 'matte', 0xc47e12, 0, -0.045, 0.14, 0.15);
     S2(s => R.add(gem(0.019, 0.8), 'glow', 0xffb81f, s * 0.064, 0.022, 0.085).add(box(0.07, 0.02, 0.04, 0.008), 'matte', C.cream, s * 0.062, 0.05, 0.085, 0.1, s * 0.5, s * 0.32));
     S2(s => { R.joint('wing' + s, 'body', s * 0.12, 0.36, 0.04); featherWing(R, s, f, d, 0.78); });
-    return { R, swing: 'head', swingAmt: 0.35, wings: true };
+    return { R, swing: 'head', swingAmt: 0.35, wings: true, slow: 0.25 };
   };
   // Skinnvinge: fingerbein med hud spent imellom
   function skinWing(R, s, L, bone, skin, claw) {
@@ -592,7 +604,7 @@ window.ArenaModels = (() => {
       .add(gem(0.022, 0.8), 'glow', 0xffcf30, s * 0.077, 0.045, 0.065).add(box(0.05, 0.026, 0.1, 0.01), 'matte', d, s * 0.062, 0.078, 0.05, 0.15, 0, -s * 0.3).add(cone(0.014, 0.04, 5), 'matte', d, s * 0.035, 0.05, 0.25, -0.3); for (let k = 0; k < 4; k++) R.add(cone(0.0105, 0.045 - k * 0.005, 5), 'matte', C.white, s * 0.049, -0.034, 0.25 - k * 0.042, PI).add(cone(0.009, 0.032, 5), 'matte', C.white, s * 0.045, -0.062 - k * -0.009, 0.215 - k * 0.042); });
     R.joint('muzzle', 'head', 0, -0.03, 0.25);
     S2(s => { R.joint('wing' + s, 'body', s * 0.13, 0.48, 0.12); skinWing(R, s, 0.9, d, 0xc4562a, C.bone); });
-    return { R, swing: 'head', swingAmt: 0.35, muzzle: 'muzzle', wings: true };
+    return { R, swing: 'head', swingAmt: 0.35, muzzle: 'muzzle', wings: true, slow: 0.25 };
   };
   DEF.pitfiend = () => {
     const f = 0x84200f, d = 0x2c0e0b, ho = 0x3a1a18, R = human({ skin: f, torso: 'bare', arms: 'bare', legs: 'bare', arm: 1.55, wide: 1.36, scale: 1.42, glove: f, face: false, belt: false });
@@ -608,7 +620,7 @@ window.ArenaModels = (() => {
     for (const n of ['armL', 'armR']) { const s = n === 'armL' ? -1 : 1; R.on(n); for (let k = 0; k < 3; k++) R.add(cone(0.028, 0.12 - k * 0.02, 6), 'matte', d, s * (0.05 + k * 0.03), 0.07 - k * 0.045, 0, 0, 0, -s * (0.5 + k * 0.45), 1, 1, 1, { tip: 0xff7a30 }); for (let k = -1; k < 2; k++) R.add(cone(0.014, 0.07, 5), 'matte', 0x1d1210, k * 0.032, -0.33, 0.055, PI - 0.2); R.add(ring(0.082, 0.014, 5, 14), 'metal', C.black, 0, -0.18, 0.018, PI / 2); }
     R.joint('muzzle', 'armR', 0, -0.36, 0.13).add(ball(0.062, 12, 9), 'glow', 0xff6a14).add(cone(0.05, 0.13, 7), 'glow', 0xffa52a, 0, 0.07, 0).add(cone(0.026, 0.09, 6), 'glow', 0xffa52a, 0.04, 0.05, 0.01, 0, 0, -0.4).add(cone(0.026, 0.09, 6), 'glow', 0xffa52a, -0.04, 0.05, 0.01, 0, 0, 0.4);
     S2(s => { R.joint('wing' + s, 'body', s * 0.1, 0.7, -0.15); R.joint('wingIn' + s, 'wing' + s, 0, 0, 0, 0.55, s * 0.35, s * 0.35); skinWing(R, s, 0.72, d, 0x6a1a12, C.bone); });
-    return { R, muzzle: 'muzzle', wings: true, swingBase: -0.35 };
+    return { R, muzzle: 'muzzle', wings: true, swingBase: -0.35, slow: 0.25 }   // slow: farten på vinger og bein, 0.25 = 75 % roligere;
   };
   DEF.catapult = () => {
     const R = new Rig(); R.joint('body', 'root', 0, 0, 0, 0, 0, 0, 1.15);
@@ -637,7 +649,7 @@ window.ArenaModels = (() => {
     if (d.flail) u.flail = j[d.flail]; if (d.recoil) u.recoil = j[d.recoil]; if (d.muzzle) u.muzzle = j[d.muzzle]; if (d.spin) u.spin = j[d.spin]; if (j.handL) u.handL = j.handL;
     if (d.wings) for (const s of [-1, 1]) j.body['wing' + s] = j['wing' + s];
     // bein: [ledd, fase]. Dyr går diagonalt, mennesker veksler
-    u.legs = d.beast ? [[j.legA, 0], [j.legB, PI], [j.legC, PI], [j.legD, 0]] : j.legL ? [[j.legL, 0], [j.legR, PI]] : null; u.beast = !!d.beast;
+    u.legs = d.beast ? [[j.legA, 0], [j.legB, PI], [j.legC, PI], [j.legD, 0]] : j.legL ? [[j.legL, 0], [j.legR, PI]] : null; u.beast = !!d.beast; if (d.slow) u.slow = d.slow;
     return g;
   }
   const models = {}; for (const id in DEF) models[id] = () => make(id);
