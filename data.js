@@ -74,8 +74,8 @@ var DATA = {
       hp: 800, dmg: 65, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 3, model: 'wolf', art: 'art/wolfpack-fangs.jpg',
       techs: [{ id: 'hunt', name: 'Blood Hunt', desc: 'After a kill, a wolf leaps to the enemy with the lowest HP within 6 squares. The leap deals up to 3x damage the lower the HP, and a kill triggers a new leap', leap: 6, leapBonus: 2 }] },
     // Gargoyle: tre flygende steinfigurer som skyter rød laser fra øynene (Aron 22.12, erstatter Grove)
-    gargoyle: { name: 'Gargoyles', role: 'Ranged flyers (split in 2 when killed)', dmgType: 'Spell', armor: 'Medium', cost: 200, flying: true,
-      hp: 137, dmg: 18, cd: 1.2, range: 5.25, speed: 2.4, size: 0.8, splits: true, model: 'gargoyle', art: 'art/gargoyle-stone.jpg',
+    gargoyle: { name: 'Gargoyles', role: 'Ranged flyers (split in 2)', dmgType: 'Spell', armor: 'Medium', cost: 200, flying: true,
+      hp: 137, dmg: 18, cd: 1.2, range: 5.25, speed: 2.4, size: 0.8, splits: true, model: 'gargoyle', art: 'art/gargoyle-wings.jpg',
       techs: [{ id: 'gaze', name: 'Burning Gaze', desc: '+50% attack speed', rapid: 1.5 }] },
     // Berserker: ork med en øks i hver hånd. Hvert slag på SAMME fiende gjør ham 10 % raskere (opp til +100 %). Bytter han fiende, starter det på nytt.
     berserker: { name: 'Berserker', role: 'Melee DPS (frenzy: +10% attack speed per hit on the same enemy, max +100%)', dmgType: 'Physical', armor: 'Medium', cost: 300,

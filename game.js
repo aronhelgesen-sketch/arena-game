@@ -249,6 +249,8 @@ function mudTextures() {
   b.fillStyle = '#e6e6e6'; b.fillRect(x0, z0, w, h);
   // jorda: tett inntil muren, flekkete og tynnere utover
   for (let k = 0; k < 1500; k++) { const x = R(x0 + 3, x0 + w - 3), z = R(z0 + 3, z0 + h - 3), d = dist(x, z), f = Math.max(0, 1 - d / 15); if (r() > f * 1.5) continue; const s = R(1.2, 3), c = ['92,68,44', '104,78,50', '80,58,38', '112,86,58'][k & 3]; spot(a, x, z, s, s * R(0.6, 1), r() * 3, c, 0.35 + 0.5 * f); }
+  // tett jord bak begge borgene, så det ikke synes gress over murkanten i standardutsnittet
+  for (let k = 0; k < 900; k++) { const x = R(-9, W + 9), d = R(0, 12), s = R(1.6, 3); spot(a, x, k & 1 ? -2.6 - d : D + 2.6 + d, s, s * R(0.6, 1), r() * 3, ['92,68,44', '100,74,48', '82,60,39', '108,82,55'][(k >> 1) & 3], 0.85); }
   for (let k = 0; k < 5200; k++) { const x = R(x0 + 3, x0 + w - 3), z = R(z0 + 3, z0 + h - 3), d = dist(x, z); if (r() > 1 - d / 13) continue; const s = R(0.05, 0.3), dk = r() < 0.55; spot(a, x, z, s, s * R(0.5, 1), r() * 3, dk ? '52,36,22' : '146,116,80', 0.4); if (k & 1) spot(b, x, z, s, s, 0, dk ? '150,150,150' : '255,255,255', 0.6); }
   // kjerrespor: rundt hele muren, og veier ut mot skogen
   const wob = (pts, n = 1) => { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0] + R(-n, n), 0, p[1] + R(-n, n)))); return c.getSpacedPoints(Math.ceil(c.getLength() * 3)); };
@@ -371,7 +373,7 @@ function buildNature(grp) {
   let ti = 0, fi = 0;
   for (let i = 0; i < 9000 && ti < 4200; i++) {
     const cx = -30 + r() * (W + 60), cz = -26 + r() * (D + 52);
-    if (!free(cx, cz) || (flatDist(cx, cz) < 9 && r() < 0.85 - flatDist(cx, cz) * 0.06)) continue;   // lite gress i søla
+    if (!free(cx, cz) || (cx > -9 && cx < W + 9 && cz > -16 && cz < D + 16) || (flatDist(cx, cz) < 9 && r() < 0.85 - flatDist(cx, cz) * 0.06)) continue;   // lite gress i søla
     // tustene står i små klumper
     for (let k = 0; k < 5 && ti < 4200; k++) {
       const x = cx + (r() - 0.5) * 0.5, z = cz + (r() - 0.5) * 0.5; if (!free(x, z)) continue;
@@ -1217,7 +1219,8 @@ function createMesh(e) {
   const edge = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: 0x000000, depthWrite: false })); edge.scale.set(1.08, 1.7, 1); edge.position.z = -0.001; hb.add(edge);
   const bg = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: 0x3a0e0e, depthWrite: false }));
   const fg = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: mine(e) ? 0x3dff5a : 0xff2e22, depthWrite: false }));
-  fg.position.z = 0.001; hb.add(bg, fg); hb.scale.x = e.boss ? 1.6 : e.by || e.mini ? 0.42 : 0.7; root.add(hb);
+  fg.position.z = 0.001; hb.add(bg, fg); const len = Math.max(0.28, Math.min(2.6, 0.033 * Math.sqrt(e.maxHp))); hb.scale.x = len; edge.scale.x = 1 + 0.056 / len;   // lengden følger maks HP (kvadratrot, så en Ogre ikke får en bar som er 20 ganger så lang som en Rangers)
+  root.add(hb);
   root.userData.hb = hb; root.userData.fg = fg;
   // Rank-merke: gullstriper for rank 2-4, tall for høyere
   if (e.level > 4) { const rs = textSprite('★' + e.level, '#f2c14e'); rs.scale.set(0.8, 0.4, 1); rs.position.y = top - 0.12; root.add(rs); }
@@ -1342,7 +1345,9 @@ function syncMeshes(dt, t) {
       hb.quaternion.copy(camera.quaternion);
       const f = Math.max(0, e.hp / e.maxHp);
       m.userData.fg.scale.x = f; m.userData.fg.position.x = -(1 - f) / 2;
-      hb.visible = e.alive && (G.phase === 'battle' || f < 1);
+      // HP-baren vises bare når figuren tar skade, og skjules 3 sekunder etter siste treff
+      const ud = m.userData; if (e.hitT > 0 || e.hp < ud.hpSeen) ud.barT = 3; else ud.barT = Math.max(0, (ud.barT || 0) - dt); ud.hpSeen = e.hp;
+      hb.visible = e.alive && G.phase === 'battle' && ud.barT > 0;
       m.userData.ring.material.color.setHex(e.charm > 0 ? COLORS.charm : mine(e) ? (own(e) && G.selPid === e.pid ? 0xf2c14e : own(e) ? COLORS.you : 0x7fd0c0) : COLORS.foe);
       if (m.userData.bub) m.userData.bub.visible = e.shield > 0 && e.alive;
       // Blinker gull når squaden har nok XP til å ranke opp etter kampen
@@ -1785,7 +1790,18 @@ function updateFx(dt) {
 
 
 // ---------- Kamera ----------
-const look0 = s => D / 2 + s * 30.1;
+// Standardutsnittet: toppen av motstanderens borg står helt øverst i bildet og din egen borg helt nederst. Er skjermen for smal for banen, trekkes kameraet bakover til hele bredden er med.
+// u = avstand langs banen fra motstanderens side (0) mot deg (D). Gir k (avstand) og u (punktet kameraet ser på).
+const CAM = { y: 30, u: 27.5 };
+function fitCamera() {
+  const th = Math.atan2(CAM.y, CAM.u), hf = camera.fov * Math.PI / 360, ta = Math.tan(th - hf), tb = Math.tan(th + hf), topY = 5, topU = -3.6, botU = D + 3.6;
+  let y = (topY + ta * (botU - topU)) / (1 - ta / tb), u = 0;
+  for (let i = 0; i < 200; i++) {
+    u = topU + (y - topY) / ta; const u1 = D + 2.6, depth = (u - u1) * Math.cos(th) + y * Math.sin(th);
+    if ((W / 2 + WALL + 0.9) <= depth * Math.tan(hf) * camera.aspect) break; y *= 1.01;
+  }
+  return { k: y / CAM.y, u: u - CAM.u * y / CAM.y };
+}
 // Zoom og flytting: ZOOM.to er målet, ZOOM.at er der kameraet er nå (glir mykt mot målet). z = 1 viser hele banen, x/z er hvor langt blikket er flyttet fra midten.
 const ZOOM = { min: 0.7, max: 6, to: { z: 1, px: 0, pz: 0 }, at: { z: 1, px: 0, pz: 0 } };
 function placeCamera() {
@@ -1795,9 +1811,8 @@ function placeCamera() {
 }
 function aimCamera(q) {
   // Kameraet står alltid bak din egen ende av slagmarken
-  const s0 = SIDE() === 0, k = Math.max(0.95 * D / 28, 0.935 * W / 16 / camera.aspect) / q.z;   // ved zoom 1 skal hele banen få plass, både i lengden og bredden
-  const look = new THREE.Vector3(W / 2, 0, s0 ? D / 2 + 2.6 : D / 2 - 2.6), pos = new THREE.Vector3(W / 2, 30, s0 ? look0(1) : look0(-1));
-  pos.sub(look).multiplyScalar(k); look.x += q.px; look.z += q.pz; pos.add(look);
+  const s0 = SIDE() === 0, fit = fitCamera(), k = fit.k / q.z, look = new THREE.Vector3(W / 2, 0, s0 ? fit.u : D - fit.u), pos = new THREE.Vector3(0, CAM.y * k, (s0 ? 1 : -1) * CAM.u * k);
+  look.x += q.px; look.z += q.pz; pos.add(look);
   camera.position.copy(pos); camera.lookAt(look); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
 }
 // Blikket holdes innenfor banen. Jo mindre zoom, jo nærmere midten, så hele banen alltid er tilbake når man zoomer ut.
