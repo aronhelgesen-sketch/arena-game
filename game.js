@@ -1182,7 +1182,8 @@ function syncMeshes(dt, t) {
       const bob = e.moving && e.alive ? Math.abs(Math.sin(t * 10 * (slow && !e.flying ? slow : 1) + (slow ? 0 : e.x * 3))) * (slow ? 0.11 : 0.08) : 0;
       model.position.y = bob;
       const sw = e.atk > 0 ? Math.sin((1 - e.atk / 0.25) * Math.PI) : 0;
-      if (model.userData.anim) swordAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
+      if (model.userData.anim === 'talon') talonAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
+      else if (model.userData.anim) swordAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
       else if (model.userData.swing) model.userData.swing.rotation.x = (model.userData.swingBase || 0) - 1.6 * sw * (model.userData.swingAmt || 1);
       if (model.userData.flap) { const fl = model.userData.flap; fl.position.y = 0.55 + Math.sin(t * 3 + e.x) * 0.06; fl['wing1'].rotation.z = 0.4 + Math.sin(t * 16) * 0.4; fl['wing-1'].rotation.z = -0.4 - Math.sin(t * 16) * 0.4; }
       // bein som går, og en rolig pust når figuren står stille
@@ -1195,10 +1196,12 @@ function syncMeshes(dt, t) {
       }
       if (model.userData.aura) { const f = 0.85 + 0.15 * Math.sin(t * 7 + e.x * 5) * Math.sin(t * 11 + e.z); model.userData.aura.material.opacity = 0.35 * f; m.userData.warm.material.opacity = e.alive ? 0.6 * f : 0; }
       if (model.userData.spin) { model.userData.spin.rotation.y = t * 1.6; }
+      // katapulten er tom etter skuddet, og en ny stein legges i skåla mens den lader
+      if (model.userData.load) model.userData.load.scale.setScalar(Math.max(0.001, Math.min(1, (e.cd * 0.62 - e.cdT) / 0.25)));
       if (model.userData.recoil) model.userData.recoil.scale.y = 1 - 0.25 * sw;
       const punch = e.atk > 0 && !model.userData.anim ? 1 + e.atk * 0.2 : 1;
       model.scale.setScalar(VIS * (e.def ? e.def.size : e.merc ? e.size : e.boss ? 2.4 : e.small ? 0.68 : 1) * (e.alive ? punch : Math.max(0.01, 1 - (e.deadT || 0) * 1.6)));
-      if (model.children[0] && model.children[0]['wing1']) { const w = model.children[0]; const wz = Math.sin(flapT) * 0.5; w['wing1'].rotation.z = wz; w['wing-1'].rotation.z = -wz; }
+      if (model.children[0] && model.children[0]['wing1']) { const w = model.children[0]; const wp = model.userData.wingPose, wz = Math.sin(flapT) * 0.5 * (1 - (wp ? wp.w : 0)) + (wp ? wp.z * wp.w : 0); if (wp) { w['wing1'].rotation.y = wp.y; w['wing-1'].rotation.y = -wp.y; } w['wing1'].rotation.z = wz; w['wing-1'].rotation.z = -wz; }
       const hb = m.userData.hb;
       hb.quaternion.copy(camera.quaternion);
       const f = Math.max(0, e.hp / e.maxHp);
@@ -1274,11 +1277,86 @@ function swordAnim(model, e, dt) {
   if (ud.body) { ud.body.rotation.y = pose.twist; ud.body.rotation.x = pose.lean; }
   const fc = e.face || 0; model.position.x = Math.sin(fc) * lunge * 0.12; model.position.z = Math.cos(fc) * lunge * 0.12;
 }
+// ---------- Great Eagle: stup med klørne ----------
+// Før angrepet stiger ørnen, legger hodet bakover og løfter vingene. Så stuper den fram med klørne først, river, og slår seg opp igjen med et kraftig vingeslag.
+// y = høyde, out = hvor langt fram, tilt = kroppens vinkel (minus = nesa opp), claw = beina fram, wz/wy = vingene opp/bakover, w = hvor mye positur styrer over vanlig flaksing
+const TALON = {
+  fly: { y: 0, out: 0, tilt: 0, claw: 0, head: 0, wz: 0, wy: 0, w: 0 },
+  rise: { y: 0.55, out: -0.35, tilt: -0.4, claw: -0.5, head: 0.35, wz: 1.0, wy: 0, w: 1 },
+  hit: { y: -0.6, out: 0.6, tilt: -0.75, claw: -0.95, head: 0.75, wz: 0.55, wy: 0.45, w: 1 },
+  push: { y: 0.1, out: 0.1, tilt: -0.25, claw: -0.3, head: 0.2, wz: -0.75, wy: 0, w: 1 }
+};
+function mixTalon(a, b, f) { const o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * f; return o; }
+function talonAnim(model, e, dt) {
+  const ud = model.userData, P = TALON, HIT = 0.1, HOLD = 0.1, PUSH = 0.16, BACK = 0.2, WIND = 0.32;
+  if (ud.st === undefined) ud.st = 9;
+  if (e.atk > (ud.prevAtk || 0) + 0.01) ud.st = 0;
+  ud.prevAtk = e.atk; ud.st += dt;
+  if (window.__animST !== undefined && e.alive) ud.st = window.__animST;   // bare for automatiske tester
+  let t = ud.st, p;
+  if (t < HIT) p = mixTalon(P.rise, P.hit, easeIn(t / HIT));
+  else if ((t -= HIT) < HOLD) p = P.hit;
+  else if ((t -= HOLD) < PUSH) p = mixTalon(P.hit, P.push, ease(t / PUSH));
+  else if ((t -= PUSH) < BACK) p = mixTalon(P.push, P.fly, ease(t / BACK));
+  else {
+    const fighting = e.alive && e.target && e.target.alive && !e.moving && G.phase === 'battle';
+    p = mixTalon(P.fly, P.rise, fighting ? ease(Math.max(0, Math.min(1, 1 - e.cdT / WIND))) : 0);
+  }
+  const air = e.target && e.target.flying, fc = e.face || 0;
+  model.position.x = Math.sin(fc) * p.out; model.position.z = Math.cos(fc) * p.out; model.position.y += p.y * (air && p.y < 0 ? 0.15 : 1);   // mot flygende stuper den ikke ned
+  if (ud.body) ud.body.rotation.x = p.tilt;
+  if (ud.claws) ud.claws.rotation.x = p.claw;
+  if (ud.head) ud.head.rotation.x = p.head;
+  ud.wingPose = { z: p.wz, y: p.wy, w: p.w };
+}
+// Tre lysende klospor på skrå over målet, og noen fjær som virvler
+const clawGeo = (() => { const g = new THREE.BufferGeometry(), v = []; for (let l = -1; l < 2; l++) for (let k = 0; k < 10; k++) { const q = i => { const u = i / 10 * 2 - 1, w = 0.05 * (1 - u * u), x = l * 0.2 + u * u * 0.12, y = u * (0.55 - Math.abs(l) * 0.1); return [x - w, y, x + w, y]; }, a = q(k), b = q(k + 1); v.push(a[0], a[1], 0, a[2], a[3], 0, b[2], b[3], 0, a[0], a[1], 0, b[2], b[3], 0, b[0], b[1], 0); } g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return g; })();
+function clawMarks(x, y, z) {
+  const c = new THREE.Mesh(clawGeo, new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, side: THREE.DoubleSide, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+  c.position.set(x, y, z); c.quaternion.copy(camera.quaternion); c.rotateZ(-0.6); c.userData.keep = true; scene.add(c);
+  fx.push({ o: c, t: 0, life: 0.32, upd: (f, p) => { f.o.scale.set(1.2, 1.2 * Math.min(1, 0.25 + p * 4), 1); f.o.material.opacity = Math.min(1, (1 - p) * 1.6); } });
+  for (let k = many(5); k > 0; k--) SMOKE.add(x + rnd(-0.2, 0.2), y + rnd(0.1, 0.4), z + rnd(-0.2, 0.2), rnd(-1, 1), rnd(0.6, 1.6), rnd(-1, 1), rnd(0.6, 1.1), rnd(0.1, 0.16), 0xe8dcc8, 0x7a4c28, 2, 0.9);
+}
+
 function lerpAngle(a, b, f) { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * f; }
 
 // ---------- Effekter ----------
 const fx = [];
 const projGeo = new THREE.SphereGeometry(0.09, 8, 6);
+// ---------- Kampestein (Catapult) ----------
+// Ujevn stein med groper, lyse kanter og sprekker. Samme form brukes for bitene som spretter når den treffer.
+const boulderGeo = (() => {
+  const g = new THREE.IcosahedronGeometry(1, 4), p = g.attributes.position, col = [], v = new THREE.Vector3(), r = makeRng(41);
+  const cuts = [...Array(15)].map(() => ({ n: new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize(), d: 0.74 + r() * 0.16 })), pits = [...Array(9)].map(() => new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize());
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize(); const n = v.clone(); let h = 1, near = 9;
+    for (const c of cuts) { const k = n.dot(c.n); if (k > 0) { const l = c.d / k; if (l < h) { near = h - l; h = l; } else near = Math.min(near, l - h); } }   // flate hogg
+    let pit = 0; for (const q of pits) pit = Math.max(pit, 1 - n.distanceTo(q) / 0.24);
+    h += Math.sin(n.x * 17 + n.y * 9) * Math.sin(n.z * 15 - n.y * 7) * 0.018 - pit * 0.09;
+    const crack = Math.abs(Math.sin(n.x * 5 + Math.sin(n.y * 6) * 1.2 + n.z * 3)) < 0.05; if (crack) h -= 0.035;
+    p.setXYZ(i, n.x * h, n.y * h * 0.92, n.z * h);
+    const b = crack ? 0.05 : (0.24 + Math.sin(n.x * 31) * Math.sin(n.y * 29 + n.z * 23) * 0.05 + (near < 0.03 ? 0.13 : 0)) * (1 - pit * 0.5); col.push(b * 1.04, b, b * 0.92);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+})(), boulderMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
+function boulder(R) { const m = new THREE.Mesh(boulderGeo, boulderMat); m.scale.setScalar(R); m.castShadow = true; m.userData.keep = true; return m; }
+function throwBoulder(ev, sx, sy, sz) {
+  const tx = ev.x, tz = ev.z, ty = 0.35, d = Math.hypot(tx - sx, tz - sz), R = 0.5, H = 2.2 + d * 0.22, b = boulder(R), ax = rnd(4, 6), az = rnd(-3, 3); let px = sx, py = sy, pz = sz;
+  b.position.set(sx, sy, sz); scene.add(b); burst(sx, sy, sz, 0xa8957a, 9, 1.6, 0.7, 0.4, 1, false);
+  fx.push({ o: b, t: 0, life: Math.max(0.35, d / 9), upd: (f, q) => {
+    const x = sx + (tx - sx) * q, y = sy + (ty - sy) * q + Math.sin(q * Math.PI) * H, z = sz + (tz - sz) * q; f.o.position.set(x, y, z); f.o.rotation.set(f.t * ax, 0, f.t * az);
+    // hale: tett støv som blir bredere bakover, og småstein som drysser av
+    for (let i = many(20); i > 0; i--) { const u = Math.random(), w = R * 0.4; SMOKE.add(px + (x - px) * u + rnd(-w, w), py + (y - py) * u + rnd(-w, w), pz + (z - pz) * u + rnd(-w, w), rnd(-0.2, 0.2), rnd(-0.1, 0.3), rnd(-0.2, 0.2), rnd(0.4, 1.05), rnd(0.4, 0.85), 0xdccdb0, 0x9a8a74, 0, 0.62); }
+    if (Math.random() < 0.8) SMOKE.add(x, y - R * 0.5, z, rnd(-0.7, 0.7), rnd(-0.5, 0.4), rnd(-0.7, 0.7), 0.7, rnd(0.08, 0.15), 0x55504a, 0x3a3632, 7, 1);
+    px = x; py = y; pz = z;
+  }, end: () => {
+    ringFx(tx, tz, ev.splash, 0xc8a070); burst(tx, 0.3, tz, 0x9a8a74, 26, 3.2, 1.1, 0.85, 1, false); burst(tx, 0.3, tz, 0xffe6b0, 12, 5, 0.45, 0.15); smoke(tx, 0.3, tz, 12, 1, 0xa8987e, 1.1);
+    for (let k = 0; k < 8; k++) {
+      const c = boulder(rnd(0.1, 0.24)), q = k / 8 * 6.28 + rnd(-0.3, 0.3), v = rnd(1.4, 3.2), up = rnd(3, 5.5); scene.add(c);
+      fx.push({ o: c, t: 0, life: rnd(0.8, 1.2), upd: (f, p) => { let y = 0.4 + up * f.t - 7 * f.t * f.t, s = f.t; if (y < 0.1) y = 0.1; f.o.position.set(tx + Math.cos(q) * v * s, y, tz + Math.sin(q) * v * s); f.o.rotation.set(s * 7, q, s * 5); if (f.r0 === undefined) f.r0 = f.o.scale.x; f.o.scale.setScalar(f.r0 * Math.min(1, (1 - p) * 4) + 0.001); } });
+    }
+  } });
+}
 // ---------- Arkane kometer (Archmage) ----------
 // Staven sender en lysstråle opp, en runesirkel lyser opp på bakken, og så faller én stor og to små kometer ned på målet.
 const cometGeo = new THREE.IcosahedronGeometry(0.2, 0), ARC = { hot: 0x8a5cff, glow: 0x5a2cff, cool: 0x2a08b0 };
@@ -1321,6 +1399,7 @@ function spawnFx(li, ev) {
     const a = ev.from, melee = a.range < 2;
     const col = new THREE.Color(CSSC[a.dmgType]);
     if (melee) {
+      if (a.type === 'owl') { const y = ev.to && ev.to.flying ? 1.5 : 0.75; clawMarks(ox + ev.x, y, ev.z); hitSparks(ox + ev.x, y, ev.z, 0xffe6b0, a.dmgType); return; }
       const s = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.3, 12, 1, 0, Math.PI), new THREE.MeshBasicMaterial({ color: col, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
       s.position.set(ox + ev.x, 0.6, ev.z); s.lookAt(camera.position); scene.add(s);
       fx.push({ o: s, t: 0, life: 0.18, upd: (f, p) => { f.o.material.opacity = 1 - p; f.o.scale.setScalar(1 + p); } });
@@ -1349,6 +1428,7 @@ function spawnFx(li, ev) {
       const magic = a.dmgType === 'Spell' || fire;
       if (magic) { flash(sx, sy, sz, glowC, 0.8, 0.9); burst(sx, sy, sz, glowC, 4, 1.4, 0.3, 0.16, 0); }
       else if (a.type === 'mortar') { flash(sx, sy + 0.3, sz, 0xffa040, 1, 1.4); burst(sx, sy + 0.3, sz, 0xff8a30, 6, 2.4, 0.3, 0.2, 0); smoke(sx, sy + 0.3, sz, 9, 0.6, 0x8a847c, 1.1); }
+      if (a.type === 'catapult') { throwBoulder(ev, sx, 1.7, sz); return; }
       scene.add(p);
       let trailT = 0;
       fx.push({ o: p, t: 0, life: Math.max(0.08, d / (arc ? 9 : straight ? 14 : 20)), upd: (f, q) => {
@@ -1444,7 +1524,7 @@ function updateFx(dt) {
     f.upd(f, p);
     if (p >= 1) {
       if (f.end) f.end();
-      if (f.o) { scene.remove(f.o); if (f.o.isSprite) f.o.material.dispose(); else if (f.o.geometry && f.o.geometry !== projGeo && f.o.geometry !== cometGeo) f.o.geometry.dispose(); }
+      if (f.o) { scene.remove(f.o); if (f.o.isSprite) f.o.material.dispose(); else if (f.o.geometry && !f.o.userData.keep && f.o.geometry !== projGeo && f.o.geometry !== cometGeo) f.o.geometry.dispose(); }
       fx.splice(i, 1);
     }
   }

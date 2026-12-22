@@ -569,13 +569,15 @@ window.ArenaModels = (() => {
     for (let k = 0; k < 20; k++) { const row = k / 5 | 0, a = (k % 5 - 2) * 0.42 + (row % 2) * 0.2; R.add(plate(featherShape(0.075, 0.13), 0.01, 0.006), 'matte', row % 2 ? 0x8a5a34 : 0x9c6a3e, Math.sin(a) * 0.155, 0.17 + row * 0.055, 0.12 + Math.cos(a) * 0.05 + row * 0.012, PI + 0.35, a * 0.8, 0, 0.95); }
     for (let k = 0; k < 7; k++) R.add(plate(featherShape(0.08, 0.3 - Math.abs(k - 3) * 0.02), 0.01, 0.006), 'matte', C.white, (k - 3) * 0.022, 0.2 - Math.abs(k - 3) * 0.006, -0.23, -PI / 2 - 0.18, 0, -(k - 3) * 0.16, 1, 1, 1, { tip: 0xffffff });
     R.add(ring(0.105, 0.025, 6, 18), 'team', C.W, 0, 0.365, 0.145, PI / 2 + 0.9).add(gem(0.03, 1.3), 'metal', C.gold, 0, 0.3, 0.235);
-    S2(s => { R.add(ball(0.066, 10, 8), 'matte', f, s * 0.08, 0.13, -0.02, 0, 0, 0, 0.9, 1.3, 1).add(tube([[s * 0.08, 0.09, -0.02], [s * 0.085, 0.0, 0.03]], [0.026, 0.022], 7, 4), 'matte', C.gold); for (let k = -1; k < 3; k++) { const a = k < 2 ? k * 0.55 : PI; R.add(tube([[s * 0.085, 0, 0.03], [s * 0.085 + Math.sin(a) * 0.05, 0.005, 0.03 + Math.cos(a) * 0.06], [s * 0.085 + Math.sin(a) * 0.07, -0.05, 0.03 + Math.cos(a) * 0.085]], [0.019, 0.02, 0.004], 6, 6), 'matte', C.gold, 0, 0, 0, 0, 0, 0, 1, 1, 1).add(cone(0.014, 0.065, 6), 'matte', 0x3a3336, s * 0.085 + Math.sin(a) * 0.073, -0.055, 0.03 + Math.cos(a) * 0.09, PI); } });
+    // beina er et eget ledd, så klørne kan strekkes fram i angrepet
+    R.joint('claws', 'body', 0, 0.14, -0.02);
+    S2(s => { R.add(ball(0.066, 10, 8), 'matte', f, s * 0.08, -0.01, 0, 0, 0, 0, 0.9, 1.3, 1).add(tube([[s * 0.08, 0.09, -0.02], [s * 0.085, 0.0, 0.03]], [0.026, 0.022], 7, 4), 'matte', C.gold, 0, -0.14, 0.02); for (let k = -1; k < 3; k++) { const a = k < 2 ? k * 0.55 : PI; R.add(tube([[s * 0.085, 0, 0.03], [s * 0.085 + Math.sin(a) * 0.05, 0.005, 0.03 + Math.cos(a) * 0.06], [s * 0.085 + Math.sin(a) * 0.07, -0.05, 0.03 + Math.cos(a) * 0.085]], [0.019, 0.02, 0.004], 6, 6), 'matte', C.gold, 0, -0.14, 0.02).add(cone(0.014, 0.065, 6), 'matte', 0x3a3336, s * 0.085 + Math.sin(a) * 0.073, -0.195, 0.05 + Math.cos(a) * 0.09, PI); } });
     R.joint('head', 'body', 0, 0.46, 0.2); R.add(ball(0.112, 16, 12), 'matte', C.white, 0, 0, 0, 0, 0, 0, 0.92, 0.95, 1.12); for (let k = 0; k < 12; k++) { const a = k / 12 * PI * 2; R.add(plate(featherShape(0.058, 0.12), 0.01, 0.006), 'matte', C.white, Math.sin(a) * 0.075, -0.045 + Math.cos(a) * 0.03, -0.045 - Math.cos(a) * 0.03, PI + 0.5 * Math.cos(a), 0, -Math.sin(a) * 0.55); }
     for (let k = 0; k < 3; k++) R.add(plate(featherShape(0.045, 0.11), 0.01, 0.006), 'matte', C.white, (k - 1) * 0.035, 0.07, -0.07, -1.2, 0, -(k - 1) * 0.3);
     R.add(tube([[0, 0.0, 0.09], [0, 0.012, 0.17], [0, -0.03, 0.225], [0, -0.085, 0.225]], [0.046, 0.042, 0.026, 0.003], 8, 12), 'matte', 0xf2ab1c).add(box(0.05, 0.02, 0.09, 0.008), 'matte', 0xc47e12, 0, -0.045, 0.14, 0.15);
     S2(s => R.add(gem(0.019, 0.8), 'glow', 0xffb81f, s * 0.064, 0.022, 0.085).add(box(0.07, 0.02, 0.04, 0.008), 'matte', C.cream, s * 0.062, 0.05, 0.085, 0.1, s * 0.5, s * 0.32));
     S2(s => { R.joint('wing' + s, 'body', s * 0.12, 0.36, 0.04); featherWing(R, s, f, d, 0.78); });
-    return { R, swing: 'head', swingAmt: 0.35, wings: true, slow: 0.25 };
+    return { R, swing: 'head', anim: 'talon', wings: true, slow: 0.25 };
   };
   // Skinnvinge: fingerbein med hud spent imellom
   function skinWing(R, s, L, bone, skin, claw) {
@@ -635,7 +637,8 @@ window.ArenaModels = (() => {
     R.add(plate(mirror([[0, -0.26], [0.17, -0.2], [0.17, 0]]), 0.012, 0.007), 'team', C.W, 0, 0.88, 0.2, -0.12).add(gem(0.045, 1.4), 'metal', C.gold, 0, 0.77, 0.225, 0, 0, 0, 1, 1, 0.35);
     for (const [x, z, s] of [[-0.12, 0.38, 0.085], [0.07, 0.36, 0.095], [-0.02, 0.45, 0.075]]) R.add(rock(s, x * 40, 1), 'matte', C.stone, x, 0.36, z); for (let k = 0; k < 6; k++) R.add(box(0.085, 0.025, 0.36, 0.006), 'matte', k % 2 ? C.wood : C.woodD, -0.22 + k * 0.088, 0.28, 0.38);
     R.joint('arm', 'body', 0, 0.42, -0.05, 0.6); R.add(tube([[0, -0.02, 0.1], [0, 0.03, -0.15], [0, 0.14, -0.5], [0, 0.2, -0.76]], [0.06, 0.056, 0.045, 0.04], 8, 10), 'matte', C.wood); for (const [y, z] of [[0.045, -0.2], [0.105, -0.4], [0.165, -0.62]]) R.add(ring(0.056, 0.014, 5, 12), z < -0.5 ? 'metal' : 'matte', z < -0.5 ? C.iron : C.cream, 0, y, z, 0.25);
-    R.add(lathe([[0.03, 0], [0.12, 0.03], [0.155, 0.1], [0.165, 0.11], [0.14, 0.1], [0.1, 0.045], [0, 0.03]], 16), 'matte', C.woodD, 0, 0.19, -0.84).add(ring(0.16, 0.014, 5, 20), 'metal', C.iron, 0, 0.297, -0.84, PI / 2).add(rock(0.13, 3, 1), 'matte', C.stone, 0, 0.32, -0.84).add(box(0.26, 0.22, 0.2, 0.025), 'metal', C.iron, 0, -0.06, 0.16);
+    R.add(lathe([[0.03, 0], [0.12, 0.03], [0.155, 0.1], [0.165, 0.11], [0.14, 0.1], [0.1, 0.045], [0, 0.03]], 16), 'matte', C.woodD, 0, 0.19, -0.84).add(ring(0.16, 0.014, 5, 20), 'metal', C.iron, 0, 0.297, -0.84, PI / 2).add(box(0.26, 0.22, 0.2, 0.025), 'metal', C.iron, 0, -0.06, 0.16);
+    R.joint('load', 'arm', 0, 0.37, -0.84).add(rock(0.2, 3, 2), 'matte', C.stone);   // steinen som ligger klar, borte rett etter skuddet
     return { R, swing: 'arm', swingAmt: -0.7, swingBase: 0.6 };
   };
 
@@ -644,7 +647,7 @@ window.ArenaModels = (() => {
   const cache = {};
   function make(id) {
     const d = cache[id] || (cache[id] = (() => { const x = DEF[id](); x.R.bake(); return x; })()), j = d.R.instance(), g = j.root, u = g.userData;
-    u.hd = true; u.body = j.body; u.swing = j[d.swing || 'armR']; u.armL = j.armL; u.hand = j.hand; u.head = j.head;
+    u.hd = true; u.body = j.body; u.swing = j[d.swing || 'armR']; u.armL = j.armL; u.hand = j.hand; u.head = j.head; u.claws = j.claws; u.load = j.load;
     if (d.swingAmt !== undefined) u.swingAmt = d.swingAmt; if (d.swingBase !== undefined) u.swingBase = d.swingBase; if (d.anim) u.anim = d.anim;
     if (d.flail) u.flail = j[d.flail]; if (d.recoil) u.recoil = j[d.recoil]; if (d.muzzle) u.muzzle = j[d.muzzle]; if (d.spin) u.spin = j[d.spin]; if (j.handL) u.handL = j.handL;
     if (d.wings) for (const s of [-1, 1]) j.body['wing' + s] = j['wing' + s];
