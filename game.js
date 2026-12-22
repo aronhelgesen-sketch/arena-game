@@ -1615,7 +1615,7 @@ function talonAnim(model, e, dt) {
   if (ud.head) ud.head.rotation.x = p.head;
   ud.wingPose = { z: p.wz, y: p.wy, w: p.w };
 }
-// ---------- Barkbear: reiser seg og slår med labbene ----------
+// ---------- Barkbear og Wolf Pack: reiser seg og slår med labbene ----------
 // Bjørnen løfter forkroppen rundt hoftene og slår skrått ned: høyre labb, venstre labb, og så begge labbene i bakken med hele vekta.
 // a = hvor mye den reiser seg, p = labben som slår, q = den andre labben (minus = fram og opp), y = labben ut til siden, tw = vri i kroppen, hd = hodet, out = steg fram
 const BEAR = {
@@ -1624,7 +1624,7 @@ const BEAR = {
   up2: { a: 1.08, p: -2.5, q: -2.5, y: 0.3, tw: 0, hd: 0.25, out: -0.2, w: 1 }, hit2: { a: -0.06, p: -0.55, q: -0.55, y: -0.05, tw: 0, hd: 0.45, out: 0.34, w: 1 }
 };
 function bearAnim(model, e, dt) {
-  const ud = model.userData, HIT = 0.11, HOLD = 0.1, BACK = 0.3, WIND = 0.42;
+  const ud = model.userData, sp = Math.min(1, e.cd || 1), big = e.type === 'wolfpack' ? 0.6 : 1, HIT = 0.11 * sp, HOLD = 0.1 * sp, BACK = 0.3 * sp, WIND = 0.42 * sp;   // raskere angrep = raskere bevegelse
   if (ud.st === undefined) { ud.st = 9; ud.n = 0; }
   if (e.atk > (ud.prevAtk || 0) + 0.01) { ud.st = 0; ud.slam = ud.n % 3 === 2; ud.left = ud.n % 3 === 1; ud.n++; ud.dust = ud.slam; }
   ud.prevAtk = e.atk; ud.st += dt;
@@ -1637,7 +1637,7 @@ function bearAnim(model, e, dt) {
     const fighting = e.alive && e.target && e.target.alive && !e.moving && G.phase === 'battle', w = fighting ? ease(Math.max(0, Math.min(1, 1 - e.cdT / WIND))) : 0;
     ud.left = ud.n % 3 === 1; k = mixTalon(BEAR.rest, ud.n % 3 === 2 ? BEAR.up2 : BEAR.up, w);
   }
-  if (ud.dust && ud.st >= HIT && e.alive) { ud.dust = false; const x = model.parent.position.x + Math.sin(e.face || 0) * 0.95, z = e.z + Math.cos(e.face || 0) * 0.95; burst(x, 0.12, z, 0x9a8a74, 12, 2.4, 0.8, 0.5, 1, false); ringFx(x, z, 0.8, 0xd8c0a0); }
+  if (ud.dust && ud.st >= HIT && e.alive) { ud.dust = false; const x = model.parent.position.x + Math.sin(e.face || 0) * 0.95 * big, z = e.z + Math.cos(e.face || 0) * 0.95 * big; burst(x, 0.12, z, 0x9a8a74, 12 * big, 2.4 * big, 0.8, 0.5 * big, 1, false); if (big === 1) ringFx(x, z, 0.8, 0xd8c0a0); }
   ud.bearPose = k; const fc = e.face || 0; model.position.x = Math.sin(fc) * k.out; model.position.z = Math.cos(fc) * k.out;
   // kroppen dreier rundt hoftene (ud.hip), ikke rundt bakken
   const sg = ud.left ? -1 : 1, b = ud.body; if (!ud.bq) { ud.bq = new THREE.Quaternion(); ud.bv = new THREE.Vector3(); ud.be = new THREE.Euler(0, 0, 0, 'YXZ'); }
@@ -1683,11 +1683,11 @@ function healFx(a, to) {
 }
 // Tre lysende klospor på skrå over målet, og noen fjær som virvler
 const clawGeo = (() => { const g = new THREE.BufferGeometry(), v = []; for (let l = -1; l < 2; l++) for (let k = 0; k < 10; k++) { const q = i => { const u = i / 10 * 2 - 1, w = 0.05 * (1 - u * u), x = l * 0.2 + u * u * 0.12, y = u * (0.55 - Math.abs(l) * 0.1); return [x - w, y, x + w, y]; }, a = q(k), b = q(k + 1); v.push(a[0], a[1], 0, a[2], a[3], 0, b[2], b[3], 0, a[0], a[1], 0, b[2], b[3], 0, b[0], b[1], 0); } g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return g; })();
-function clawMarks(x, y, z) {
+function clawMarks(x, y, z, size = 1) {
   const c = new THREE.Mesh(clawGeo, new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, side: THREE.DoubleSide, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
   c.position.set(x, y, z); c.quaternion.copy(camera.quaternion); c.rotateZ(-0.6); c.userData.keep = true; scene.add(c);
-  fx.push({ o: c, t: 0, life: 0.32, upd: (f, p) => { f.o.scale.set(1.2, 1.2 * Math.min(1, 0.25 + p * 4), 1); f.o.material.opacity = Math.min(1, (1 - p) * 1.6); } });
-  for (let k = many(5); k > 0; k--) SMOKE.add(x + rnd(-0.2, 0.2), y + rnd(0.1, 0.4), z + rnd(-0.2, 0.2), rnd(-1, 1), rnd(0.6, 1.6), rnd(-1, 1), rnd(0.6, 1.1), rnd(0.1, 0.16), 0xe8dcc8, 0x7a4c28, 2, 0.9);
+  fx.push({ o: c, t: 0, life: 0.32, upd: (f, p) => { f.o.scale.set(1.2 * size, 1.2 * size * Math.min(1, 0.25 + p * 4), 1); f.o.material.opacity = Math.min(1, (1 - p) * 1.6); } });
+  for (let k = many(5 * size); k > 0; k--) SMOKE.add(x + rnd(-0.2, 0.2), y + rnd(0.1, 0.4), z + rnd(-0.2, 0.2), rnd(-1, 1), rnd(0.6, 1.6), rnd(-1, 1), rnd(0.6, 1.1), rnd(0.1, 0.16), 0xe8dcc8, 0x7a4c28, 2, 0.9);
 }
 
 function lerpAngle(a, b, f) { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * f; }
@@ -1887,7 +1887,7 @@ function spawnFx(li, ev) {
     if (melee) {
       if (a.tech && a.tech.maxHpEvery && !(ev.to && ev.to.castle) && a.swings % a.tech.maxHpEvery === 0) { hitSparks(ev.x, 0.8, ev.z, 0xffc850, a.dmgType); return; }   // stikket har sin egen effekt (se giant)
       if (a.type === 'owl') { const y = ev.to && ev.to.flying ? 1.5 : ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z); hitSparks(ox + ev.x, y, ev.z, 0xffe6b0, a.dmgType); return; }
-      if (a.type === 'barkbear') { const y = ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z); hitSparks(ox + ev.x, y, ev.z, 0xffd890, a.dmgType); return; }
+      if (a.type === 'barkbear' || a.type === 'wolfpack') { const y = ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z, a.type === 'wolfpack' ? 0.6 : 1); hitSparks(ox + ev.x, y, ev.z, 0xffd890, a.dmgType); return; }
       const s = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.3, 12, 1, 0, Math.PI), new THREE.MeshBasicMaterial({ color: col, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
       s.position.set(ox + ev.x, 0.6, ev.z); s.lookAt(camera.position); scene.add(s);
       fx.push({ o: s, t: 0, life: 0.18, upd: (f, p) => { f.o.material.opacity = 1 - p; f.o.scale.setScalar(1 + p); } });

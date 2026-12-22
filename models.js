@@ -543,7 +543,7 @@ window.ArenaModels = (() => {
     R.add(tube([[0, y + 0.02, -0.38], [0, y + 0.05, -0.52], [0, y - 0.06, -0.68], [0, y - 0.1, -0.78]], [0.04, 0.075, 0.06, 0.006], 9, 12), 'matte', f, 0, 0, 0, 0, 0, 0, 1, 1, 1, { tip: f }).add(ring(0.118, 0.026, 6, 18), 'team', C.W, 0, y + 0.075, 0.33, 0.35).add(gem(0.028, 1.2), 'metal', C.gold, 0, y - 0.045, 0.4);
     R.on('head').add(ball(0.105, 14, 10), 'matte', f, 0, 0, 0.03, 0, 0, 0, 0.98, 0.92, 1.1).add(box(0.085, 0.07, 0.17, 0.028, 1), 'matte', li, 0, -0.022, 0.155).add(box(0.066, 0.028, 0.13, 0.012), 'matte', d, 0, -0.072, 0.135, 0.18).add(ball(0.024, 8, 6), 'matte', 0x15110f, 0, 0.012, 0.245).add(box(0.05, 0.03, 0.15, 0.012), 'matte', d, 0, 0.022, 0.13, 0.12);
     S2(s => { R.add(ball(0.056, 8, 6), 'matte', li, s * 0.065, -0.03, 0.05, 0, 0, 0, 0.7, 1.1, 1).add(plate(mirror([[0, 0.13], [0.042, 0.0]].reverse()), 0.022, 0.008), 'matte', d, s * 0.063, 0.065, -0.005, -0.15, s * 0.3, -s * 0.18).add(gem(0.017, 0.75), 'glow', 0xffc53a, s * 0.052, 0.03, 0.118); for (let k = 0; k < 3; k++) R.add(cone(0.0085, 0.036 - k * 0.006, 5), 'matte', C.white, s * 0.034, -0.066, 0.225 - k * 0.035, PI); });
-    return { R, swing: 'head', swingAmt: 0.45, beast: true };
+    return { R, swing: 'head', anim: 'bear', beast: true, hip: [0, 0.35, -0.78 * 0.34] };
   };
   DEF.barkbear = () => {
     const f = 0x6a452a, d = 0x2c1c12, { R, y } = beast({ fur: f, dark: d, len: 0.92, w: 0.3, h: 0.27, girth: 0.28, leg: 0.074, headY: 0.55, scale: 1.12 });
