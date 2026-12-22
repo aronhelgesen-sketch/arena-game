@@ -6,7 +6,7 @@
 <title>Arena prototype</title>
 <meta name="claude:search" content="Playable 3D arena auto-battler prototype built with Three.js. Two armies deploy on opposite sides of one battlefield, then fight automatically. Squads persist between rounds, gold grows each round, surviving enemies damage your Commander. Iron Clan soldiers against Wildwood beasts, with a damage/armor matrix and unit levels.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700;800&family=Alegreya+Sans+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya+Sans+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#16120e;--panel:rgba(26,21,16,.93);--line:rgba(241,232,216,.14);--ink:#f1e8d8;--dim:#bfb29c;--acc:#e4572e;--gold:#f2c14e;
 --slash:#e4572e;--pierce:#f2c14e;--magic:#9b7bff;--heavy:#8794a8;--medium:#b07f50;--light:#e6d7a3;--you:#3d8bfd;--foe:#e0453a}
@@ -174,7 +174,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
 .cmd .bar{width:90px}
 .cmd.ai .bar i{background:var(--foe)}
 /* == SKIN: laget av skin.py == */
-:root{--btn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%230b0c0e'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='%23454a53'/%3E%3Cpath d='M10.1 3.6H37.9L44.4 10.1V37.9L37.9 44.4H10.1L3.6 37.9V10.1Z' fill='%2323262b'/%3E%3C/svg%3E");--btnh:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%230b0c0e'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='%237a818d'/%3E%3Cpath d='M10.1 3.6H37.9L44.4 10.1V37.9L37.9 44.4H10.1L3.6 37.9V10.1Z' fill='%23343940'/%3E%3C/svg%3E");--btnon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%230b0c0e'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='%23f0c560'/%3E%3Cpath d='M10.1 3.6H37.9L44.4 10.1V37.9L37.9 44.4H10.1L3.6 37.9V10.1Z' fill='%237a571c'/%3E%3C/svg%3E");--pri:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%230b0c0e'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='%23d9563c'/%3E%3Cpath d='M10.1 3.6H37.9L44.4 10.1V37.9L37.9 44.4H10.1L3.6 37.9V10.1Z' fill='%23ad2f1a'/%3E%3C/svg%3E");--prih:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%230b0c0e'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='%23ff9a7a'/%3E%3Cpath d='M10.1 3.6H37.9L44.4 10.1V37.9L37.9 44.4H10.1L3.6 37.9V10.1Z' fill='%23cc4021'/%3E%3C/svg%3E");--i-swords:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cg transform='rotate(45 12 12)'%3E%3Cpath d='M12 0l1.9 3v11.600h-3.800V3z'/%3E%3Cpath d='M6.800 15.200h10.400v2h-10.400zM11 17.200h2v3.600h-2z'/%3E%3Ccircle cx='12' cy='21.800' r='1.700'/%3E%3C/g%3E%3Cg transform='rotate(-45 12 12)'%3E%3Cpath d='M12 0l1.9 3v11.600h-3.800V3z'/%3E%3Cpath d='M6.800 15.200h10.400v2h-10.400zM11 17.200h2v3.600h-2z'/%3E%3Ccircle cx='12' cy='21.800' r='1.700'/%3E%3C/g%3E%3C/svg%3E");--i-again:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath d='M19.5 12a7.5 7.5 0 1 1-2.4-5.5M17.6 2.6v4.4h-4.4' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");--i-shield:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath d='M12 2l8.5 2.8v6.4c0 5.2-3.6 8.8-8.5 10.8-4.9-2-8.5-5.6-8.5-10.8V4.8z'/%3E%3C/svg%3E");--i-eye:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath d='M2 12c3-5 6.5-7 10-7s7 2 10 7c-3 5-6.500 7-10 7s-7-2-10-7z' fill='none' stroke='%23000' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='3.2'/%3E%3C/svg%3E");--title:'Grenze Gotisch','Alegreya Sans SC',serif;--panel:#141619}
+:root{--btn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%230b0c0e'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='%23454a53'/%3E%3Cpath d='M10.1 3.6H37.9L44.4 10.1V37.9L37.9 44.4H10.1L3.6 37.9V10.1Z' fill='%2323262b'/%3E%3C/svg%3E");--btnh:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%230b0c0e'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='%237a818d'/%3E%3Cpath d='M10.1 3.6H37.9L44.4 10.1V37.9L37.9 44.4H10.1L3.6 37.9V10.1Z' fill='%23343940'/%3E%3C/svg%3E");--btnon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%230b0c0e'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='%23f0c560'/%3E%3Cpath d='M10.1 3.6H37.9L44.4 10.1V37.9L37.9 44.4H10.1L3.6 37.9V10.1Z' fill='%237a571c'/%3E%3C/svg%3E");--pri:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%230b0c0e'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='%23d9563c'/%3E%3Cpath d='M10.1 3.6H37.9L44.4 10.1V37.9L37.9 44.4H10.1L3.6 37.9V10.1Z' fill='%23ad2f1a'/%3E%3C/svg%3E");--prih:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%230b0c0e'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='%23ff9a7a'/%3E%3Cpath d='M10.1 3.6H37.9L44.4 10.1V37.9L37.9 44.4H10.1L3.6 37.9V10.1Z' fill='%23cc4021'/%3E%3C/svg%3E");--i-helm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath fill-rule='evenodd' d='M12 1.5c5 0 8 3.4 8 8.5v8.5L14 22.5v-9.200l3.600-1.300V10H6.400v2l3.600 1.300v9.200L4 18.5V10c0-5.100 3-8.500 8-8.500z'/%3E%3C/svg%3E");--i-swords:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cg transform='rotate(45 12 12)'%3E%3Cpath d='M12 0l1.9 3v11.600h-3.800V3z'/%3E%3Cpath d='M6.800 15.200h10.400v2h-10.400zM11 17.200h2v3.600h-2z'/%3E%3Ccircle cx='12' cy='21.800' r='1.700'/%3E%3C/g%3E%3Cg transform='rotate(-45 12 12)'%3E%3Cpath d='M12 0l1.9 3v11.600h-3.800V3z'/%3E%3Cpath d='M6.800 15.200h10.400v2h-10.400zM11 17.200h2v3.600h-2z'/%3E%3Ccircle cx='12' cy='21.800' r='1.700'/%3E%3C/g%3E%3C/svg%3E");--i-again:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath d='M19.5 12a7.5 7.5 0 1 1-2.4-5.5M17.6 2.6v4.4h-4.4' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");--i-shield:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath d='M12 2l8.5 2.8v6.4c0 5.2-3.6 8.8-8.5 10.8-4.9-2-8.5-5.6-8.5-10.8V4.8z'/%3E%3C/svg%3E");--i-eye:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath d='M2 12c3-5 6.5-7 10-7s7 2 10 7c-3 5-6.500 7-10 7s-7-2-10-7z' fill='none' stroke='%23000' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='3.2'/%3E%3C/svg%3E");--title:'Cinzel','Alegreya Sans SC',serif;--panel:#141619}
 /* grå utgave (Aron 23.12): alle flater i menyen er nøytralt grå, gull bare på kanter og titler */
 :root{--dim:#aeb2b9;--ink:#eceef0;--line:rgba(225,230,240,.16)}
 .chip{background:#22252a}.card.locked:not(.art){background-color:#1d1f23}.card.on:not(.art){background-color:#363a41}.ov{background:rgba(8,9,11,.88)}.ov#start{background:rgba(8,9,11,.45)}
@@ -207,7 +207,7 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 #tipbox{border-radius:3px;border-color:#454a53;box-shadow:0 0 0 2px #0b0c0e,0 6px 18px rgba(0,0,0,.5)}
 
 #info:empty{display:none}
-#sel{max-height:calc(100% - 20px);overflow:auto;width:min(290px,calc(100% - 20px));padding:14px 16px}#sel h3{font-size:25px;margin-top:-2px}#sel .st:last-child{font-size:13px;line-height:1.3}#sel .kills div{padding:4px 10px}#sel .tech{margin-top:9px}
+#sel{max-height:calc(100% - 20px);overflow:auto;width:min(290px,calc(100% - 20px));padding:14px 16px}#sel h3{font-size:23px;margin-top:-2px}#sel .st:last-child{font-size:13px;line-height:1.3}#sel .kills div{padding:4px 10px}#sel .tech{margin-top:9px}
 /* skadeboksen helt til høyre */
 #dmg{position:absolute;top:12px;right:0;width:136px;max-height:calc(100% - 84px);overflow:auto;scrollbar-width:none;background:#141619;border:solid #33373e;border-width:1px 0 1px 1px;border-radius:4px 0 0 4px;box-shadow:0 6px 16px rgba(0,0,0,.45);padding:8px 10px 10px;z-index:2}
 .withinfo #info{right:150px}
@@ -241,9 +241,10 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 #facs{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ov .box{width:min(800px,100%);padding:24px clamp(16px,4vw,40px) 30px}
 .hero{text-align:center;padding:8px 0 6px}
-.hero::before{content:"";display:block;width:74px;height:74px;margin:0 auto -4px;background:linear-gradient(#ffe9a6,#c8912f 60%,#7d541a);-webkit-mask:var(--i-swords) center/contain no-repeat;mask:var(--i-swords) center/contain no-repeat}
-.ov h1{font-size:clamp(58px,10vw,104px);font-weight:800;line-height:.9;background:linear-gradient(#fff0bd 15%,#e3ab43 55%,#8f5c1b 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 2px #000);padding-bottom:.08em}
+.hero::before{content:"";display:block;width:54px;height:54px;margin:0 auto 10px;background:#d9b36a;-webkit-mask:var(--i-helm) center/contain no-repeat;mask:var(--i-helm) center/contain no-repeat}
+.ov h1{font-size:clamp(44px,7vw,72px);font-weight:600;line-height:1.05;letter-spacing:.08em;margin-right:-.08em;color:#e6c27a;padding-bottom:.12em}
 .ver{margin:2px 0 8px;font-size:14px}
+.hero .play{flex-direction:column;align-items:center}.hero .play button{width:min(300px,100%);margin:0}
 .hero .sub{margin:0 auto 16px;color:#c9ccd1}
 .play{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .play button{min-height:62px!important;font-size:21px;padding:0 30px!important}
@@ -263,10 +264,10 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 @media(max-width:700px){
  #facs{grid-template-columns:repeat(2,minmax(0,1fr))}#facs .fac{min-height:200px}#unlock .uh h3{white-space:nowrap;font-size:26px}
  #hud .wave{font-size:24px}#hud .sp button,#hud .sp #bStart{padding:0 9px;font-size:15px;min-height:44px}#hud .sp #bStart{flex:1}#hud .sp #bRestart{margin:0}.cmd .bar{width:62px}#hud .phase{min-width:0}
- #dmg{width:96px;padding:6px 7px;top:8px}#dmg h3{font-size:19px}.dr{gap:5px;margin-bottom:4px}.dr i{width:26px;height:26px}.dr b{font-size:13px}.dr u{height:4px}
+ #dmg{width:96px;padding:6px 7px;top:8px}#dmg h3{font-size:16.5px}.dr{gap:5px;margin-bottom:4px}.dr i{width:26px;height:26px}.dr b{font-size:13px}.dr u{height:4px}
  #view:has(#sel[style*=block]) #dmg{visibility:hidden}
  #info{padding:8px 12px}#info h2{font-size:24px}#sel,#unlock{padding:10px}
- .ov{padding:8px}.play button{width:100%}.hero::before{width:56px;height:56px}#shop{padding-top:12px}
+ .ov{padding:8px}.hero .play button{width:100%}.hero::before{width:44px;height:44px}#shop{padding-top:12px}
 }
 
 .xp i{background:#c9942b}
@@ -358,14 +359,14 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
   </div>
 </div>
 
-<script>var GAME_VERSION = "23.12 00:48";</script>
-<script src="data.js?v=1797983334"></script>
-<script src="sim.js?v=1797983334"></script>
-<script src="battle.js?v=1797983334"></script>
+<script>var GAME_VERSION = "23.12 00:51";</script>
+<script src="data.js?v=1797983484"></script>
+<script src="sim.js?v=1797983484"></script>
+<script src="battle.js?v=1797983484"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1797983334"></script>
-<script src="models.js?v=1797983334"></script>
-<script src="game.js?v=1797983334"></script>
+<script src="net-web.js?v=1797983484"></script>
+<script src="models.js?v=1797983484"></script>
+<script src="game.js?v=1797983484"></script>
 </body>
 </html>
