@@ -1713,15 +1713,44 @@ function updateFx(dt) {
 
 // ---------- Kamera ----------
 const look0 = s => D / 2 + s * 30.1;
+// Zoom og flytting: ZOOM.to er målet, ZOOM.at er der kameraet er nå (glir mykt mot målet). z = 1 viser hele banen, x/z er hvor langt blikket er flyttet fra midten.
+const ZOOM = { min: 0.7, max: 6, to: { z: 1, px: 0, pz: 0 }, at: { z: 1, px: 0, pz: 0 } };
 function placeCamera() {
   const w = view.clientWidth, h = view.clientHeight;
   renderer.setSize(w, h, false);
-  camera.aspect = w / h;
+  camera.aspect = w / h; aimCamera(ZOOM.at);
+}
+function aimCamera(q) {
   // Kameraet står alltid bak din egen ende av slagmarken
-  const s0 = SIDE() === 0, k = Math.max(0.95 * D / 28, 0.935 * W / 16 / camera.aspect);   // hele banen skal få plass, både i lengden og bredden
+  const s0 = SIDE() === 0, k = Math.max(0.95 * D / 28, 0.935 * W / 16 / camera.aspect) / q.z;   // ved zoom 1 skal hele banen få plass, både i lengden og bredden
   const look = new THREE.Vector3(W / 2, 0, s0 ? D / 2 + 2.6 : D / 2 - 2.6), pos = new THREE.Vector3(W / 2, 30, s0 ? look0(1) : look0(-1));
-  pos.sub(look).multiplyScalar(k).add(look);
-  camera.position.copy(pos); camera.lookAt(look); camera.updateProjectionMatrix();
+  pos.sub(look).multiplyScalar(k); look.x += q.px; look.z += q.pz; pos.add(look);
+  camera.position.copy(pos); camera.lookAt(look); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+}
+// Blikket holdes innenfor banen. Jo mindre zoom, jo nærmere midten, så hele banen alltid er tilbake når man zoomer ut.
+function clampZoom() {
+  const t = ZOOM.to, f = Math.max(0, 1 - 1 / t.z) * 1.15; t.z = Math.max(ZOOM.min, Math.min(ZOOM.max, t.z));
+  t.px = Math.max(-W / 2 * f, Math.min(W / 2 * f, t.px)); t.pz = Math.max(-D / 2 * f, Math.min(D / 2 * f, t.pz));
+  $('bZoom0').disabled = Math.abs(t.z - 1) < 0.01;
+}
+// Zoom mot et punkt på skjermen (musa eller midten mellom to fingre), så det punktet blir stående stille
+function zoomBy(f, at) {
+  const t = ZOOM.to, z = Math.max(ZOOM.min, Math.min(ZOOM.max, t.z * f)); if (z === t.z) return;
+  aimCamera(t); const a = at && groundAt(at); t.z = z;
+  if (a) { aimCamera(t); const b = groundAt(at); if (b) { t.px += a.x - b.x; t.pz += a.z - b.z; } }
+  clampZoom(); aimCamera(ZOOM.at);
+}
+// Flytter kameraet så bakken følger fingeren eller musa fra ett punkt til et annet
+function panBy(from, to) {
+  aimCamera(ZOOM.to); const a = groundAt(from), b = groundAt(to);
+  if (a && b) { ZOOM.to.px += a.x - b.x; ZOOM.to.pz += a.z - b.z; clampZoom(); }
+  Object.assign(ZOOM.at, ZOOM.to); aimCamera(ZOOM.at);
+}
+function resetZoom(now) { Object.assign(ZOOM.to, { z: 1, px: 0, pz: 0 }); clampZoom(); if (now) Object.assign(ZOOM.at, ZOOM.to); }
+function stepZoom(dt) {
+  const t = ZOOM.to, a = ZOOM.at, f = 1 - Math.exp(-dt * 14); if (a.z === t.z && a.px === t.px && a.pz === t.pz) return;
+  for (const k in a) { a[k] += (t[k] - a[k]) * f; if (Math.abs(t[k] - a[k]) < 0.002) a[k] = t[k]; }
+  aimCamera(a);
 }
 const ro = new ResizeObserver(placeCamera); ro.observe(view);
 
@@ -1924,7 +1953,7 @@ function startMatch(seed, mode) {
   for (let i = 1; i < (G.mode === '2v2' ? 4 : 2); i++) starts.push(ch[Math.floor(G.rng() * ch.length)]);
   setupArmies(G.mode, starts);
   $('start').hidden = true; $('end').hidden = true;
-  placeCamera(); colorForts(); renderShop(); enterDeploy();
+  resetZoom(true); placeCamera(); colorForts(); renderShop(); enterDeploy();
   toast('Unlock your first unit: pick one in the menu (' + A.unlockCost + ' gold).' + (G.mode === '2v2' ? ' Your AI teammate builds on the right.' : ''));
   toggleUnlock(true);
 }
@@ -2048,7 +2077,7 @@ function startOnlineMatch(d) {
   G.seed = d.seed; G.round = 0; G.last = null; G.rng = makeRng(d.seed + 1);
   setupArmies(G.mode, d.starts.map(i => i >= 0 ? (UID(i) || 'shieldbearer') : null));
   $('start').hidden = true; $('end').hidden = true;
-  placeCamera(); colorForts(); renderShop(); enterDeploy();
+  resetZoom(true); placeCamera(); colorForts(); renderShop(); enterDeploy();
   const mate = G.mode === '2v2' ? G.armies.findIndex((a, i) => i !== G.me && a.side === SIDE()) : -1;
   toast('Connected! ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? 'a friend' : 'the AI') + '.' : 'Good luck.') + ' Unlock your first unit in the menu.');
   toggleUnlock(true);
@@ -2120,7 +2149,36 @@ renderer.domElement.addEventListener('pointermove', ev => {
   hover.visible = true; hover.position.set(p.x, 0.05, p.z); hover.scale.set(f.w, f.h, 1); hover.material.color.setHex(ok ? 0x7fe08a : 0xe0453a);
   rangeRing.visible = true; rangeRing.scale.setScalar(rangeWith(G.sel) + 0.3); rangeRing.position.copy(hover.position);
 });
+// Zoom: musehjul eller to fingre. Flytte: hold inne høyre eller midterste museknapp og dra, eller dra med én finger når man har zoomet.
+const touch = new Map(); let drag = null, tap = null;
+const pt = q => ({ clientX: q.clientX, clientY: q.clientY });
+renderer.domElement.addEventListener('wheel', ev => { ev.preventDefault(); zoomBy(Math.exp(-Math.max(-120, Math.min(120, ev.deltaY * (ev.deltaMode === 1 ? 33 : 1))) * 0.0016), ev); }, { passive: false });
+renderer.domElement.addEventListener('contextmenu', ev => ev.preventDefault());
 renderer.domElement.addEventListener('pointerdown', ev => {
+  if (ev.pointerType === 'touch') {
+    touch.set(ev.pointerId, pt(ev)); renderer.domElement.setPointerCapture(ev.pointerId);
+    tap = touch.size === 1 ? pt(ev) : null; return;   // trykket teller først når fingeren slippes uten å ha flyttet seg
+  }
+  if (ev.button) { ev.preventDefault(); drag = pt(ev); renderer.domElement.setPointerCapture(ev.pointerId); return; }
+  press(ev);
+});
+renderer.domElement.addEventListener('pointermove', ev => {
+  if (drag && ev.pointerType !== 'touch') { panBy(drag, ev); drag = pt(ev); return; }
+  const old = touch.get(ev.pointerId); if (!old) return;
+  if (touch.size === 1) {
+    if (tap && Math.hypot(ev.clientX - tap.clientX, ev.clientY - tap.clientY) < 9) return;
+    tap = null; panBy(old, ev);
+  } else if (touch.size === 2) {
+    const o = [...touch].find(q => q[0] !== ev.pointerId)[1], mid = q => ({ clientX: (q.clientX + o.clientX) / 2, clientY: (q.clientY + o.clientY) / 2 }), len = q => Math.hypot(q.clientX - o.clientX, q.clientY - o.clientY) || 1;
+    panBy(mid(old), mid(ev)); zoomBy(len(ev) / len(old), mid(ev)); Object.assign(ZOOM.at, ZOOM.to); aimCamera(ZOOM.at);
+  }
+  touch.set(ev.pointerId, pt(ev));
+});
+for (const n of ['pointerup', 'pointercancel']) renderer.domElement.addEventListener(n, ev => {
+  drag = null; if (!touch.delete(ev.pointerId)) return;
+  if (tap && n === 'pointerup') press(ev); tap = null;
+});
+function press(ev) {
   const foe = pickFoe(ev);
   if (foe && !(G.phase === 'deploy' && G.sel && cellAt(ev))) { G.foe = foe; G.selPid = null; renderSel(); renderFoe(); return; }
   if (G.foe) { G.foe = null; renderFoe(); }
@@ -2140,7 +2198,7 @@ renderer.domElement.addEventListener('pointerdown', ev => {
     if (me.buy(G.sel, an.gx, an.gz, G.round)) { G.battle.reset(); refresh(); }
     else toast('Not enough room here');
   } else { G.selPid = null; refresh(); }
-});
+}
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.unit) {
@@ -2153,6 +2211,9 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bPlus') toggleUnlock($('unlock').hidden);
   else if (b.id === 'bClose') toggleUnlock(false);
   else if (b.dataset.speed) { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b)); }
+  else if (b.id === 'bZoomIn') zoomBy(1.4);
+  else if (b.id === 'bZoomOut') zoomBy(1 / 1.4);
+  else if (b.id === 'bZoom0') resetZoom();
   else if (b.id === 'bStart') startBattle();
   else if (b.id === 'bRnd') $('seed').value = newSeed();
   else if (b.id === 'bHost') netOpen('host', Math.random().toString(36).slice(2, 7), '1v1');
@@ -2177,6 +2238,10 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('keydown', ev => {
   if (ev.target.tagName === 'INPUT') return;
+  const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+  if (mv) { if (ZOOM.to.z > 1) { const s = (SIDE() === 0 ? 1 : -1) * 5 / ZOOM.to.z; ev.preventDefault(); ZOOM.to.px += mv[0] * s; ZOOM.to.pz += mv[1] * s; clampZoom(); } return; }
+  if (ev.key === '+' || ev.key === '-') { zoomBy(ev.key === '+' ? 1.25 : 0.8); return; }
+  if (ev.key === '0') { resetZoom(); return; }
   const n = parseInt(ev.key, 10), un = G.armies.length ? ME().unlocked : [];
   if (n >= 1 && n <= un.length && G.phase === 'deploy') { G.sel = un[n - 1]; G.selPid = null; refresh(); }
   else if (ev.key === 'Escape') { toggleUnlock(false); G.sel = null; G.selPid = null; hover.visible = false; refresh(); }
@@ -2219,7 +2284,7 @@ function frame(now) {
     G.battle.events.forEach(ev => spawnFx(0, ev)); G.battle.events = [];
     if (!G.battle.active) endBattle();
   }
-  autoQuality(now);
+  autoQuality(now); stepZoom(Math.min(0.1, dt));
   syncMeshes(dt, clock);
   syncCastles(dt * (G.phase === 'battle' ? G.speed : 1));
   if (G.marks) G.marks.visible = G.phase !== 'battle';

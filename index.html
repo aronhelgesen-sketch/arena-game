@@ -45,6 +45,8 @@ button:disabled{opacity:.45;cursor:default}
 .tip td.hi{color:#5dff7a;font-weight:800}.tip td.lo{color:#ff6a5a}.tip td.mid{color:var(--dim)}
 .tip p{margin:8px 0 0;font-size:13px;color:var(--dim);max-width:330px}
 #foe{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid #c0392b;border-radius:12px;padding:10px 14px;z-index:2;display:none;min-width:190px}
+#zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;z-index:2}
+#zoom button{background:var(--panel);font-weight:700;padding:0 12px;min-width:44px}#zoom button:hover:not(:disabled){background:#352b21}#zoom #bZoomIn,#zoom #bZoomOut{font-size:22px;line-height:1}
 #foe h3{font-size:20px;margin:0}#foe .who{font-size:12px;color:#ff8a7a;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
 #foe .chips{margin-top:8px}
 #hud .sp{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
@@ -195,6 +197,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
     <div id="sel"></div>
     <div id="foe"></div>
     <div id="msg"></div>
+    <div id="zoom"><button id="bZoomIn" title="Zoom in (mouse wheel or +)" aria-label="Zoom in">+</button><button id="bZoomOut" title="Zoom out (mouse wheel or -)" aria-label="Zoom out">−</button><button id="bZoom0" title="Show the whole field (0)" disabled>Reset zoom</button></div>
     <div id="unlock" hidden></div>
   </div>
   <div id="shop"></div>
@@ -232,6 +235,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
       <p><b>Ranks:</b> each rank adds +100% of a squad's base HP and damage. Rank up in deploy for 50% of its base cost, or earn XP in battle: 50% of a kill's XP goes to the killer, 50% to the others that damaged it. A squad that flashes gold ranks up after the battle.</p>
       <p><b>Upgrades:</b> click one of your placed squads to buy its upgrade. It works for all your squads of that unit for the rest of the match. The first upgrade costs 100 gold, and every upgrade you buy makes the next one cost 100 more, so choose which units to focus on.</p>
       <p><b>Castles:</b> when your units have cleared their side of the field, they attack the enemy castle. If a castle falls, that team's units lose 80% movement speed and 90% damage and take 50% more damage for the rest of the battle. Castles are rebuilt every round and get more HP as the match goes on.</p>
+      <p><b>Camera:</b> zoom with the mouse wheel, + and −, or two fingers. Move the view by dragging with the right mouse button or one finger, or with the arrow keys. Reset zoom shows the whole field again.</p>
       <p><b>Locked in:</b> squads stay where you put them. Only squads bought this round can be refunded.</p>
       <p><b>Commander HP:</b> every enemy figure left standing after a battle damages you. Reach 0 and you lose.</p>
     </div>
@@ -251,14 +255,14 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
   </div>
 </div>
 
-<script>var GAME_VERSION = "22.12 20:32";</script>
-<script src="data.js?v=1797967945"></script>
-<script src="sim.js?v=1797967945"></script>
-<script src="battle.js?v=1797967945"></script>
+<script>var GAME_VERSION = "22.12 20:35";</script>
+<script src="data.js?v=1797968159"></script>
+<script src="sim.js?v=1797968159"></script>
+<script src="battle.js?v=1797968159"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1797967945"></script>
-<script src="models.js?v=1797967945"></script>
-<script src="game.js?v=1797967945"></script>
+<script src="net-web.js?v=1797968159"></script>
+<script src="models.js?v=1797968159"></script>
+<script src="game.js?v=1797968159"></script>
 </body>
 </html>
