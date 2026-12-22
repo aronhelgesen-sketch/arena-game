@@ -54,7 +54,7 @@ var DATA = {
       hp: 96, dmg: 14.7, cd: 1.0, range: 7.5, speed: 2.0, size: 0.85, model: 'crossbowman', art: 'art/ranger-bow2.jpg',
       techs: [{ id: 'longbow', name: 'Longbow', desc: '+50% range', rangeMult: 1.5 }] },
     mortar: { name: 'Mortar Team', role: 'Ranged AoE DPS', dmgType: 'Physical', armor: 'Medium', cost: 200,
-      hp: 180, dmg: 34, cd: 2.0, range: 9, speed: 1.6, size: 0.95, splash: 1.5, groundOnly: true, model: 'mortar', art: 'art/mortar-cannon.jpg',
+      hp: 180, dmg: 34, cd: 2.0, range: 9, speed: 1.6, size: 0.95, splash: 1.5, groundOnly: true, model: 'mortar', art: 'art/mortar-shell.jpg',
       techs: [{ id: 'airburst', name: 'Airburst', desc: 'Every 5 s each mortar also fires a powerful shell at one flying enemy (2x damage)', airburst: 2, airburstCd: 5 }] },
     priest: { name: 'Field Priest', role: 'Healer', dmgType: 'Spell', armor: 'Light', cost: 100,
       hp: 150, dmg: 20, cd: 1.0, range: 6, speed: 2.0, size: 0.75, heal: 37, healCd: 2.5, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg',
@@ -63,7 +63,7 @@ var DATA = {
       hp: 525, dmg: 110, cd: 1.5, range: 1.1, speed: 2.0, size: 1.1, model: 'greatsword', art: 'art/greatsword-blade.jpg',
       techs: [{ id: 'giant', name: 'Giant Slayer', desc: 'Every 3rd hit deals bonus damage equal to 20% of the target\'s max HP', maxHpHit: 0.2, maxHpEvery: 3 }] },
     catapult: { name: 'Catapult', role: 'Ranged AoE DPS', dmgType: 'Physical', armor: 'Medium', cost: 400,
-      hp: 1620, dmg: 260, cd: 4.0, range: 12.75, speed: 0.9, size: 1.1, splash: 2.0, groundOnly: true, model: 'catapult', art: 'art/catapult-rock.jpg',
+      hp: 1620, dmg: 260, cd: 4.0, range: 12.75, speed: 0.9, size: 1.1, splash: 2.0, groundOnly: true, model: 'catapult', art: 'art/catapult-boulder.jpg',
       techs: [{ id: 'shatter', name: 'Shatter', desc: '+75% damage, and boulders halve the armor of everything they hit for the rest of the battle. Stacks with Sunder Armor', shatter: true, dmgMult: 1.75 }] },
 
     // ---- Wildwood ----
@@ -82,7 +82,7 @@ var DATA = {
       hp: 1300, dmg: 98, cd: 1.0, range: 1.0, speed: 2.5, size: 1.2, frenzy: 0.1, frenzyMax: 1.0, model: 'berserker', art: 'art/berserker-axe.jpg',
       techs: [{ id: 'leech', name: 'Bloodthirst', desc: '60% lifesteal', lifesteal: 0.6 }] },
     owl: { name: 'Great Eagle', role: 'Flying melee DPS (+50% damage vs flying)', dmgType: 'Physical', armor: 'Light', cost: 300, flying: true,
-      hp: 477, dmg: 49, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, model: 'owl', art: 'art/greateagle-talon.jpg',
+      hp: 477, dmg: 49, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, model: 'owl', art: 'art/greateagle-wings.jpg',
       techs: [{ id: 'vanish', name: 'Vanish', desc: 'At 25% HP the eagle fades and regains 60% of its HP: all enemies lose it as a target and cannot pick it for 5 s. Once per battle', vanish: 0.25, vanishDur: 5, vanishHeal: 0.6 }] },
 
     // ---- Ash Order ----
