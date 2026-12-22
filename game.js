@@ -775,7 +775,7 @@ MODELS.gargoyle = () => {
   body.scale.setScalar(1.25);
   return g;
 };
-// Arcanist (id er fortsatt flamepriest): lilla kappe, spiss trollmannshatt og en svevende krystall over staven
+// Archmage (id er fortsatt flamepriest): lilla kappe, spiss trollmannshatt og en svevende krystall over staven
 MODELS.flamepriest = () => {
   const robe = 0x3b2a78, gold = mat(0xe0b040, { metalness: 0.5, roughness: 0.35 });
   const g = humanoid({ armor: 'Light', team: robe, head: 'none', hair: 0xd8d4e0, weapon: 'staff', robe: true });
@@ -1128,7 +1128,7 @@ function spawnFx(li, ev) {
       const fire = a.def && FIRE[a.type], glowC = fire ? 0xff7a20 : col.getHex();
       const halo = new THREE.Sprite(glowMat(glowC, a.dmgType === 'Spell' || fire ? 0.9 : 0.5)); halo.scale.setScalar(a.dmgType === 'Spell' || fire ? 0.7 : 0.35); p.add(halo);
       if (fire) p.material.color.setHex(0xffc060);
-      // Arcanist skyter fra toppen av staven, Dragon fra munnen: rett fram, ingen bue
+      // Archmage skyter fra toppen av staven, Dragon fra munnen: rett fram, ingen bue
       const straight = a.type === 'flamepriest' || a.type === 'dragon' || a.type === 'pitfiend';
       if (a.type === 'pitfiend') p.scale.setScalar(2);
       const fwd = a.type === 'flamepriest' ? 0.35 : a.type === 'dragon' ? 1.1 : 0, side = a.type === 'flamepriest' ? 0.3 : 0;
