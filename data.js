@@ -82,7 +82,7 @@ var DATA = {
       hp: 590, dmg: 13.5, cd: 1.0, range: 0.9, speed: 1.9, size: 1.0, thorns: 0.3, model: 'cinderknight', art: 'art/cinderknight-shield.jpg' },
     // Ogre: stor og treg, svinger en kølle som treffer flere fiender rundt målet
     ogre: { name: 'Ogre', role: 'Heavy melee (club smash hits a small area)', dmgType: 'Physical', armor: 'Medium', cost: 300,
-      hp: 1830, dmg: 122, cd: 1.6, range: 1.2, speed: 1.44, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre' },
+      hp: 1830, dmg: 122, cd: 1.6, range: 1.2, speed: 1.44, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre', art: 'art/ogre-club.jpg' },
     flamepriest: { name: 'Flame Priest', role: 'AoE DPS (fire burst)', dmgType: 'Spell', armor: 'Light', cost: 200,
       hp: 410, dmg: 48, cd: 1.6, range: 4.5, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest' },
     dragon: { name: 'Dragon', role: 'Flying heavy (fire breath, AoE)', dmgType: 'Physical', armor: 'Heavy', cost: 300, flying: true,
