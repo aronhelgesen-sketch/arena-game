@@ -2220,7 +2220,22 @@ function renderHud() {
   if ($('shop').hidden !== hide) $('shop').hidden = hide;
   if (hide && !$('unlock').hidden) $('unlock').hidden = true;
 }
+// Skadeboksen helt til høyre (som i TFT): hvor mye skade hver unit-type gjorde forrige runde. Under kampen teller den fortløpende.
+const short = v => v >= 10000 ? Math.round(v / 1000) + 'k' : v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v));
+function renderDmg() {
+  const box = $('dmg'), sums = [true, false].map(own => {
+    const by = {}; G.armies.forEach(a => { if ((a.side === SIDE()) === own) a.placed.forEach(p => { if (G.phase !== 'battle' && p.round === G.round) return; const o = by[p.type] || (by[p.type] = { id: p.type, n: 0, d: 0 }); o.n++; o.d += p.waveDmg || 0; }); });   // nye fiende-squads er hemmelige til kampen starter
+    return Object.values(by).sort((a, b) => b.d - a.d);
+  }), max = Math.max(1, ...sums.flat().map(o => o.d));
+  box.hidden = !(G.phase === 'battle' || (G.phase === 'deploy' && sums.flat().some(o => o.d > 0))); if (box.hidden) return;
+  const rows = (L, cls) => L.map(o => { const d = DATA.units[o.id]; return `<div class="dr ${cls}" data-tip="${d.name}${o.n > 1 ? ' · ' + o.n + ' squads' : ''}: ${Math.round(o.d).toLocaleString('en-US')} damage"><i style="background-image:url(${d.art})"></i><span><b>${short(o.d)}</b><u><s style="width:${(o.d / max * 100).toFixed(1)}%"></s></u></span></div>`; }).join('');
+  box.innerHTML = `<h3>Damage</h3><small>${G.phase === 'battle' ? 'This round' : 'Last round'}</small><h4>${G.mode === '2v2' ? 'Your team' : 'You'}</h4>${rows(sums[0], 'me')}<h4>${G.mode === '2v2' ? 'Enemies' : 'Enemy'}</h4>${rows(sums[1], 'foe')}`;
+}
+// Boksen med «Deploy your army» og «Battle!» er skjult (Aron 23.12). Sett SHOW_INFO til true for å få den tilbake.
+const SHOW_INFO = false;
+document.body.classList.toggle('withinfo', SHOW_INFO);
 function renderInfo() {
+  renderDmg(); if (!SHOW_INFO) return;
   const me = ME(), ai = OPP();
   if (!me) return;
   const count = (side, filt) => G.battle ? G.battle.entities.filter(e => e.side === side && e.alive && (!filt || filt(e))).length : 0;
