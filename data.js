@@ -84,7 +84,7 @@ var DATA = {
     ogre: { name: 'Ogre', role: 'Heavy melee (club smash hits a small area)', dmgType: 'Physical', armor: 'Medium', cost: 300,
       hp: 1830, dmg: 122, cd: 1.6, range: 1.2, speed: 1.44, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre', art: 'art/ogre-club.jpg' },
     flamepriest: { name: 'Archmage', role: 'AoE DPS (arcane burst)', dmgType: 'Spell', armor: 'Light', cost: 200,
-      hp: 410, dmg: 48, cd: 1.6, range: 4.5, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest' },
+      hp: 410, dmg: 48, cd: 1.6, range: 4.5, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest', art: 'art/archmage-staff.jpg' },
     dragon: { name: 'Dragon', role: 'Flying heavy (fire breath, AoE)', dmgType: 'Physical', armor: 'Heavy', cost: 300, flying: true,
       hp: 1410, dmg: 63, cd: 1.6, range: 3.5, speed: 1.92, size: 1.5, splash: 1.6, radius: 1.3, model: 'dragon', art: 'art/dragon-fire.jpg' },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
     // Pit Fiend: demon som kaster store ildkuler (range magic)
