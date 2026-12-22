@@ -2071,6 +2071,7 @@ ICONS.Melee = c => `<path d="M4 3l3.5.5L18 14l-2 2L5.5 6.5z" fill="${c}"/><path 
 ICONS.Ranged = c => `<circle cx="11" cy="13" r="8" fill="none" stroke="${c}" stroke-width="2"/><circle cx="11" cy="13" r="4" fill="none" stroke="${c}" stroke-width="2"/><circle cx="11" cy="13" r="1.4" fill="${c}"/><path d="M11 13 21 3M17 3h4v4" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
 CSSC.Melee = '#e8dcc0'; CSSC.Ranged = '#e8dcc0';
 // rekkevidde med kjøpte oppgraderinger (Longbow)
+const dmgWith = id => techsOf(id).reduce((v, t) => ME().hasTech(id, t.id) && t.dmgMult ? v * t.dmgMult : v, 1);
 const rangeWith = id => techsOf(id).reduce((v, t) => ME().hasTech(id, t.id) && t.rangeMult ? v * t.rangeMult : v, DATA.units[id].range);
 const rangeKey = d => d.range >= 2 ? 'Ranged' : 'Melee';
 const pct = v => Math.round(v * 100) + '%';
@@ -2208,12 +2209,12 @@ function renderSel() {
   if (G.phase === 'battle') { box.innerHTML = head + stats; rangeRing.visible = false; return; }
   const fresh = p.round === G.round;
   box.innerHTML = head + `<div class="chips">${unitChips(d)}</div>${stats}
-    <div class="st">Per figure: HP ${Math.round(s.hp / (d.pack || 1))} · damage ${Math.round(s.dmg / (d.pack || 1))} · range ${rng}</div>
+    <div class="st">Per figure: HP ${Math.round(s.hp / (d.pack || 1))} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type))} · range ${rng}</div>
     <div class="row"><button id="bUp" class="primary" ${up === null || !ready || me.supply < up ? 'disabled' : ''} title="${ready ? '' : 'Needs 100% XP from battles first'}">${up === null ? 'Max rank' : ready ? 'Rank up ' + up : 'Needs XP'}</button>
     <button id="bSell" ${fresh ? '' : 'disabled title="Only squads bought this round can be refunded"'}>${fresh ? 'Refund' : 'Locked'}</button></div>` +
     techsOf(p.type).map(t => { const own = me.hasTech(p.type, t.id);
       return `<div class="tech${own ? ' own' : ''}"><div><b>${t.name}</b><small>${t.desc} · all ${d.name} squads</small></div>
-      <button data-tech="${t.id}" data-ttype="${p.type}" ${own || !me.canBuyTech(p.type, t.id) ? 'disabled' : ''}>${own ? 'Owned' : 'Buy ' + me.techCost()}</button></div>`; }).join('') + (techsOf(p.type).some(t => !me.hasTech(p.type, t.id)) ? `<div class="st">Each upgrade you buy makes the next one cost 100 gold more.</div>` : '');
+      <button data-tech="${t.id}" data-ttype="${p.type}" ${own || !me.canBuyTech(p.type, t.id) ? 'disabled' : ''}>${own ? 'Owned' : 'Buy ' + me.techCost(p.type)}</button></div>`; }).join('') + (techsOf(p.type).some(t => !me.hasTech(p.type, t.id)) ? `<div class="st">An upgrade costs the same as the unit, plus 100 gold for each upgrade you already own.</div>` : '');
   const c = squadCenter(SIDE(), p, ME().slot);
   rangeRing.visible = true; rangeRing.scale.setScalar(rng + 0.3); rangeRing.position.set(c.x, 0.05, c.z);
 }

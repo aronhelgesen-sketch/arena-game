@@ -15,7 +15,7 @@ var ARENA = {
   startSupply: 350,                     // Aron 21.12
   income: function (round) { return 150 + 40 * round; },   // supply etter hver runde (priser 100/200/300/400 siden 22.12)
   deployTime: 45, battleTime: function (round) { return 90 + 5 * round; }, maxRounds: 12,
-  techCost: function (owned) { return 100 + 100 * owned; },   // pris på oppgraderinger (Aron 22.12): 100 for den første, 100 mer for hver du allerede har
+  techCost: function (type, owned) { return squadCost(type) + 100 * owned; },   // pris på oppgraderinger (Aron 22.12): det samme som uniten koster, og 100 mer for hver oppgradering du allerede har
   maxUnlocked: 6, unlockCost: 75,       // alle units i én pool: start med én type, lås opp flere (maks 6)
   // hvor mange figurer en kjøpt squad har. Prisen (cost i data.js) gjelder hele squaden, og stats (hp, dmg) gjelder hver figur.
   squad: { shieldbearer: 4, crossbowman: 3, mortar: 3, priest: 1, greatsword: 2, catapult: 1,
@@ -78,14 +78,14 @@ Army.prototype.unlock = function (type) {
 // Tech-oppgraderinger (som i Mechabellum): kjøpes én gang per unit-type, gjelder alle squads av typen
 function techsOf(type) { return DATA.units[type].techs || []; }
 Army.prototype.hasTech = function (type, id) { return this.techs.indexOf(type + ':' + id) >= 0; };
-Army.prototype.techCost = function () { return ARENA.techCost(this.techs.length); };
+Army.prototype.techCost = function (type) { return ARENA.techCost(type, this.techs.length); };
 Army.prototype.canBuyTech = function (type, id) {
   var t = techsOf(type).find(function (x) { return x.id === id; });
-  return !!t && this.unlocked.indexOf(type) >= 0 && !this.hasTech(type, id) && this.supply >= this.techCost();
+  return !!t && this.unlocked.indexOf(type) >= 0 && !this.hasTech(type, id) && this.supply >= this.techCost(type);
 };
 Army.prototype.buyTech = function (type, id) {
   if (!this.canBuyTech(type, id)) return false;
-  this.supply -= this.techCost(); this.techs.push(type + ':' + id); return true;
+  this.supply -= this.techCost(type); this.techs.push(type + ':' + id); return true;
 };
 // Hver figur står på sin egen rute, alle på én rekke: 1 figur 1x1, 2 figurer 2x1, 3 figurer 3x1, 4 figurer 4x1.
 function footprint(type) { return { w: Math.min(figures(type), 4), h: 1 }; }
@@ -156,7 +156,7 @@ Battle.prototype.reset = function () {
           id: 'a' + ai + '_' + p.id + '_' + k, owner: ai, side: A.side, team: A.side === 0 ? 'u' : 'e',
           pid: p.id, place: p, type: p.type, def: d, level: p.level, growth: p.growth || 0, fresh: p.round,
           x: c.x, z: c.z, hx: c.x, hz: c.z,
-          hp: hp, maxHp: hp, dmg: s.dmg / pack, cd: s.cd / (T.rapid || 1), range: s.range * (T.rangeMult || 1), heal: s.heal, tech: T, sunderT: 0, tauntT: 0, tauntBy: null, roarT: 0, guardT: 0, ward: 0, wardT: 0, airT: 1.5 + k * 0.3, beamT: T.beam ? T.beamFirst : 0, impT: d.imps ? d.imps.every : 0, imps: 0, cometT: T.comet ? T.cometFirst : 0, burnT: 0, stealthT: 0, faded: false, shattered: false, share: d.splits ? 0.5 : 1,
+          hp: hp, maxHp: hp, dmg: s.dmg / pack * (T.dmgMult || 1), cd: s.cd / (T.rapid || 1), range: s.range * (T.rangeMult || 1), heal: s.heal, tech: T, sunderT: 0, tauntT: 0, tauntBy: null, roarT: 0, guardT: 0, ward: 0, wardT: 0, airT: 1.5 + k * 0.3, beamT: T.beam ? T.beamFirst : 0, impT: d.imps ? d.imps.every : 0, imps: 0, cometT: T.comet ? T.cometFirst : 0, burnT: 0, stealthT: 0, faded: false, shattered: false, share: d.splits ? 0.5 : 1,
           speed: d.speed, dmgType: d.dmgType, armor: d.armor, radius: d.radius || 0.35 * 1.5 * d.size * (pack > 1 ? 0.8 : 1),   // kollisjonsradius (+50 %)
           cdT: 0.2 + k * 0.07, healT: 0, rootT: d.root ? 1 : 0, stun: 0, charm: 0, alive: true,
           target: null, retarget: 0, flying: !!d.flying, moving: false, curseT: 0, curseAmt: 0, hasteT: 0,
@@ -219,7 +219,7 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   // Holy Ward (Field Priest-tech): skjoldet tar skaden først
   if (t.ward > 0) { var ab = Math.min(t.ward, a); t.ward -= ab; a -= ab; if (t.ward <= 0) this.events.push({ k: 'wardbreak', e: t }); }
   // Thorns (Cinder Knight): nærkampangripere får en del av skaden tilbake
-  if (!raw && !effect && t.def.thorns && src.alive && src.range < 2) this.damage(t, src, a * t.def.thorns, true);
+  if (!raw && !effect && t.def.thorns && src.alive && src.range < 2) this.damage(t, src, a * (t.tech.thorns || t.def.thorns), true);
   if (t.tech.vanish && !t.faded) a = Math.min(a, Math.max(0, t.hp - t.maxHp * t.tech.vanish) || a);
   var done = Math.min(a, Math.max(0, t.hp));
   if (src.place) { src.place.dmgDone = (src.place.dmgDone || 0) + done; src.place.waveDmg = (src.place.waveDmg || 0) + done; }
@@ -231,7 +231,7 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   // Vanish (Great Eagle-tech): én gang per kamp, når HP faller til 25 %, mister alle fiender målet sitt på ørnen
   // Treffet som utløser den, kan ikke ta mer enn ned til 25 %, ellers ville store treff drept den før den rakk å forsvinne.
   if (t.tech.vanish && !t.faded && t.hp <= t.maxHp * t.tech.vanish + 0.01) {
-    t.faded = true; t.stealthT = t.tech.vanishDur;
+    t.faded = true; t.stealthT = t.tech.vanishDur; t.hp = Math.min(t.maxHp, t.hp + t.maxHp * (t.tech.vanishHeal || 0));
     this.entities.forEach(function (o) { if (o.target === t) { o.target = null; o.retarget = 0; } });
     this.events.push({ k: 'vanish', e: t, x: t.x, z: t.z });
   }
@@ -621,7 +621,7 @@ function arenaAIBasic(me, opps, round, rng) {
   me.unlocked.forEach(function (type) {
     techsOf(type).forEach(function (t) {
       var have = me.placed.filter(function (p) { return p.type === type; }).length;
-      if (have >= 2 && oppRanged >= 2 && me.supply >= me.techCost() + 100) me.buyTech(type, t.id);
+      if (have >= 2 && oppRanged >= 2 && me.supply >= me.techCost(type) + 100) me.buyTech(type, t.id);
     });
   });
   var ids = me.unlocked;
