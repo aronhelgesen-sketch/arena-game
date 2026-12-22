@@ -8,7 +8,8 @@ var ARENA = {
   castleHp: function (round) { return 600 + 500 * round; },   // vokser med rundene, fordi hærene gjør det (x antall spillere på laget)
   castleLane: 6,                        // en side er ryddet når ingen fiende er nærmere enn dette sidelengs (en fjerdedel av bredden til hver side)
   castleGuard: 6,                       // figurer som alt slår på borgen, snur bare for fiender så nær
-  castleZ: 1.9,                         // hvor langt utenfor banen muren står
+  castleZ: 1.9,                         // hvor langt utenfor banen borgen står
+  castleHalf: 3,                        // borgen er 6 m bred, midt på muren. Bare den kan angripes, ikke muren ved siden av
   broken: { speed: 0.2, dmg: 0.1, taken: 1.5 },   // borgen ødelagt: -80 % fart, -90 % skade, tar 50 % mer skade resten av kampen
   startHp: 100,                         // Commander HP
   startSupply: 350,                     // Aron 21.12
@@ -434,7 +435,7 @@ Battle.prototype.step = function (dt) {
 
     var t3 = e.target; e.moving = false;
     if (!t3) continue;
-    var aimX = t3.castle ? Math.max(0.5, Math.min(ARENA.width - 0.5, e.x)) : t3.x;   // muren kan angripes langs hele bredden
+    var aimX = t3.castle ? Math.max(t3.x - ARENA.castleHalf, Math.min(t3.x + ARENA.castleHalf, e.x)) : t3.x;   // nærmeste punkt på borgen
     var dx = aimX - e.x, dz = t3.z - e.z, dist = Math.sqrt(dx * dx + dz * dz) || 0.001;
     var reach = e.range + t3.radius + e.radius * 0.5;
     e.face = Math.atan2(dx, dz);
