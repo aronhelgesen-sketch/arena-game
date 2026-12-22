@@ -2073,17 +2073,16 @@ CSSC.Melee = '#e8dcc0'; CSSC.Ranged = '#e8dcc0';
 // rekkevidde med kjøpte oppgraderinger (Longbow)
 const rangeWith = id => techsOf(id).reduce((v, t) => ME().hasTech(id, t.id) && t.rangeMult ? v * t.rangeMult : v, DATA.units[id].range);
 const rangeKey = d => d.range >= 2 ? 'Ranged' : 'Melee';
-ICONS.Flying = c => `<path d="M12 10.5C10 6 6 3.6 1.5 4c.4 3.4 1.6 5.6 3.6 6.8-.8.3-1.4.4-2 .3 1 2 2.6 3.1 4.6 3.3-.5.5-1 .8-1.6.9 1.8 1.3 4 1.2 5.9-.6z" fill="${c}"/><path d="M12 10.5C14 6 18 3.6 22.5 4c-.4 3.4-1.6 5.6-3.6 6.8.8.3 1.4.4 2 .3-1 2-2.6 3.1-4.6 3.3.5.5 1 .8 1.6.9-1.8 1.3-4 1.2-5.9-.6z" fill="${c}"/><path d="M12 9.5l1.6 5.5-1.6 5-1.6-5z" fill="${c}"/>`; CSSC.Flying = '#9fd8ff';
 const pct = v => Math.round(v * 100) + '%';
 const TIPS = {
   Physical: () => 'Physical damage (reduced by armor)', Spell: () => 'Spell damage (ignores armor, reduced by Magic armor)',
-  Magic: () => `Magic armor: ${pct(DATA.magicArmor)} less Spell damage`, Flying: () => 'Flying: can only be hit by ranged units and other flyers'
+  Magic: () => `Magic armor: ${pct(DATA.magicArmor)} less Spell damage`
 };
 const tipOf = k => TIPS[k] ? TIPS[k]() : `${k} armor: ${pct(1 - DATA.matrix.Physical[k])} less Physical damage`;
 const iconChip = (k, tip = tipOf(k)) => `<span class="chip only" data-tip="${tip}" title="" role="img" aria-label="${tip}">${chipIcon(k)}</span>`;   // bare ikon, med tekst når man holder over
 const rangeChip = (d, label) => `<span class="chip${label ? '' : ' only'}" title="${rangeKey(d)} (range ${d.range})">${chipIcon(rangeKey(d))}${label ? rangeKey(d) : ''}</span>`;
-const unitChips = d => chip(d.dmgType, d.dmgType) + armorChips(d) + (d.flying ? chip('Flying', 'Flying') : '') + rangeChip(d);
-const cardChips = d => iconChip(d.dmgType) + iconChip(d.armor) + (d.magicArmor ? iconChip('Magic') : '') + (d.flying ? iconChip('Flying') : '');
+const unitChips = d => chip(d.dmgType, d.dmgType) + armorChips(d) + rangeChip(d);
+const cardChips = d => iconChip(d.dmgType) + iconChip(d.armor) + (d.magicArmor ? iconChip('Magic') : '');
 // på kortene står melee/ranged som et lite merke oppe til høyre
 const rangeBadge = d => `<span class="rbadge" data-tip="${rangeKey(d)}: range ${d.range}" title="" role="img" aria-label="${rangeKey(d)}">${chipIcon(rangeKey(d))}</span>`;
 // Liten tekstboks over ikonene. På mobil vises den når man trykker på ikonet, og forsvinner av seg selv.
@@ -2232,7 +2231,7 @@ function renderFoe() {
   const box = $('foe'), e = G.foe;
   if (!e || (G.phase !== 'deploy' && G.phase !== 'battle')) { box.style.display = 'none'; return; }
   const d = e.def;
-  box.innerHTML = `<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${armorChips(d, ' armor')}${d.flying ? chip('Flying', 'Flying') : ''}${rangeChip(d, true)}</span>`;
+  box.innerHTML = `<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${armorChips(d, ' armor')}${rangeChip(d, true)}</span>`;
   box.style.display = 'block';
 }
 function pickFoe(ev) {
