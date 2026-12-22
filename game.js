@@ -2516,6 +2516,7 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bZoomOut') zoomBy(1 / 1.4);
   else if (b.id === 'bZoom0') resetZoom();
   else if (b.id === 'bStart') startBattle();
+  else if (b.id === 'bToNet') $('netHead').scrollIntoView({ behavior: 'smooth' });
   else if (b.id === 'bRnd') $('seed').value = newSeed();
   else if (b.id === 'bHost') netOpen('host', Math.random().toString(36).slice(2, 7), '1v1');
   else if (b.id === 'bHost2') netOpen('host', Math.random().toString(36).slice(2, 7), '2v2');
@@ -2600,7 +2601,7 @@ window.__pt = (x, z) => { const v = new THREE.Vector3(x, 0, z).project(camera), 
 window.__G = G; window.__R = renderer; window.__P = [SPARKS, SMOKE]; window.__meshes = meshes; window.__NET = NET;   // hjelp for automatiske tester
 
 // ---------- Start ----------
-renderStarts(); renderDmgTip(); $('ver').textContent = 'Version ' + (window.GAME_VERSION || '?');
+renderStarts(); renderDmgTip(); $('ver').textContent = 'Prototype · version ' + (window.GAME_VERSION || '?');
 $('seed').value = newSeed();
 placeCamera();
 // En liten demo bak startskjermen

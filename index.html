@@ -6,7 +6,7 @@
 <title>Arena prototype</title>
 <meta name="claude:search" content="Playable 3D arena auto-battler prototype built with Three.js. Two armies deploy on opposite sides of one battlefield, then fight automatically. Squads persist between rounds, gold grows each round, surviving enemies damage your Commander. Iron Clan soldiers against Wildwood beasts, with a damage/armor matrix and unit levels.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700;800&family=Alegreya+Sans+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#16120e;--panel:rgba(26,21,16,.93);--line:rgba(241,232,216,.14);--ink:#f1e8d8;--dim:#bfb29c;--acc:#e4572e;--gold:#f2c14e;
 --slash:#e4572e;--pierce:#f2c14e;--magic:#9b7bff;--heavy:#8794a8;--medium:#b07f50;--light:#e6d7a3;--you:#3d8bfd;--foe:#e0453a}
@@ -173,6 +173,90 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
 .cmd{display:flex;align-items:center;gap:6px;font-size:14px}
 .cmd .bar{width:90px}
 .cmd.ai .bar i{background:var(--foe)}
+/* == SKIN: laget av skin.py == */
+:root{--btn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cdefs%3E%3ClinearGradient id='r' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d9b26a'/%3E%3Cstop offset='0.35' stop-color='%238f6a35'/%3E%3Cstop offset='1' stop-color='%234a331a'/%3E%3C/linearGradient%3E%3ClinearGradient id='f' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%234b4038'/%3E%3Cstop offset='0.5' stop-color='%23352c26'/%3E%3Cstop offset='1' stop-color='%23231c18'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%23080504'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='url(%23r)'/%3E%3Cpath d='M10.4 4H37.6L44 10.4V37.6L37.6 44H10.4L4 37.6V10.4Z' fill='%230d0806'/%3E%3Cpath d='M11.100000000000001 5.2H36.9L42.8 11.100000000000001V36.9L36.9 42.8H11.100000000000001L5.2 36.9V11.100000000000001Z' fill='url(%23f)'/%3E%3Cpath d='M12 6.2H36' stroke='%23cdb893' stroke-opacity='.55'/%3E%3C/svg%3E");--btnh:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cdefs%3E%3ClinearGradient id='r' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffe9a6'/%3E%3Cstop offset='0.4' stop-color='%23dca53f'/%3E%3Cstop offset='1' stop-color='%237d541a'/%3E%3C/linearGradient%3E%3ClinearGradient id='f' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2362523f'/%3E%3Cstop offset='0.5' stop-color='%2346392c'/%3E%3Cstop offset='1' stop-color='%232d241c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%23080504'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='url(%23r)'/%3E%3Cpath d='M10.4 4H37.6L44 10.4V37.6L37.6 44H10.4L4 37.6V10.4Z' fill='%230d0806'/%3E%3Cpath d='M11.100000000000001 5.2H36.9L42.8 11.100000000000001V36.9L36.9 42.8H11.100000000000001L5.2 36.9V11.100000000000001Z' fill='url(%23f)'/%3E%3Cpath d='M12 6.2H36' stroke='%23ffe9b8' stroke-opacity='.55'/%3E%3C/svg%3E");--btnon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cdefs%3E%3ClinearGradient id='r' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffe9a6'/%3E%3Cstop offset='0.4' stop-color='%23dca53f'/%3E%3Cstop offset='1' stop-color='%237d541a'/%3E%3C/linearGradient%3E%3ClinearGradient id='f' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233a2a12'/%3E%3Cstop offset='0.5' stop-color='%236b4c18'/%3E%3Cstop offset='1' stop-color='%23a5782a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%23080504'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='url(%23r)'/%3E%3Cpath d='M10.4 4H37.6L44 10.4V37.6L37.6 44H10.4L4 37.6V10.4Z' fill='%230d0806'/%3E%3Cpath d='M11.100000000000001 5.2H36.9L42.8 11.100000000000001V36.9L36.9 42.8H11.100000000000001L5.2 36.9V11.100000000000001Z' fill='url(%23f)'/%3E%3Cpath d='M12 6.2H36' stroke='%231c1206' stroke-opacity='.55'/%3E%3C/svg%3E");--pri:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cdefs%3E%3ClinearGradient id='r' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffe9a6'/%3E%3Cstop offset='0.4' stop-color='%23dca53f'/%3E%3Cstop offset='1' stop-color='%237d541a'/%3E%3C/linearGradient%3E%3ClinearGradient id='f' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23e0562f'/%3E%3Cstop offset='0.48' stop-color='%23b0301a'/%3E%3Cstop offset='1' stop-color='%236d150f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%23080504'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='url(%23r)'/%3E%3Cpath d='M10.4 4H37.6L44 10.4V37.6L37.6 44H10.4L4 37.6V10.4Z' fill='%230d0806'/%3E%3Cpath d='M11.100000000000001 5.2H36.9L42.8 11.100000000000001V36.9L36.9 42.8H11.100000000000001L5.2 36.9V11.100000000000001Z' fill='url(%23f)'/%3E%3Cpath d='M12 6.2H36' stroke='%23ffc29a' stroke-opacity='.55'/%3E%3C/svg%3E");--prih:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cdefs%3E%3ClinearGradient id='r' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6d0'/%3E%3Cstop offset='0.4' stop-color='%23f5c65a'/%3E%3Cstop offset='1' stop-color='%23a8742a'/%3E%3C/linearGradient%3E%3ClinearGradient id='f' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f97a45'/%3E%3Cstop offset='0.48' stop-color='%23cf4021'/%3E%3Cstop offset='1' stop-color='%238a1e13'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 0H40L48 8V40L40 48H8L0 40V8Z' fill='%23080504'/%3E%3Cpath d='M8.9 1.5H39.1L46.5 8.9V39.1L39.1 46.5H8.9L1.5 39.1V8.9Z' fill='url(%23r)'/%3E%3Cpath d='M10.4 4H37.6L44 10.4V37.6L37.6 44H10.4L4 37.6V10.4Z' fill='%230d0806'/%3E%3Cpath d='M11.100000000000001 5.2H36.9L42.8 11.100000000000001V36.9L36.9 42.8H11.100000000000001L5.2 36.9V11.100000000000001Z' fill='url(%23f)'/%3E%3Cpath d='M12 6.2H36' stroke='%23ffe0c4' stroke-opacity='.55'/%3E%3C/svg%3E");--frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f0cf86'/%3E%3Cstop offset='.5' stop-color='%23a87b3b'/%3E%3Cstop offset='1' stop-color='%235a3e1e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none'%3E%3Crect x='10' y='10' width='52' height='52' stroke='%23080504' stroke-width='6'/%3E%3Crect x='10' y='10' width='52' height='52' stroke='%239a7138' stroke-width='3'/%3E%3Cpath d='M8.8 62V8.8H62' stroke='%23e2bd77' stroke-width='.8'/%3E%3Crect x='15.5' y='15.5' width='41' height='41' stroke='%23c79a52' stroke-opacity='.35'/%3E%3C/g%3E%3Cg transform='translate(10 10)'%3E%3Cpath d='M0-9L9 0L0 9L-9 0Z' fill='%23080504'/%3E%3Cpath d='M0-7.4L7.4 0L0 7.4L-7.4 0Z' fill='url(%23g)'/%3E%3Cpath d='M0-4L4 0L0 4L-4 0Z' fill='%235d1a12'/%3E%3Cpath d='M0-4L4 0H-4Z' fill='%23c4472c'/%3E%3C/g%3E%3Cg transform='translate(62 10)'%3E%3Cpath d='M0-9L9 0L0 9L-9 0Z' fill='%23080504'/%3E%3Cpath d='M0-7.4L7.4 0L0 7.4L-7.4 0Z' fill='url(%23g)'/%3E%3Cpath d='M0-4L4 0L0 4L-4 0Z' fill='%235d1a12'/%3E%3Cpath d='M0-4L4 0H-4Z' fill='%23c4472c'/%3E%3C/g%3E%3Cg transform='translate(10 62)'%3E%3Cpath d='M0-9L9 0L0 9L-9 0Z' fill='%23080504'/%3E%3Cpath d='M0-7.4L7.4 0L0 7.4L-7.4 0Z' fill='url(%23g)'/%3E%3Cpath d='M0-4L4 0L0 4L-4 0Z' fill='%235d1a12'/%3E%3Cpath d='M0-4L4 0H-4Z' fill='%23c4472c'/%3E%3C/g%3E%3Cg transform='translate(62 62)'%3E%3Cpath d='M0-9L9 0L0 9L-9 0Z' fill='%23080504'/%3E%3Cpath d='M0-7.4L7.4 0L0 7.4L-7.4 0Z' fill='url(%23g)'/%3E%3Cpath d='M0-4L4 0L0 4L-4 0Z' fill='%235d1a12'/%3E%3Cpath d='M0-4L4 0H-4Z' fill='%23c4472c'/%3E%3C/g%3E%3C/svg%3E");--stone:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.11 .14' numOctaves='4' seed='9' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.6' lighting-color='%238d7a66'%3E%3CfeDistantLight azimuth='235' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");--i-swords:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cg transform='rotate(45 12 12)'%3E%3Cpath d='M12 0l1.9 3v11.600h-3.800V3z'/%3E%3Cpath d='M6.800 15.200h10.400v2h-10.400zM11 17.200h2v3.600h-2z'/%3E%3Ccircle cx='12' cy='21.800' r='1.700'/%3E%3C/g%3E%3Cg transform='rotate(-45 12 12)'%3E%3Cpath d='M12 0l1.9 3v11.600h-3.800V3z'/%3E%3Cpath d='M6.800 15.200h10.400v2h-10.400zM11 17.200h2v3.600h-2z'/%3E%3Ccircle cx='12' cy='21.800' r='1.700'/%3E%3C/g%3E%3C/svg%3E");--i-again:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath d='M19.5 12a7.5 7.5 0 1 1-2.4-5.5M17.6 2.6v4.4h-4.4' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");--i-shield:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath d='M12 2l8.5 2.8v6.4c0 5.2-3.6 8.8-8.5 10.8-4.9-2-8.5-5.6-8.5-10.8V4.8z'/%3E%3C/svg%3E");--i-eye:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath d='M2 12c3-5 6.5-7 10-7s7 2 10 7c-3 5-6.500 7-10 7s-7-2-10-7z' fill='none' stroke='%23000' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='3.2'/%3E%3C/svg%3E");--title:'Grenze Gotisch','Alegreya Sans SC',serif;--panel:#1b1613}
+/* knapper: hele flaten er en SVG med avskårne hjørner, metallkant og fylt midte. Kortene (.card, .fac) er unntatt. */
+button:not(.card):not(.fac){position:relative;border:1px solid transparent;border-image:var(--btn) 14 fill/12px;background:none;border-radius:0;color:#f3e6c8;font-weight:700;text-shadow:0 1px 2px #000;padding:0 18px;transition:filter .12s,transform .06s}
+button:not(.card):not(.fac):hover:not(:disabled){border-image-source:var(--btnh);background:none;color:#fff3d2;filter:drop-shadow(0 0 7px rgba(242,193,78,.4))}
+button:not(.card):not(.fac):active:not(:disabled){transform:translateY(1px);filter:brightness(.88)}
+button.primary:not(.card):not(.fac){border-image-source:var(--pri);color:#fff4dc}
+button.primary:not(.card):not(.fac):hover:not(:disabled){border-image-source:var(--prih);color:#fff;filter:drop-shadow(0 0 10px rgba(255,110,50,.6))}
+button:not(.card):not(.fac):disabled{opacity:1;filter:saturate(.25) brightness(.62)}
+#hud .sp button.on,#hud .sp button.on:hover{border-image-source:var(--btnon);background:none;color:#ffeab4}
+#bRestart.confirm{border-image-source:var(--pri);background:none;border-color:transparent}
+#bStart::before,#bGo::before,#bRestart::before,#dmgT::before,#bNetGo::before{content:"";display:inline-block;width:1.1em;height:1.1em;margin-right:.45em;vertical-align:-.18em;background:currentColor;-webkit-mask:var(--i-swords) center/contain no-repeat;mask:var(--i-swords) center/contain no-repeat}
+#bRestart::before{-webkit-mask-image:var(--i-again);mask-image:var(--i-again)}#dmgT::before{-webkit-mask-image:var(--i-shield);mask-image:var(--i-shield)}
+
+/* paneler: mørk stein i en ramme av metall med nagler */
+#info,#sel,#foe,#unlock,.ov .box,#hud .dmgt .tip{background:var(--stone),linear-gradient(#1c1613,#0e0a08);background-clip:border-box;border:12px solid transparent;border-image:var(--frame) 20/20px;border-radius:0;padding:10px 12px;box-shadow:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
+#info,#sel,#foe,#unlock,.ov .box,#hud .dmgt .tip{background-clip:padding-box;background-origin:border-box}
+#info,#sel,#foe,#unlock,.ov .box,#hud .dmgt .tip{outline:0}
+#foe{border-image-source:var(--frame)}
+h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
+#info h2,#sel h3,#foe h3,#unlock .uh h3,.online h3,.box>h2{font-weight:700;color:#f3d793;text-shadow:0 2px 3px #000}
+#info h2{font-size:30px}#sel h3,#foe h3{font-size:28px}#unlock .uh h3{font-size:30px}
+#foe .who{text-transform:none;letter-spacing:0;font-size:14px}
+.kills div,.tech,.xp,#end .grid div,.online{background:rgba(0,0,0,.36);border:1px solid #4d3a22;border-radius:3px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.tech{padding:9px 10px}.tech b{color:#f3d793}.tech.own{border-color:#d9a93a;box-shadow:inset 0 0 14px rgba(217,169,58,.22)}
+.kills b,#end .grid b{font-family:var(--title);font-weight:700;font-size:28px}
+.xp{height:20px;border-radius:3px}.xp span{line-height:18px;text-shadow:0 1px 2px #000}
+.chips .chip{border-color:rgba(214,168,84,.32)}
+#msg{background:var(--stone),linear-gradient(#33281f,#17110d);border:1px solid #b3894a;box-shadow:0 0 0 2px #0b0705,0 8px 20px rgba(0,0,0,.5);border-radius:3px;color:#f8e6bd;padding:9px 22px}
+#tipbox{border-radius:3px;border-color:#b3894a;box-shadow:0 0 0 2px #0b0705,0 6px 18px rgba(0,0,0,.5)}
+
+#info:empty{display:none}
+#sel{max-height:calc(100% - 20px);overflow:auto;width:min(290px,calc(100% - 20px));padding:4px 10px 6px}#sel h3{font-size:25px;margin-top:-2px}#sel .st:last-child{font-size:13px;line-height:1.3}#sel .kills div{padding:4px 10px}#sel .tech{margin-top:9px}
+/* topplinja og kortlinja: samme stein, med et metallbånd mot banen */
+#hud,#shop{background:var(--stone),linear-gradient(#1f1815,#100c0a)}
+#hud{border:0;padding:8px 14px 12px;box-shadow:inset 0 -1px #080504,inset 0 -3px #8a6533,inset 0 -4px #e2bd77,inset 0 -5px #080504,0 6px 16px rgba(0,0,0,.45)}
+#shop{border:0;padding:14px 12px 10px;box-shadow:inset 0 1px #080504,inset 0 2px #e2bd77,inset 0 4px #8a6533,inset 0 5px #080504}
+#hud .wave{font-size:32px;font-weight:700;color:#f3d793;text-shadow:0 2px 3px #000}
+#hud{gap:6px 12px}#hud .phase{color:#d8c9ac;min-width:6.4em}#hud .stat,#hud .phase,#hud .inc,#hud button{white-space:nowrap}
+.gold{font-size:23px;text-shadow:0 1px 2px #000}
+.gold::before{content:"";width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff3b8 0 10%,transparent 32%),radial-gradient(circle,#e9ae34 0 46%,#9a6416 50% 56%,#f6cf62 60% 66%,#8a5814 70%);box-shadow:0 1px 3px #000}
+.cmd{font-weight:700}
+.cmd::before{content:"";width:20px;height:22px;background:linear-gradient(#86b8ff,#1f56b8);-webkit-mask:var(--i-shield) center/contain no-repeat;mask:var(--i-shield) center/contain no-repeat}
+.cmd.ai::before{background:linear-gradient(#ff9a86,#a82318)}
+.cmd .bar{width:clamp(64px,5.4vw,130px);height:16px;border-radius:2px;background:#0c0806;border:1px solid #080504;box-shadow:0 0 0 1px #a27a40,0 0 0 2px #080504;margin:0 3px}
+.cmd .bar i{background:linear-gradient(#8fc0ff,#3d8bfd 45%,#1c4fa8)}.cmd.ai .bar i{background:linear-gradient(#ff9d8a,#e0453a 45%,#8c1d15)}
+#hud .dmgt{border:1px solid transparent;border-image:var(--btn) 14 fill/12px;border-radius:0;padding:9px 16px;color:#f3e6c8;text-shadow:0 1px 2px #000}
+#hud .dmgt:hover{border-image-source:var(--btnh)}#hud .dmgt .tip{text-shadow:none}
+#zoom button{background:none}#zoom button:hover:not(:disabled){background:none}
+#hud .sp{gap:4px}#hud .sp button{padding:0 11px}#hud .sp #bStart{padding:0 18px;font-size:18px;min-height:48px}#hud .sp #bRestart{margin:0 3px}
+.unl b{font-family:var(--title);font-size:30px;font-weight:700;color:#f3d793;line-height:1}
+.card.plus{border:1px solid transparent;border-image:var(--btn) 14 fill/14px;background:none;border-radius:0}
+.card.plus:hover:not(:disabled){border-image-source:var(--btnh);background:none;filter:drop-shadow(0 0 8px rgba(242,193,78,.45))}
+.card.plus .pl{font-size:54px;text-shadow:0 0 14px rgba(242,193,78,.55),0 2px 3px #000}
+
+/* startskjermen og sluttskjermen */
+.ov .box{width:min(980px,100%);padding:16px clamp(10px,3vw,30px) 22px}
+.hero{text-align:center;padding:8px 0 6px}
+.hero::before{content:"";display:block;width:74px;height:74px;margin:0 auto -4px;background:linear-gradient(#ffe9a6,#c8912f 60%,#7d541a);-webkit-mask:var(--i-swords) center/contain no-repeat;mask:var(--i-swords) center/contain no-repeat}
+.ov h1{font-size:clamp(58px,10vw,104px);font-weight:800;line-height:.9;background:linear-gradient(#fff0bd 15%,#e3ab43 55%,#8f5c1b 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 2px #000);padding-bottom:.08em}
+.ver{margin:2px 0 8px;font-size:14px}
+.hero .sub{margin:0 auto 16px;color:#d8c9ac}
+.play{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.play button{min-height:62px!important;font-size:21px;padding:0 30px!important}
+.seed{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:14px;font-size:14px;color:var(--dim)}
+.seed label{display:flex;align-items:center;gap:8px}
+.box>h2{font-size:34px;margin:26px 0 12px;display:flex;align-items:center;gap:16px;justify-content:center;text-align:center}
+.box>h2::before,.box>h2::after{content:"";flex:1;height:3px;background:linear-gradient(90deg,transparent,#a27a40);border-bottom:1px solid #080504}
+.box>h2::after{transform:scaleX(-1)}
+.seed input,.go input{font:inherit;font-size:16px;color:var(--ink);background:#0f0b08;border:1px solid #7b5b30;border-radius:2px;min-height:44px;padding:0 12px;width:9em;box-shadow:inset 0 2px 6px #000}
+.online{margin-top:0;padding:6px 18px 16px;text-align:center;background:none;border:0;box-shadow:none}.online p{max-width:66ch;margin:0 auto}.online .go{justify-content:center}
+.go .primary{margin-left:0}.how{margin-top:0;gap:10px 28px;font-size:15px}.how b{color:#f3d793}
+#end .box{text-align:center;width:min(720px,100%)}#end .go{justify-content:center}#end .grid div{padding:12px}
+.fac.art h3{font-size:18px;padding-right:24px}
+#view:has(#unlock:not([hidden])) #info{visibility:hidden}
+@media(max-height:780px) and (min-width:701px){#sel .st:last-child{display:none}#sel .kills small{display:none}#sel .row{margin-top:7px}}
+@media(max-width:1330px) and (min-width:701px){#hud .inc{display:none}}
+@media(max-width:700px){
+ #facs{grid-template-columns:1fr 1fr}#facs .fac{min-height:200px}#unlock .uh h3{white-space:nowrap;font-size:26px}
+ #hud .wave{font-size:24px}#hud .sp button,#hud .sp #bStart{padding:0 9px;font-size:15px;min-height:44px}#hud .sp #bStart{flex:1}#hud .sp #bRestart{margin:0}.cmd .bar{width:62px}#hud .phase{min-width:0}
+ #info,#sel,#foe,#unlock,.ov .box{border-width:9px;border-image-width:15px}#info{padding:4px 8px}#info h2{font-size:24px}#sel,#unlock{padding:6px 6px}
+ .ov{padding:8px}.play button{width:100%}.hero::before{width:56px;height:56px}#shop{padding-top:12px}
+}
+/* == SKIN SLUTT == */
 </style>
 </head>
 <body>
@@ -184,7 +268,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
     <span class="inc" id="hInc"></span>
     <span class="cmd"><span id="hMeL">You</span><span class="bar"><i id="hMe"></i></span><span id="hMeN"></span></span>
     <span class="cmd ai"><span id="hOppL">AI</span><span class="bar"><i id="hAi"></i></span><span id="hAiN"></span></span>
-    <span class="dmgt" tabindex="0" id="dmgT">⚔ Damage types
+    <span class="dmgt" tabindex="0" id="dmgT">Damage types
       <span class="tip" id="dmgTip"></span></span>
     <span class="sp">
       <button data-speed="1" class="on">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button>
@@ -205,18 +289,21 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
 
 <div class="ov" id="start">
   <div class="box">
-    <h1>Arena: prototype</h1>
-    <p class="ver" id="ver"></p>
-    <p class="sub">Two armies, one battlefield. Below are all the units. You start with none: in round 1 you unlock your first unit for 75 gold, and during the match you can unlock up to 6 unit types in total. Each round you spend gold on squads and place them in your half, then both armies fight on their own. Your squads stay for the rest of the match and come back at full health every round.</p>
-    <div class="facs" id="facs"></div>
-    <div class="go">
-      <label for="seed">Seed<input id="seed" inputmode="numeric" autocomplete="off"></label>
-      <button id="bRnd">New seed</button>
-      <button id="bGo2">2 vs 2 with AI teammate</button>
-      <button id="bGo" class="primary">Play 1 vs 1</button>
+    <div class="hero">
+      <h1>Arena</h1>
+      <p class="ver" id="ver"></p>
+      <p class="sub">Two armies, one battlefield. Spend gold on squads, place them in your half, and watch both armies fight on their own. Your squads stay for the whole match and come back at full health every round.</p>
+      <div class="play">
+        <button id="bGo" class="primary">Play 1 vs 1</button>
+        <button id="bGo2">2 vs 2 with AI teammate</button>
+        <button id="bToNet">Play with friends</button>
+      </div>
+      <div class="seed"><label for="seed">Match seed<input id="seed" inputmode="numeric" autocomplete="off"></label><button id="bRnd">New seed</button></div>
     </div>
+    <h2>Units</h2>
+    <div class="facs" id="facs"></div>
+    <h2 id="netHead">Play online with a friend</h2>
     <div class="online" id="online">
-      <h3>Play online with a friend</h3>
       <p>The host creates a game and sends the code. Friends type it and press Join. In 2 vs 2 the first friend becomes your teammate, the next ones your enemies, and empty places are played by the AI. Friends need access to this page.</p>
       <div class="go">
         <button id="bHost">Create 1 vs 1</button>
@@ -227,8 +314,9 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
       </div>
       <p class="net" id="netMsg" aria-live="polite"></p>
     </div>
+    <h2>How to play</h2>
     <div class="how">
-      <p><b>Unlock:</b> press the + field at the bottom to open the unit menu, then pick a unit to unlock it for 75 gold. You can have at most 6 unit types, so choose carefully.</p>
+      <p><b>Unlock:</b> you start with no units. Press the + field at the bottom to open the unit menu, then pick a unit to unlock it for 75 gold. You can have at most 6 unit types, so choose carefully.</p>
       <p><b>Deploy:</b> pick an unlocked squad (keys 1–6), then click a square in your half (the blue line marks the front).</p>
       <p><b>Hidden placement:</b> the AI deploys at the same time. You see its new squads when the battle starts.</p>
       <p><b>Damage:</b> Physical damage is reduced by armor (Heavy −50%, Medium −30%, Light −15%). Spell damage hits everything fully, except units with Magic armor (−30%). Read the enemy army and adapt.</p>
@@ -239,7 +327,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
       <p><b>Locked in:</b> squads stay where you put them. Only squads bought this round can be refunded.</p>
       <p><b>Commander HP:</b> every enemy figure left standing after a battle damages you. Reach 0 and you lose.</p>
     </div>
-    <p class="small">Same placeholder figures as the lane prototype. Blue ring = your army, red ring = the AI army.</p>
+    <p class="small">Blue ring = your army, red ring = the AI army.</p>
   </div>
 </div>
 
@@ -255,14 +343,14 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
   </div>
 </div>
 
-<script>var GAME_VERSION = "23.12 00:18";</script>
-<script src="data.js?v=1797981530"></script>
-<script src="sim.js?v=1797981530"></script>
-<script src="battle.js?v=1797981530"></script>
+<script>var GAME_VERSION = "23.12 00:27";</script>
+<script src="data.js?v=1797982066"></script>
+<script src="sim.js?v=1797982066"></script>
+<script src="battle.js?v=1797982066"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1797981530"></script>
-<script src="models.js?v=1797981530"></script>
-<script src="game.js?v=1797981530"></script>
+<script src="net-web.js?v=1797982066"></script>
+<script src="models.js?v=1797982066"></script>
+<script src="game.js?v=1797982066"></script>
 </body>
 </html>
