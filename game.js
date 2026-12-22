@@ -68,6 +68,31 @@ const wornTex = () => wornTex_ || (wornTex_ = canvasTex(512, (x, n) => {
   for (let k = 0; k < 2600; k++) { x.fillStyle = q() < 0.6 ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.16)'; x.fillRect(q() * n, q() * n, 1 + q() * 2, 1 + q() * 2); }
   for (let k = 0; k < 9; k++) { let X = q() * n, Y = q() * n; x.strokeStyle = 'rgba(30,26,22,0.45)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X, Y); for (let m = 0; m < 6; m++) { X += (q() - 0.5) * 30; Y += 8 + q() * 16; x.lineTo(X, Y); } x.stroke(); }
 }, 1, 1));
+// Brostein: firkantede heller i rette rader (én per rute på banen), smale fuger, litt slitte kanter, sprekker og mose.
+// Samme bilde brukes også som høydekart (bumpMap), så fugene ser dype ut når sola treffer.
+function flagstones(x, n, base, vary) {
+  const r = makeRng(n * 31 + base), cells = 8, cs = n / cells, u = n / 512;
+  x.fillStyle = '#17161a'; x.fillRect(0, 0, n, n);
+  for (let k = 0; k < 260; k++) { const v = 24 + r() * 22; x.fillStyle = `rgba(${v + 8},${v + 3},${v - 4},0.6)`; x.fillRect(r() * n, r() * n, 6 * u, 6 * u); }
+  for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
+    const px = i * cs + (0.7 + r() * 0.4) * u, py = j * cs + (0.7 + r() * 0.4) * u, w = cs - (1.7 + r() * 0.5) * u, h = cs - (1.7 + r() * 0.5) * u;
+    const v = base + (r() - 0.5) * vary, warm = (r() - 0.5) * 3, c = (k, al = 1) => `rgba(${v + k + warm | 0},${v + k + 1 | 0},${v + k + 4 - warm | 0},${al})`, seed = r();
+    for (const dx of [0, -n]) {
+      const q = makeRng(1 + Math.floor(seed * 1e6)), k = 2.5 * u, X = px + dx;
+      // hjørnene er slått litt av
+      const cut = [0, 1, 2, 3].map(() => (0.8 + q() * 1.6) * u), path = () => { x.beginPath(); x.moveTo(X + cut[0], py); x.lineTo(X + w - cut[1], py + q() * 0.3 * u); x.lineTo(X + w, py + cut[1]); x.lineTo(X + w - q() * 0.4 * u, py + h - cut[2]); x.lineTo(X + w - cut[2], py + h); x.lineTo(X + cut[3], py + h - q() * 0.3 * u); x.lineTo(X, py + h - cut[3]); x.lineTo(X, py + cut[0]); x.closePath(); };
+      x.save(); path(); x.fillStyle = c(0); x.fill(); x.clip();
+      const g = x.createLinearGradient(X, py, X + w * 0.4, py + h); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,0.14)'); x.fillStyle = g; x.fillRect(X, py, w, h);
+      for (let m = 0; m < 10; m++) { x.fillStyle = c((q() - 0.5) * 16, 0.28); x.beginPath(); x.ellipse(X + q() * w, py + q() * h, (3 + q() * 12) * u, (2 + q() * 7) * u, q() * 3, 0, 7); x.fill(); }
+      for (let m = 0; m < 34; m++) { x.fillStyle = q() < 0.6 ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.12)'; x.fillRect(X + q() * w, py + q() * h, (1 + q()) * u, (1 + q()) * u); }
+      x.lineWidth = 1.2 * u; x.strokeStyle = 'rgba(255,255,255,0.15)'; x.beginPath(); x.moveTo(X + 0.7 * u, py + h - k); x.lineTo(X + 0.7 * u, py + k); x.lineTo(X + k, py + 0.7 * u); x.lineTo(X + w - k, py + 0.7 * u); x.stroke();
+      x.strokeStyle = 'rgba(0,0,0,0.35)'; x.beginPath(); x.moveTo(X + k, py + h - 0.7 * u); x.lineTo(X + w - k, py + h - 0.7 * u); x.lineTo(X + w - 0.7 * u, py + k); x.stroke();
+      if (q() < 0.3) { let ax = X + q() * w, ay = py; x.lineWidth = 1.5 * u; x.strokeStyle = 'rgba(8,8,10,0.75)'; x.beginPath(); x.moveTo(ax, ay); for (let m = 0; m < 5; m++) { ax += (q() - 0.5) * 18 * u; ay += h / 5; x.lineTo(ax, ay); } x.stroke(); }
+      x.restore();
+    }
+  }
+  for (let k = 0; k < 46; k++) { const row = Math.floor(r() * cells) * cs, a = r() * n; for (let m = 0; m < 9; m++) { x.fillStyle = `rgba(${58 + r() * 30 | 0},${84 + r() * 34 | 0},${38 + r() * 16 | 0},0.5)`; x.beginPath(); x.arc(a + (r() - 0.5) * 26 * u, row + (r() - 0.5) * 2.4 * u, (0.5 + r() * 1.1) * u, 0, 7); x.fill(); } }
+}
 // Murstein: rader med hugget stein, mørke fuger, lyse kanter og striper der regnet har rent
 function bricks(x, n, base) {
   const r = makeRng(base * 7), rows = 8, rh = n / rows, u = n / 256;
@@ -471,15 +496,6 @@ function buildNature(grp) {
     M.compose(P, Q, S); tufts.setMatrixAt(ti, M); tufts.setColorAt(ti, cc.setHex(grassC[Math.floor(r() * (r() < 0.85 ? 4 : 5))])); ti++;
     if (r() < 0.02 && fi < 500) { S.setScalar(0.9 + r() * 0.7); M.compose(P, Q.identity(), S); flowers.setMatrixAt(fi, M); flowers.setColorAt(fi, cc.setHex(flowerC[Math.floor(r() * flowerC.length)])); fi++; }
   }
-  // lave gresstuster og løse steiner på selve banen: flest langs kantene, og aldri midt på en helle
-  const low = new THREE.InstancedMesh(tuftGeo, tufts.material, 900), peb = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.07, 0), mat(0x6f675c), 500), C2 = new THREE.Color(); let li = 0, pi = 0;
-  for (let i = 0; i < 9000; i++) {
-    const x = -0.9 + r() * (W + 1.8), z = -0.9 + r() * (D + 1.8), rim = Math.min(x + 1, W + 1 - x, z + 1, D + 1 - z), m = paveMask(x, z); if (m > 0.3) continue;
-    P.set(x, 0, z); E.set(r() * 0.3, r() * 6.3, r() * 0.3); Q.setFromEuler(E);
-    if (li < 900 && r() < 0.03 + 0.5 * Math.exp(-rim * 1.1)) { const sc = 0.5 + r() * 0.45; S.set(sc, sc * 0.75, sc); M.compose(P, Q, S); low.setMatrixAt(li, M); low.setColorAt(li++, C2.setHex([0x4a5a2a, 0x3c4e24, 0x6a6434, 0x57602e][i & 3])); }
-    else if (pi < 500 && r() < 0.07) { const sc = 0.35 + r() * r() * 1.1; S.set(sc, sc * 0.6, sc * (0.7 + r() * 0.5)); M.compose(P, Q, S); peb.setMatrixAt(pi, M); peb.setColorAt(pi++, C2.setScalar(0.75 + r() * 0.5)); }
-  }
-  low.count = li; peb.count = pi; low.receiveShadow = peb.receiveShadow = peb.castShadow = true; grp.add(low, peb);
   tufts.count = matchMedia('(pointer: coarse)').matches ? Math.round(ti * 0.55) : ti;   // litt tynnere gress på mobil og nettbrett
   flowers.count = fi; tufts.receiveShadow = true; grp.add(tufts, flowers);
 }
@@ -535,56 +551,23 @@ function buildSteps(grp) {
   }
   grp.add(window.ArenaModels ? window.ArenaModels.mergeStatic(group) : group);
 }
-// Bakken på banen: tråkket jord med flekker av leire og grus, og ujevne steinheller som ligger tett langs stiene mellom portene og spredt ellers.
-const paveMask = (x, z) => Math.max(1 - Math.abs(x - W / 2 - 1.9 * Math.sin(z * 0.19 + 0.6) - 0.8 * Math.sin(z * 0.47)) / 2.7, 0.95 - Math.abs(z - D / 2 - 1.5 * Math.sin(x * 0.24 + 1)) / 2.3, 0.62 * noise2(x * 3.6 + 7, z * 3.6 - 2) - 0.12);   // høyt tall = tett med heller
+// Hver rute får sin egen stein: en tilfeldig av de 64 på bildet, tilfeldig snudd, med sin egen gråtone. Da gjentar mønsteret seg aldri.
+// Store, svake flekker (støv og slitasje) går på tvers av rutene, så gulvet lever uten at det blir synlige soner.
+function fieldGeometry(MX, MZ) {
+  const cuts = (m, L) => { const o = [-m]; for (let i = Math.ceil(-m); i < L + m; i++) o.push(i); o.push(L + m); return o; }, xs = cuts(MX, W), zs = cuts(MZ, D), pos = [], uv = [], col = [], nor = [], r = makeRng(91);
+  const patch = (x, z) => 1 + 0.05 * noise2(x * 1.5 + 11, z * 1.5 - 4) + 0.025 * noise2(x * 4 - 3, z * 4 + 8);
+  for (let a = 0; a + 1 < xs.length; a++) for (let b = 0; b + 1 < zs.length; b++) {
+    const x0 = xs[a], x1 = xs[a + 1], z0 = zs[b], z1 = zs[b + 1], cx = Math.floor(x0), cz = Math.floor(z0), u = Math.floor(r() * 8), v = Math.floor(r() * 8), fx = r() < 0.5, fz = r() < 0.5, odd = r();
+    const tone = 1 + (r() - 0.5) * 0.17 + (odd < 0.06 ? -0.14 : odd > 0.95 ? 0.12 : 0), warm = (r() - 0.45) * 0.09;
+    const vert = (x, z) => { const p = x - cx, q = z - cz, k = tone * patch(x, z); pos.push(x, 0.01, z); nor.push(0, 1, 0); uv.push((u + (fx ? 1 - p : p)) / 8, (v + (fz ? 1 - q : q)) / 8); col.push(k * (1 + warm), k, k * (1 - warm)); };
+    vert(x0, z0); vert(x0, z1); vert(x1, z1); vert(x0, z0); vert(x1, z1); vert(x1, z0);
+  }
+  const g = new THREE.BufferGeometry(); for (const [n, v, s] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(v, s)); return g;
+}
+// Slagmarken: ett sammenhengende dekke av steinheller, én per rute. Det går så vidt inn under det nederste trappetrinnet.
 function buildField(grp) {
-  const M = STAIR.at + 0.3, w = W + M * 2, h = D + M * 2, r = makeRng(204), R = (a, b) => a + r() * (b - a), pxm = 3072 / Math.max(w, h);
-  const mk = k => { const c = document.createElement('canvas'); c.width = Math.round(w * pxm * k); c.height = Math.round(h * pxm * k); const x = c.getContext('2d'); x.scale(pxm * k, pxm * k); x.translate(M, M); return x; }, a = mk(1), b = mk(0.5);
-  // grunnfargen: myke overganger mellom flere jordtoner
-  const lo = document.createElement('canvas'), lw = lo.width = Math.round(w * 5), lh = lo.height = Math.round(h * 5), lx = lo.getContext('2d'), im = lx.createImageData(lw, lh), tones = [[72, 60, 46], [92, 78, 60], [106, 93, 74], [86, 80, 70], [64, 55, 43]];
-  for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) {
-    const x = i / 5 - M, z = j / 5 - M, v = Math.min(3.999, Math.max(0, 1.9 + 1.0 * noise2(x * 4.3 + 3, z * 4.3 - 8) + 0.55 * noise2(x * 13 - 4, z * 13 + 2))), q = Math.floor(v), f = v - q, A = tones[q], B = tones[q + 1], k = 0.93 + 0.1 * r();
-    for (let c = 0; c < 3; c++) im.data[(j * lw + i) * 4 + c] = (A[c] + (B[c] - A[c]) * f) * k; im.data[(j * lw + i) * 4 + 3] = 255;
-  }
-  lx.putImageData(im, 0, 0); a.imageSmoothingQuality = 'high'; a.drawImage(lo, -M, -M, w, h); b.fillStyle = '#808080'; b.fillRect(-M, -M, w, h);
-  const spot = (x, cx, cz, rx, rz, rot, col, al) => { x.save(); x.translate(cx, cz); x.rotate(rot); x.scale(rx, rz); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(0.65, `rgba(${col},${al * 0.7})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); }, any = () => [R(-M, W + M), R(-M, D + M)], area = w * h;
-  // glatte leireflekker, og groper og hauger som gir ujevnt terreng
-  for (let k = 0; k < area / 75; k++) { const [x, z] = any(), t = R(0, 3), s = R(0.8, 1.7); for (let i = 0; i < 6; i++) spot(a, x + R(-s, s), z + R(-s, s) * 0.7, s * R(0.6, 1), s * R(0.4, 0.8), t, '92,90,84', 0.3); }
-  for (let k = 0; k < area * 1.6; k++) { const [x, z] = any(), s = R(0.2, 0.9), up = r() < 0.5, t = r() * 3, q = R(0.5, 1); spot(b, x, z, s, s * q, t, up ? '255,255,255' : '0,0,0', 0.28); spot(a, x, z, s, s * q, t, up ? '150,130,102' : '48,37,27', 0.13); }
-  // grus, småstein, kvister og visne blader
-  for (let k = 0; k < area * 26; k++) { const [x, z] = any(), s = R(0.012, 0.05), dk = r() < 0.5; a.fillStyle = dk ? `rgba(46,36,27,${R(0.2, 0.5)})` : `rgba(${R(140, 180) | 0},${R(126, 160) | 0},${R(100, 130) | 0},${R(0.2, 0.5)})`; a.beginPath(); a.ellipse(x, z, s, s * R(0.5, 1), r() * 3, 0, 7); a.fill(); if (!dk) { b.fillStyle = 'rgba(255,255,255,0.4)'; b.beginPath(); b.arc(x, z, s, 0, 7); b.fill(); } }
-  a.lineCap = 'round'; for (let k = 0; k < area * 0.5; k++) { const [x, z] = any(), t = r() * 6.28, l = R(0.08, 0.3); a.strokeStyle = 'rgba(52,36,24,0.55)'; a.lineWidth = R(0.012, 0.025); a.beginPath(); a.moveTo(x, z); a.quadraticCurveTo(x + Math.cos(t) * l * 0.5 + R(-0.05, 0.05), z + Math.sin(t) * l * 0.5 + R(-0.05, 0.05), x + Math.cos(t) * l, z + Math.sin(t) * l); a.stroke(); }
-  for (let k = 0; k < area * 0.7; k++) { const [x, z] = any(); a.fillStyle = ['rgba(136,92,44,0.6)', 'rgba(110,74,38,0.6)', 'rgba(92,96,50,0.55)'][k % 3]; a.beginPath(); a.ellipse(x, z, R(0.03, 0.06), R(0.015, 0.03), r() * 3, 0, 7); a.fill(); }
-  // Steinhellene: et ujevnt Voronoi-mønster (hver stein eier plassen nærmest sitt midtpunkt), krympet litt så det blir jord imellom, med avrundede hjørner
-  const S = 0.66, seed = (i, j) => { const q = makeRng((i + 60) * 733 + (j + 60) * 9187); q(); return [(i + 0.5 + (q() - 0.5) * 0.86) * S, (j + 0.5 + (q() - 0.5) * 0.86) * S]; }, pos = [], nor = [], col = [], uv = [], e = STAIR.at - 0.02;
-  const vert = (x, y, z, nx, ny, nz, k, c, o) => { pos.push(x, y, z); nor.push(nx, ny, nz); col.push(c[0] * k, c[1] * k, c[2] * k); uv.push(o[0] + x / 1.7, o[1] + z / 1.7); };
-  for (let i = Math.floor(-M / S); i < (W + M) / S; i++) for (let j = Math.floor(-M / S); j < (D + M) / S; j++) {
-    const [cx, cz] = seed(i, j), m = paveMask(cx, cz), roll = r(); if (m < 0.12 + roll * 0.4 && roll > 0.05) continue;
-    let P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(q => [cx + q[0], cz + q[1]]);
-    const cut = (px, pz, nx, nz) => { const Q = []; for (let k = 0; k < P.length; k++) { const A = P[k], B = P[(k + 1) % P.length], da = (A[0] - px) * nx + (A[1] - pz) * nz, db = (B[0] - px) * nx + (B[1] - pz) * nz; if (da <= 0) Q.push(A); if (da * db < 0) { const t = da / (da - db); Q.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); } } P = Q; };
-    const gap = 0.022 + r() * 0.03 + (m < 0.35 ? 0.03 : 0);
-    for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) if (u || v) { const [ox, oz] = seed(i + u, j + v), dx = ox - cx, dz = oz - cz, l = Math.hypot(dx, dz); cut((cx + ox) / 2 - dx / l * gap, (cz + oz) / 2 - dz / l * gap, dx / l, dz / l); }
-    cut(-e, 0, -1, 0); cut(W + e, 0, 1, 0); cut(0, -e, 0, -1); cut(0, D + e, 0, 1); if (P.length < 3) continue;
-    for (let t = 0; t < 2; t++) { const Q = []; for (let k = 0; k < P.length; k++) { const A = P[k], B = P[(k + 1) % P.length], f = t ? 0.25 : 0.2; Q.push([A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f], [B[0] + (A[0] - B[0]) * f, B[1] + (A[1] - B[1]) * f]); } P = Q; }
-    let mx = 0, mz = 0; for (const p of P) { mx += p[0] / P.length; mz += p[1] / P.length; } let rad = 0; for (const p of P) rad += Math.hypot(p[0] - mx, p[1] - mz) / P.length; if (rad < 0.09) continue;
-    // mørk, fuktig jord rundt steinen
-    a.fillStyle = 'rgba(38,29,21,0.34)'; for (const g of [1.22, 1.1]) { a.beginPath(); P.forEach((p, k) => { const X = mx + (p[0] - mx) * g + 0.015, Z = mz + (p[1] - mz) * g + 0.02; k ? a.lineTo(X, Z) : a.moveTo(X, Z); }); a.fill(); }
-    const v = R(0.74, 1.12) * (r() < 0.1 ? 0.8 : 1), warm = R(-0.02, 0.09), c = [v * (1 + warm), v, v * (1 - warm)], o = [r(), r()], tx = R(-0.09, 0.09), tz = R(-0.09, 0.09), top = R(0.012, 0.024), n = P.length, inner = P.map(p => [mx + (p[0] - mx) * 0.86, mz + (p[1] - mz) * 0.86]);
-    for (let k = 0; k < n; k++) {
-      const q = (k + 1) % n, A = P[k], B = P[q], a1 = inner[k], b1 = inner[q], out = p => { const l = Math.hypot(p[0] - mx, p[1] - mz) || 1; return [(p[0] - mx) / l, (p[1] - mz) / l]; }, oa = out(A), ob = out(B);
-      vert(mx, top, mz, tx, 1, tz, 1.03, c, o); vert(b1[0], top, b1[1], tx + ob[0] * 0.2, 1, tz + ob[1] * 0.2, 1, c, o); vert(a1[0], top, a1[1], tx + oa[0] * 0.2, 1, tz + oa[1] * 0.2, 1, c, o);
-      const lowA = [A[0], 0.001, A[1], oa[0], 0.75, oa[1], 0.72, c, o], lowB = [B[0], 0.001, B[1], ob[0], 0.75, ob[1], 0.72, c, o], hiA = [a1[0], top, a1[1], tx + oa[0] * 0.2, 1, tz + oa[1] * 0.2, 1, c, o], hiB = [b1[0], top, b1[1], tx + ob[0] * 0.2, 1, tz + ob[1] * 0.2, 1, c, o];
-      vert(...hiA); vert(...hiB); vert(...lowB); vert(...hiA); vert(...lowB); vert(...lowA);
-    }
-  }
-  const g = new THREE.BufferGeometry(); for (const [k, v, q] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, q)); g.normalizeNormals();
-  const slabs = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x4b4740, map: wornTex(), bumpMap: wornTex(), bumpScale: 0.02, roughness: 0.9, vertexColors: true })); slabs.receiveShadow = true; grp.add(slabs);
-  // selve jorda, med et finkornet mønster oppå, så den er skarp også når man zoomer inn
-  const T = (x, srgb) => { const t = new THREE.CanvasTexture(x.canvas); if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; };
-  const fine = canvasTex(512, (x, n) => { const q = makeRng(8); x.fillStyle = '#808080'; x.fillRect(0, 0, n, n); for (let k = 0; k < 9000; k++) { const v = q() < 0.5 ? 60 + q() * 50 : 150 + q() * 70, X = q() * n, Y = q() * n, s = 0.8 + q() * q() * 6; x.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},0.55)`; for (const dx of [0, n, -n]) { x.beginPath(); x.ellipse(X + dx, Y, s, s * (0.5 + q() * 0.5), q() * 3, 0, 7); x.fill(); } } }, 1, 1); fine.encoding = THREE.LinearEncoding;
-  const mt = new THREE.MeshStandardMaterial({ map: T(a, true), bumpMap: T(b), bumpScale: 0.12, roughness: 1 });
-  mt.onBeforeCompile = q => { q.uniforms.fine = { value: fine }; q.fragmentShader = 'uniform sampler2D fine;\n' + q.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n diffuseColor.rgb *= 0.55 + 0.9 * texture2D(fine, vUv * vec2(${(w / 2.6).toFixed(3)}, ${(h / 2.6).toFixed(3)})).r;`); };
-  const soil = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), mt); soil.position.set(W / 2, 0, D / 2); soil.receiveShadow = true; grp.add(soil);
+  const M = STAIR.at + 0.3, tex = canvasTex(2048, (x, n) => flagstones(x, n, 96, 12), 1, 1);
+  const field = new THREE.Mesh(fieldGeometry(M, M), new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.035, roughness: 0.92, vertexColors: true })); field.receiveShadow = true; grp.add(field);
 }
 function buildWorld() {
   if (G.world && W === A.width) return;   // samme bane som før: ingen grunn til å bygge den på nytt
@@ -603,7 +586,7 @@ function buildWorld() {
     for (let x = 0; x <= A.cols * A.perSide; x++) pts.push(x * C, 0.05, z0, x * C, 0.05, z0 + A.rows * C);
     for (let z = 0; z <= A.rows; z++) pts.push(0, 0.05, z0 + z * C, W, 0.05, z0 + z * C);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    marks.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xf0e8d8, transparent: true, opacity: 0.34 })));
+    marks.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xd8d4cc, transparent: true, opacity: 0.28 })));
     for (let k = 1; k < A.perSide; k++) { const sep = new THREE.Mesh(new THREE.PlaneGeometry(0.14, A.rows * C), new THREE.MeshBasicMaterial({ color: 0x2a2a2c })); sep.rotation.x = -Math.PI / 2; sep.position.set(k * A.cols * C, 0.054, z0 + A.rows * C / 2); marks.add(sep); }
     const edge = new THREE.Mesh(new THREE.PlaneGeometry(W, 0.12), new THREE.MeshBasicMaterial({ color: side ? 0xe0453a : 0x3d8bfd }));
     edge.rotation.x = -Math.PI / 2; edge.position.set(W / 2, 0.056, side ? A.rows * C : D - A.rows * C); marks.add(edge); G['edge' + side] = edge;
