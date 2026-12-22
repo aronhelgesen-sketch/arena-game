@@ -24,7 +24,7 @@ view.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fbcd0);
-scene.fog = new THREE.Fog(0x9fbcd0, 45, 100);
+scene.fog = new THREE.Fog(0x9fbcd0, 45, 155);
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
 // Lys: himmel/bakke-lys, varm sol med myke skygger, og et kjølig motlys som tegner kantene på figurene
 scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x4a3a28, 0.62));
@@ -1103,7 +1103,7 @@ function ambientFx(dt, t) {
     else if (e.type === 'pitfiend' && u.muzzle) { embers(wp.x, wp.y, wp.z, 1.5 * k, 0.09, 0.22); embers(e.x, 1.0 * s, e.z, 0.25 * k, 0.4 * s, 0.1); }
     else if (e.type === 'dragon' && u.muzzle) { embers(wp.x, wp.y, wp.z, 0.5 * k, 0.08, 0.14); smoke(wp.x, wp.y + 0.1, wp.z, 0.08 * k, 0.3); }
     else if (e.type === 'flamepriest' && u.muzzle) embers(wp.x, wp.y, wp.z, 0.8 * k, 0.16, 0.12, 0x9ad4ff, 0x5a30ff, 0.4);
-    else if (e.type === 'grove') embers(e.x, 0.9 * s, e.z, 0.45 * k, 0.4 * s, 0.1, 0xb8ff6a, 0x2f9a20, 0.35);
+    else if (e.type === 'gargoyle' && u.muzzle) embers(wp.x, wp.y, wp.z, 0.4 * k, 0.05, 0.1, 0xff5a40, 0xc00808, 0.3);
     else if (e.type === 'priest') embers(e.x, 1.1 * s, e.z, 0.3 * k, 0.35 * s, 0.09, 0xfff0b0, 0xe0a030, 0.35);
     // støv rundt føttene når de går
     if (e.moving && !e.flying && Math.random() < 0.3 * k * pDensity) SMOKE.add(e.x + rnd(-0.25, 0.25), 0.08, e.z + rnd(-0.25, 0.25), rnd(-0.3, 0.3), rnd(0.15, 0.4), rnd(-0.3, 0.3), rnd(0.5, 0.9), 0.4 * s, 0xa89a86, 0xa89a86, 0, 0.32);
@@ -1189,9 +1189,10 @@ function syncMeshes(dt, t) {
       // bein som går, og en rolig pust når figuren står stille
       if (model.userData.legs) {
         const u = model.userData, going = e.moving && e.alive; u.gait = (u.gait || 0) + ((going ? 1 : 0) - (u.gait || 0)) * Math.min(1, dt * 10);
-        for (const [leg, ph] of u.legs) leg.rotation.x = Math.sin(t * 10 * (slow || 1) + (slow ? 0 : e.x * 3) + ph) * (u.beast ? 0.5 : 0.6) * u.gait;
+        if (e.flying) for (const [leg, ph] of u.legs) leg.rotation.x = 0.75 + Math.sin(flapT + ph) * 0.12;   // beina henger bakover i lufta
+        else for (const [leg, ph] of u.legs) leg.rotation.x = Math.sin(t * 10 * (slow || 1) + (slow ? 0 : e.x * 3) + ph) * (u.beast ? 0.5 : 0.6) * u.gait;
         // tunge steg: kroppen vugger, og det smeller støv ut når foten treffer bakken
-        if (slow && going) { const st = Math.sin(t * 10 * slow); if (u.body) u.body.rotation.z = st * 0.06; const sg = Math.floor(t * 10 * slow / Math.PI); if (u.stepN !== sg) { if (u.stepN !== undefined) burst(e.x, 0.1, e.z, 0x9a8a74, 9, 2, 0.9, 0.6, 1, false); u.stepN = sg; } } else if (slow && u.body) u.body.rotation.z *= 0.9;
+        if (slow && going && !e.flying) { const st = Math.sin(t * 10 * slow); if (u.body) u.body.rotation.z = st * 0.06; const sg = Math.floor(t * 10 * slow / Math.PI); if (u.stepN !== sg) { if (u.stepN !== undefined) burst(e.x, 0.1, e.z, 0x9a8a74, 9, 2, 0.9, 0.6, 1, false); u.stepN = sg; } } else if (slow && !e.flying && u.body) u.body.rotation.z *= 0.9;
         if (u.body && !u.beast) u.body.position.y = (u.bodyY ?? (u.bodyY = u.body.position.y)) + Math.sin(t * 2.2 + e.x * 2) * 0.008 * (1 - u.gait);
       }
       if (model.userData.aura) { const f = 0.85 + 0.15 * Math.sin(t * 7 + e.x * 5) * Math.sin(t * 11 + e.z); model.userData.aura.material.opacity = 0.35 * f; m.userData.warm.material.opacity = e.alive ? 0.6 * f : 0; }
@@ -1323,6 +1324,24 @@ function lerpAngle(a, b, f) { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.
 // ---------- Effekter ----------
 const fx = [];
 const projGeo = new THREE.SphereGeometry(0.09, 8, 6);
+// ---------- Øyelaser (Gargoyles) ----------
+// To tynne røde stråler, én fra hvert øye, som følger figuren og målet mens de lyser. Hver stråle har en lys kjerne og en rød glød.
+const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true), UP = new THREE.Vector3(0, 1, 0);
+function eyeLaser(a, ev) {
+  const am = meshes.get(a.id + ':' + (a.level || 0) + ':' + (a.growth || 0)), mz = am && am.userData.model.userData.muzzle, to = ev.to;
+  const mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false }), core = mat(0xff3a28, 1), glow = mat(0xff0804, 0.6), g = new THREE.Group();
+  const beams = [-1, 1].map(s => { const b = new THREE.Group(), c = new THREE.Mesh(beamGeo, core), h = new THREE.Mesh(beamGeo, glow); c.scale.set(0.014, 1, 0.014); h.scale.set(0.055, 1, 0.055); b.add(c, h); b.userData.s = s; g.add(b); return b; });
+  const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), d = new THREE.Vector3(); scene.add(g);
+  const eye = (s, v) => { if (mz) { mz.updateWorldMatrix(true, false); return mz.localToWorld(v.set(s * 0.046, 0, 0)); } return v.set(a.x + s * 0.05, 1.9, a.z); };
+  const aim = v => v.set(to ? to.x : ev.x, to && to.flying ? 1.5 : 0.6, to ? to.z : ev.z);
+  eye(0, p0); aim(p1); flash(p0.x, p0.y, p0.z, 0xff2010, 0.5, 0.5); flash(p1.x, p1.y, p1.z, 0xff2010, 0.7, 0.7); hitSparks(p1.x, p1.y, p1.z, 0xff3018, a.dmgType);
+  fx.push({ o: g, t: 0, life: 0.28, upd: (f, p) => {
+    aim(p1); const w = (p < 0.15 ? p / 0.15 : 1 - (p - 0.15) / 0.85) * (0.9 + Math.random() * 0.2);
+    for (const b of beams) { eye(b.userData.s, p0); d.subVectors(p1, p0); const L = d.length() || 0.01; b.position.copy(p0).addScaledVector(d, 0.5); b.quaternion.setFromUnitVectors(UP, d.divideScalar(L)); b.scale.set(0.25 + w * 0.75, L, 0.25 + w * 0.75); }
+    core.opacity = Math.min(1, w * 1.5); glow.opacity = 0.6 * w;
+    embers(p1.x, p1.y, p1.z, 1.3, 0.08, 0.12, 0xff7050, 0xb00404, 1);
+  }, end: () => { core.dispose(); glow.dispose(); } });
+}
 // ---------- Kampestein (Catapult) ----------
 // Ujevn stein med groper, lyse kanter og sprekker. Samme form brukes for bitene som spretter når den treffer.
 const boulderGeo = (() => {
@@ -1408,6 +1427,7 @@ function spawnFx(li, ev) {
       if (ev.splash) { ringFx(ox + ev.x, ev.z, ev.splash, 0xd8c0a0); burst(ox + ev.x, 0.15, ev.z, 0x9a8a74, 14, 2.4, 0.9, 0.55, 1, false); burst(ox + ev.x, 0.2, ev.z, 0xffe6b0, 7, 3.4, 0.45, 0.13); }
     } else {
       if (a.type === 'flamepriest') { comets(a, ev); return; }
+      if (a.type === 'gargoyle') { eyeLaser(a, ev); return; }
       const p = new THREE.Mesh(projGeo, new THREE.MeshBasicMaterial({ color: col }));
       const fire = a.def && FIRE[a.type], glowC = fire ? 0xff7a20 : col.getHex();
       const halo = new THREE.Sprite(glowMat(glowC, a.dmgType === 'Spell' || fire ? 0.9 : 0.5)); halo.scale.setScalar(a.dmgType === 'Spell' || fire ? 1.1 : 0.4); p.add(halo);
@@ -1578,7 +1598,7 @@ const uname = id => DATA.units[id].name + (figs(id) > 1 ? ' ×' + figs(id) : '')
 function renderStarts() {
   // Startskjermen viser bare en oversikt over alle units. Man starter uten units og låser opp den første i spillet.
   $('facs').innerHTML = allUnits().map(id => {
-    const d = DATA.units[id], tag = squadCost(id) + ' supply per squad';
+    const d = DATA.units[id], tag = squadCost(id) + ' gold';
     if (d.art) return `<div class="fac info art" style="background-image:url('${d.art}')">
       <span class="top"><h3>${uname(id)}</h3><p>${d.role}</p></span>
       <span class="bot"><span class="chips">${cardChips(d)}</span><span class="tag">${tag}</span></span>${rangeBadge(d)}</div>`;
@@ -1591,7 +1611,7 @@ function unitCard(id, me, key) {
   const d = DATA.units[id], open = me.unlocked.includes(id);
   const keyH = key ? `<span class="key">${key}</span>` : open ? '<span class="key">✓</span>' : '';
   const chipsH = `<span class="chips">${cardChips(d)}</span>${rangeBadge(d)}`;
-  const costH = `<span class="cs">${open ? squadCost(id) + ' supply' : me.unlocked.length >= A.maxUnlocked ? 'Max 6 unlocked' : 'Unlock ' + A.unlockCost}</span>`;
+  const costH = `<span class="cs">${open ? squadCost(id) + ' gold' : me.unlocked.length >= A.maxUnlocked ? 'Max 6 unlocked' : 'Unlock ' + A.unlockCost}</span>`;
   // Kort med splash art: bildet fyller kortet, navnet står øverst på mørk toning, typer og pris nederst på en svart stripe
   if (d.art) return `<button class="card art${open ? '' : ' locked'}${G.sel === id ? ' on' : ''}" data-unit="${id}" title="${d.name}: ${d.role}" style="background-image:url('${d.art}')">
     ${keyH}<span class="top"><span class="nm">${uname(id)}</span><span class="rl">${d.role}</span></span><span class="bot">${chipsH}${costH}</span></button>`;
@@ -1603,7 +1623,7 @@ function renderShop() {
   const me = ME();
   if (!me) return;
   const head = `<div class="unl"><b>${me.unlocked.length} / ${A.maxUnlocked}</b><span>units unlocked</span></div>`;
-  const plus = me.unlocked.length < A.maxUnlocked ? `<button class="card plus" id="bPlus" title="Open the unit menu to unlock a new unit"><span class="pl">+</span><span class="rl">Unlock a unit<br>${A.unlockCost} supply</span></button>` : '';
+  const plus = me.unlocked.length < A.maxUnlocked ? `<button class="card plus" id="bPlus" title="Open the unit menu to unlock a new unit"><span class="pl">+</span><span class="rl">Unlock a unit<br>${A.unlockCost} gold</span></button>` : '';
   $('shop').innerHTML = head + me.unlocked.map((id, i) => unitCard(id, me, i + 1)).join('') + plus;
   renderUnlock();
   updateShop();
@@ -1611,7 +1631,7 @@ function renderShop() {
 function renderUnlock() {
   const me = ME(), box = $('unlock');
   if (!me || box.hidden) return;
-  box.innerHTML = `<div class="uh"><h3>All units</h3><span>${me.unlocked.length} / ${A.maxUnlocked} unlocked · unlock costs ${A.unlockCost} supply</span><button id="bClose" aria-label="Close">✕</button></div>
+  box.innerHTML = `<div class="uh"><h3>All units</h3><span>${me.unlocked.length} / ${A.maxUnlocked} unlocked · unlock costs ${A.unlockCost} gold</span><button id="bClose" aria-label="Close">✕</button></div>
     <div class="ug">${allUnits().map(id => unitCard(id, me)).join('')}</div>`;
   updateShop();
 }
@@ -1630,7 +1650,7 @@ function renderHud() {
   if (!me) return;
   $('hRound').textContent = 'Round ' + (G.round + 1);
   $('hPhase').textContent = G.phase === 'deploy' ? (G.ready ? 'Waiting for the others' : 'Deploy · ' + Math.max(0, Math.ceil(G.timer)) + ' s') : G.phase === 'battle' ? 'Battle · ' + Math.max(0, Math.ceil(A.battleTime - G.battle.t)) + ' s' + (lateBoost() > 1 ? ' · ⏩ 2× speed' : '') : '';
-  $('hSup').textContent = Math.floor(me.supply) + ' supply';
+  $('hSup').textContent = Math.floor(me.supply) + ' gold';
   $('hInc').textContent = 'Next round +' + A.income(G.round);
   $('hOppL').textContent = G.mode === '2v2' ? 'Enemy team' : G.online ? 'Friend' : 'AI';
   $('hMeL').textContent = G.mode === '2v2' ? 'Your team' : 'You';
@@ -1742,7 +1762,7 @@ function startMatch(seed, mode) {
   setupArmies(G.mode, starts);
   $('start').hidden = true; $('end').hidden = true;
   placeCamera(); colorForts(); renderShop(); enterDeploy();
-  toast('Unlock your first unit: pick one in the menu (' + A.unlockCost + ' supply).' + (G.mode === '2v2' ? ' Your AI teammate builds on the right.' : ''));
+  toast('Unlock your first unit: pick one in the menu (' + A.unlockCost + ' gold).' + (G.mode === '2v2' ? ' Your AI teammate builds on the right.' : ''));
   toggleUnlock(true);
 }
 function enterDeploy() {
@@ -1777,7 +1797,7 @@ function endBattle() {
   if (res.winner >= 0) G.wins[res.winner]++;
   G.round++;
   if (G.armies.some(a => a.hp <= 0) || G.round >= A.maxRounds) return endMatch();
-  toast((won ? 'Battle won! ' : lost ? 'Battle lost. ' : 'Draw. ') + '+' + inc + ' supply' + (ups.length ? ' · Ready to rank up: ' + ups.map(u => DATA.units[u.p.type].name).join(', ') : ''));
+  toast((won ? 'Battle won! ' : lost ? 'Battle lost. ' : 'Draw. ') + '+' + inc + ' gold' + (ups.length ? ' · Ready to rank up: ' + ups.map(u => DATA.units[u.p.type].name).join(', ') : ''));
   enterDeploy();
 }
 function endMatch() {
@@ -1952,7 +1972,7 @@ renderer.domElement.addEventListener('pointerdown', ev => {
   const me = ME(), ex = me.squadAt(c.gx, c.gz);
   if (ex) { G.selPid = ex.id; G.sel = null; hover.visible = false; refresh(); return; }
   if (G.sel) {
-    if (me.supply < squadCost(G.sel)) { toast('Not enough supply'); return; }
+    if (me.supply < squadCost(G.sel)) { toast('Not enough gold'); return; }
     const an = anchorFor(G.sel, c);
     if (me.buy(G.sel, an.gx, an.gz, G.round)) { G.battle.reset(); refresh(); }
     else toast('Not enough room here');
@@ -1990,7 +2010,7 @@ document.addEventListener('click', ev => {
   else if ((b.id === 'bUp' || b.id === 'bSell' || b.dataset.tech) && G.ready) return;
   else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); G.battle.reset(); refresh(); } }
   else if (b.id === 'bUp') { if (ME().upgrade(G.selPid)) { G.battle.reset(); refresh(); } }
-  else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v) { G.selPid = null; G.battle.reset(); toast('Refunded ' + v + ' supply'); refresh(); } }
+  else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v) { G.selPid = null; G.battle.reset(); toast('Refunded ' + v + ' gold'); refresh(); } }
 });
 document.addEventListener('keydown', ev => {
   if (ev.target.tagName === 'INPUT') return;
@@ -2056,7 +2076,7 @@ placeCamera();
 // En liten demo bak startskjermen
 G.human = [0]; buildWorld();
 G.armies = [new Army(0, 'shieldbearer'), new Army(1, 'barkbear')];
-G.armies[0].unlocked.push('crossbowman'); G.armies[1].unlocked.push('grove');
+G.armies[0].unlocked.push('crossbowman'); G.armies[1].unlocked.push('gargoyle');
 arenaAI(G.armies[0], G.armies[1], 0, makeRng(3)); arenaAI(G.armies[1], G.armies[0], 0, makeRng(4));
 G.armies.forEach(a => a.placed.forEach(p => p.round = -1));
 G.battle = new Battle(G.armies);

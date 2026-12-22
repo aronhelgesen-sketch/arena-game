@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Arena prototype</title>
-<meta name="claude:search" content="Playable 3D arena auto-battler prototype built with Three.js. Two armies deploy on opposite sides of one battlefield, then fight automatically. Squads persist between rounds, supply grows each round, surviving enemies damage your Commander. Iron Clan soldiers against Wildwood beasts, with a damage/armor matrix and unit levels.">
+<meta name="claude:search" content="Playable 3D arena auto-battler prototype built with Three.js. Two armies deploy on opposite sides of one battlefield, then fight automatically. Squads persist between rounds, gold grows each round, surviving enemies damage your Commander. Iron Clan soldiers against Wildwood beasts, with a damage/armor matrix and unit levels.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -90,6 +90,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
 #msg.show{opacity:1}
 [hidden]{display:none!important}
 .ov{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 30%,rgba(60,42,26,.55),rgba(14,11,8,.92));overflow:auto}
+.ov#start{background:radial-gradient(ellipse at 50% 30%,rgba(60,42,26,.28),rgba(14,11,8,.46))}   /* Aron 22.12: halvparten så mørkt slør */
 .ov .box{width:min(880px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px clamp(16px,4vw,32px)}
 .ov h1{font-size:clamp(32px,6vw,50px)}
 .ov .sub{color:var(--dim);margin:8px 0 18px;max-width:62ch}
@@ -177,7 +178,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
   <div id="hud">
     <span class="wave sc" id="hRound">Round 1</span>
     <span class="phase" id="hPhase">Deploy</span>
-    <span class="stat gold" id="hSup">0 supply</span>
+    <span class="stat gold" id="hSup">0 gold</span>
     <span class="inc" id="hInc"></span>
     <span class="cmd"><span id="hMeL">You</span><span class="bar"><i id="hMe"></i></span><span id="hMeN"></span></span>
     <span class="cmd ai"><span id="hOppL">AI</span><span class="bar"><i id="hAi"></i></span><span id="hAiN"></span></span>
@@ -203,7 +204,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
   <div class="box">
     <h1>Arena: prototype</h1>
     <p class="ver" id="ver"></p>
-    <p class="sub">Two armies, one battlefield. Below are all the units. You start with none: in round 1 you unlock your first unit for 75 supply, and during the match you can unlock up to 6 unit types in total. Each round you spend supply on squads and place them in your half, then both armies fight on their own. Your squads stay for the rest of the match and come back at full health every round.</p>
+    <p class="sub">Two armies, one battlefield. Below are all the units. You start with none: in round 1 you unlock your first unit for 75 gold, and during the match you can unlock up to 6 unit types in total. Each round you spend gold on squads and place them in your half, then both armies fight on their own. Your squads stay for the rest of the match and come back at full health every round.</p>
     <div class="facs" id="facs"></div>
     <div class="go">
       <label for="seed">Seed<input id="seed" inputmode="numeric" autocomplete="off"></label>
@@ -224,7 +225,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
       <p class="net" id="netMsg" aria-live="polite"></p>
     </div>
     <div class="how">
-      <p><b>Unlock:</b> press the + field at the bottom to open the unit menu, then pick a unit to unlock it for 75 supply. You can have at most 6 unit types, so choose carefully.</p>
+      <p><b>Unlock:</b> press the + field at the bottom to open the unit menu, then pick a unit to unlock it for 75 gold. You can have at most 6 unit types, so choose carefully.</p>
       <p><b>Deploy:</b> pick an unlocked squad (keys 1–6), then click a square in your half (the blue line marks the front).</p>
       <p><b>Hidden placement:</b> the AI deploys at the same time. You see its new squads when the battle starts.</p>
       <p><b>Damage:</b> Physical damage is reduced by armor (Heavy −50%, Medium −30%, Light −15%). Spell damage hits everything fully, except units with Magic armor (−30%). Read the enemy army and adapt.</p>
@@ -248,14 +249,14 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
   </div>
 </div>
 
-<script>var GAME_VERSION = "22.12 16:14";</script>
-<script src="data.js?v=1797952496"></script>
-<script src="sim.js?v=1797952496"></script>
-<script src="battle.js?v=1797952496"></script>
+<script>var GAME_VERSION = "22.12 18:59";</script>
+<script src="data.js?v=1797962367"></script>
+<script src="sim.js?v=1797962367"></script>
+<script src="battle.js?v=1797962367"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1797952496"></script>
-<script src="models.js?v=1797952496"></script>
-<script src="game.js?v=1797952496"></script>
+<script src="net-web.js?v=1797962367"></script>
+<script src="models.js?v=1797962367"></script>
+<script src="game.js?v=1797962367"></script>
 </body>
 </html>

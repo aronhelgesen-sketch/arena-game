@@ -6,12 +6,12 @@ var ARENA = {
   width: 16, depth: 28,                 // hele slagmarken i meter
   startHp: 100,                         // Commander HP
   startSupply: 350,                     // Aron 21.12
-  income: function (round) { return 150 + 40 * round; },   // supply etter hver runde (Aron 21.12: nye priser 100/150/200/300, så økonomien er skalert ca. x1,6)
+  income: function (round) { return 150 + 40 * round; },   // supply etter hver runde (priser 100/200/300/400 siden 22.12)
   deployTime: 45, battleTime: 60, maxRounds: 12,
   maxUnlocked: 6, unlockCost: 75,       // alle units i én pool: start med én type, lås opp flere (maks 6)
   // hvor mange figurer en kjøpt squad har. Prisen (cost i data.js) gjelder hele squaden, og stats (hp, dmg) gjelder hver figur.
   squad: { shieldbearer: 4, crossbowman: 3, mortar: 3, priest: 1, greatsword: 2, catapult: 1,
-           barkbear: 2, grove: 1, wolfpack: 1, berserker: 1, owl: 1,
+           barkbear: 2, gargoyle: 3, wolfpack: 1, berserker: 1, owl: 2,
            cinderknight: 2, ogre: 1, flamepriest: 1, dragon: 1, pitfiend: 1 }
 };
 
