@@ -1246,7 +1246,7 @@ CSSC.Melee = '#e8dcc0'; CSSC.Ranged = '#e8dcc0';
 const rangeKey = d => d.range >= 2 ? 'Ranged' : 'Melee';
 const rangeChip = (d, label) => `<span class="chip${label ? '' : ' only'}" title="${rangeKey(d)} (range ${d.range})">${chipIcon(rangeKey(d))}${label ? rangeKey(d) : ''}</span>`;
 const unitChips = d => chip(d.dmgType, d.dmgType) + armorChips(d) + rangeChip(d);
-const cardChips = d => chip(d.dmgType, d.dmgType) + armorChips(d);
+const cardChips = d => chip(d.dmgType, d.dmgType) + (d.magicArmor ? `<span class="chip" title="${d.armor} armor + Magic armor (-${Math.round(DATA.magicArmor * 100)}% Spell damage)">${chipIcon(d.armor)}${d.armor}${chipIcon('Magic')}</span>` : chip(d.armor, d.armor));   // Magic som ikon i armor-merket, så alt får plass på én rad
 // på kortene står melee/ranged som et lite merke oppe til høyre
 const rangeBadge = d => `<span class="rbadge" title="${rangeKey(d)} (range ${d.range})">${chipIcon(rangeKey(d))}</span>`;
 // armor-chip, pluss en Magic-chip for units med magic armor
