@@ -386,12 +386,13 @@ window.ArenaModels = (() => {
     return { R, anim: 'sword' };
   };
   DEF.crossbowman = () => {
+    const CL = 0x1f4526;   // mørkegrønn hette og kappe
     const R = human({ torso: 'leather', arms: 'leather', sleeve: 0x4f5a34, pants: 0x4a4028, trim: C.bronze, glove: C.leather });
     // hette og kappe i lagfarge
-    R.on('head').add(lathe([[0.135, 0], [0.128, 0.08], [0.122, 0.16], [0.075, 0.225], [0, 0.25]], 16), 'team', C.W, 0, -0.07, -0.022, -0.12, 0, 0, 0.98, 1, 1.02).add(ball(0.082, 12, 9), 'matte', C.skin, 0, 0.025, 0.05).add(tube([[0, 0.16, -0.06], [0, 0.17, -0.13], [0, 0.11, -0.19]], [0.06, 0.036, 0.005], 7, 8), 'team', C.W);
-    R.add(ring(0.092, 0.017, 6, 18), 'team', C.W, 0, 0.03, 0.077, -0.1, 0, 0, 0.95, 1.12, 1).add(ball(0.078, 12, 7), 'team', C.W, 0, -0.032, 0.058, 0, 0, 0, 1, 0.62, 1.02);
+    R.on('head').add(lathe([[0.135, 0], [0.128, 0.08], [0.122, 0.16], [0.075, 0.225], [0, 0.25]], 16), 'matte', CL, 0, -0.07, -0.022, -0.12, 0, 0, 0.98, 1, 1.02).add(ball(0.082, 12, 9), 'matte', C.skin, 0, 0.025, 0.05).add(tube([[0, 0.16, -0.06], [0, 0.17, -0.13], [0, 0.11, -0.19]], [0.06, 0.036, 0.005], 7, 8), 'matte', CL);
+    R.add(ring(0.092, 0.017, 6, 18), 'matte', CL, 0, 0.03, 0.077, -0.1, 0, 0, 0.95, 1.12, 1).add(ball(0.078, 12, 7), 'matte', CL, 0, -0.032, 0.058, 0, 0, 0, 1, 0.62, 1.02);
     S2(s => R.add(ball(0.0155, 8, 6), 'matte', C.white, s * 0.031, 0.04, 0.12).add(ball(0.009, 6, 5), 'matte', 0x24401c, s * 0.03, 0.039, 0.132).add(box(0.046, 0.012, 0.016, 0.004), 'matte', 0x5a3416, s * 0.032, 0.063, 0.122, 0, 0, s * 0.16)); R.add(cone(0.014, 0.045, 5), 'matte', C.skin, 0, 0.018, 0.137, -0.35);
-    R.on('body').add(ring(0.105, 0.045, 7, 18), 'team', C.W, 0, 0.675, -0.005, PI / 2, 0, 0, 1.25, 0.95, 0.9); cape(R, 'team', C.W, 0.5, 0.36);
+    R.on('body').add(ring(0.105, 0.045, 7, 18), 'matte', CL, 0, 0.675, -0.005, PI / 2, 0, 0, 1.25, 0.95, 0.9); cape(R, 'matte', CL, 0.56, 0.4);
     // kogger med piler, reim, vesker og kniv
     R.on('body').add(cyl(0.056, 0.046, 0.34, 10), 'matte', C.leather, -0.09, 0.56, -0.2, 0, 0, 0.4).add(ring(0.057, 0.01, 5, 12), 'metal', C.bronze, -0.152, 0.71, -0.2, PI / 2, -0.4, 0);
     for (let k = 0; k < 5; k++) { const a = k * 1.26, x = -0.175 + Math.cos(a) * 0.026, z = -0.2 + Math.sin(a) * 0.026; R.add(cyl(0.006, 0.006, 0.14, 5), 'matte', C.cream, x, 0.77, z, 0, 0, 0.4).add(plate(leafShape(0.02, 0.07), 0.006, 0.003), 'matte', k % 2 ? C.red : C.white, x - 0.022, 0.8, z, 0, a, 0.4); }
@@ -663,6 +664,23 @@ window.ArenaModels = (() => {
     });
     for (const n of ['armL', 'armR']) { R.on(n); for (let k = -1; k < 2; k++) R.add(cone(0.016, 0.1, 5), 'matte', C.bone, k * 0.03, -0.34, 0.06, PI - 0.3); }
     return { R, swingBase: -0.7 };
+  };
+  // Infernal: kjempe av svart stein som holdes sammen av grønn demonild. Kommer ut av krateret etter Pit Fiendens komet.
+  DEF.infernal = () => {
+    const st = 0x34383a, sd = 0x1f2324, li = 0x4c5250, G = 0x5cff30, R = human({ skin: sd, torso: 'bare', arms: 'bare', legs: 'bare', arm: 1.5, wide: 1.35, scale: 1.35, glove: sd, face: false, belt: false });
+    R.joints.body.r = [0.2, 0, 0]; R.joints.head.p = [0, 0.74, 0.12];
+    // kropp av kantete blokker med glødende kjerne og sprekker imellom
+    R.on('body').add(ball(0.15, 10, 8), 'glow', G, 0, 0.55, 0.02, 0, 0, 0, 1.25, 1, 0.9);
+    for (const [x, y, z, r, k] of [[0.12, 0.64, 0.05, 0.13, 1], [-0.12, 0.63, 0.05, 0.135, 2], [0, 0.66, -0.1, 0.16, 3], [0.1, 0.48, 0.07, 0.095, 4], [-0.1, 0.49, 0.07, 0.09, 5], [0, 0.4, 0.01, 0.13, 6], [0.15, 0.52, -0.07, 0.1, 7], [-0.15, 0.52, -0.07, 0.1, 8]]) R.add(rock(r, k * 3), 'matte', k % 3 ? st : li, x, y, z, k, k * 0.7, 0);
+    for (let k = 0; k < 4; k++) R.add(cone(0.05 - k * 0.006, 0.2 - k * 0.025, 5), 'matte', sd, (k % 2 ? 1 : -1) * 0.05, 0.8 - k * 0.09, -0.2, -0.9, 0, 0, 1, 1, 1, { tip: G });
+    // hode uten hals: steinkjeve, øyne og gap av ild, flammer på toppen
+    R.on('head').add(rock(0.115, 5), 'matte', st, 0, 0.05, 0).add(box(0.15, 0.06, 0.1, 0.02), 'matte', sd, 0, -0.045, 0.06).add(box(0.1, 0.026, 0.04, 0.006), 'glow', G, 0, 0.0, 0.1).add(box(0.17, 0.035, 0.06, 0.012), 'matte', sd, 0, 0.1, 0.085);
+    for (const [x, h, a] of [[0, 0.2, 0], [0.06, 0.14, -0.3], [-0.06, 0.15, 0.3]]) R.add(cone(0.045, h, 6), 'glow', G, x, 0.12 + h / 2, -0.02, -0.2, 0, a);
+    S2(s => R.add(gem(0.026, 0.7), 'glow', 0xd8ff9a, s * 0.048, 0.062, 0.1));
+    // tunge never og steinplater på skuldre, armer og bein
+    for (const n of ['armL', 'armR']) { const s = n === 'armL' ? -1 : 1; R.on(n).add(rock(0.13, s * 2 + 9), 'matte', li, s * 0.04, 0.03, 0).add(cone(0.05, 0.16, 5), 'matte', sd, s * 0.08, 0.14, 0, 0, 0, -s * 0.5, 1, 1, 1, { tip: G }).add(ring(0.075, 0.018, 6, 14), 'glow', G, 0, -0.13, 0.01, PI / 2).add(rock(0.095, s + 4), 'matte', st, 0, -0.2, 0.02).add(rock(0.125, s + 7), 'matte', sd, 0, -0.34, 0.04); }
+    for (const n of ['legL', 'legR']) { const s = n === 'legL' ? -1 : 1; R.on(n).add(rock(0.1, s + 12), 'matte', st, 0, -0.06, 0.01).add(ring(0.07, 0.016, 6, 14), 'glow', G, 0, -0.16, 0, PI / 2).add(rock(0.105, s + 15), 'matte', li, 0, -0.26, 0.02, 0, 0, 0, 1, 0.9, 1.25); }
+    return { R, swingBase: -0.6 };
   };
   DEF.catapult = () => {
     const R = new Rig(); R.joint('body', 'root', 0, 0, 0, 0, 0, 0, 1.15);

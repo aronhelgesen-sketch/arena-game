@@ -103,12 +103,15 @@ var DATA = {
     pitfiend: { name: 'Pit Fiend', role: 'Summoner (3 imps every 5 s)', dmgType: 'Spell', armor: 'Medium', magicArmor: true, cost: 400,
       hp: 1090, dmg: 95, cd: 2.0, range: 8.25, speed: 1.36, size: 1.7, radius: 0.8, model: 'pitfiend', art: 'art/pitfiend-horns.jpg',
       imps: { type: 'imp', count: 3, every: 5, max: 12, hp: 0.08, dmg: 0.12 },   // hp og dmg er andeler av Pit Fiendens egne, max = levende samtidig per Pit Fiend
-      techs: [{ id: 'impblast', name: 'Volatile Imps', desc: 'Imps explode when they die and damage enemies within 1.5 squares', impBlast: 12, impBlastR: 1.5 }] },
+      techs: [{ id: 'infernal', name: 'Infernal Comet', desc: 'Every 10 s a green comet strikes the largest group of enemies for 10% of their max HP (radius 2.5) and leaves an Infernal. The Infernal burns all enemies within 2.5 squares',
+        comet: 10, cometFirst: 4, cometFall: 0.9, cometR: 2.5, cometHp: 0.1, cometReach: 14 }],   // hvert 10. s, første etter 4 s. cometHp = andel av målets max HP
+      infernal: { hp: 0.15, dmg: 0.1, burn: 0.04, burnR: 2.5 } },   // andeler av Pit Fiendens egne. burn = skade per sekund i auraen
   },
 
   // Figurer som bare dukker opp i kamp (kan ikke kjøpes)
   summons: {
-    imp: { name: 'Imp', role: 'Summoned melee', dmgType: 'Spell', armor: 'Light', cd: 1.0, range: 0.8, speed: 2.8, size: 0.7, model: 'imp' }
+    imp: { name: 'Imp', role: 'Summoned melee', dmgType: 'Spell', armor: 'Light', cd: 1.0, range: 0.8, speed: 2.8, size: 0.7, model: 'imp' },
+    infernal: { name: 'Infernal', role: 'Summoned tank (burning aura)', dmgType: 'Spell', armor: 'Heavy', cd: 1.6, range: 1.0, speed: 1.5, size: 1.4, model: 'infernal' }
   },
 
   abilities: {

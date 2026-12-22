@@ -1230,6 +1230,7 @@ function ambientFx(dt, t) {
     if (u.muzzle) u.muzzle.getWorldPosition(wp);
     if (e.type === 'cinderknight') { embers(e.x, 0.75 * s, e.z, 0.9 * k, 0.3 * s, 0.13); if (Math.random() < 0.06 * k) smoke(e.x, 1.1 * s, e.z, 1, 0.35, 0x2e2826); }
     else if (e.type === 'pitfiend' && u.muzzle) { embers(wp.x, wp.y, wp.z, 1.5 * k, 0.09, 0.22); embers(e.x, 1.0 * s, e.z, 0.25 * k, 0.4 * s, 0.1); }
+    else if (e.type === 'infernal') { const q = Math.random() * 6.28, w = Math.sqrt(Math.random()) * e.burnR; embers(e.x, 0.9 * s, e.z, 1.6 * k, 0.32 * s, 0.24, FEL.hot, FEL.cool, 1.3); embers(e.x + Math.cos(q) * w, 0.1, e.z + Math.sin(q) * w, 1.8 * k, 0.12, 0.2, FEL.hot, FEL.cool, 0.9); if (Math.random() < 0.08 * k) smoke(e.x, 1.4 * s, e.z, 1, 0.4, 0x1e2a1c); }
     else if (e.type === 'dragon' && u.muzzle) { embers(wp.x, wp.y, wp.z, 0.5 * k, 0.08, 0.14); smoke(wp.x, wp.y + 0.1, wp.z, 0.08 * k, 0.3); }
     else if (e.type === 'flamepriest' && u.muzzle) embers(wp.x, wp.y, wp.z, 0.8 * k, 0.16, 0.12, 0x9ad4ff, 0x5a30ff, 0.4);
     else if (e.type === 'gargoyle' && u.muzzle) embers(wp.x, wp.y, wp.z, 0.4 * k, 0.05, 0.1, 0xff5a40, 0xc00808, 0.3);
@@ -1238,6 +1239,7 @@ function ambientFx(dt, t) {
     if (e.moving && !e.flying && Math.random() < 0.3 * k * pDensity) SMOKE.add(e.x + rnd(-0.25, 0.25), 0.08, e.z + rnd(-0.25, 0.25), rnd(-0.3, 0.3), rnd(0.15, 0.4), rnd(-0.3, 0.3), rnd(0.5, 0.9), 0.4 * s, 0xa89a86, 0xa89a86, 0, 0.32);
   }
 }
+const FEL = { hot: 0xc8ff70, glow: 0x5cff30, cool: 0x0c8a18 };   // grønn demonild
 const FIRE = { dragon: 1, cinderknight: 1, blastdemon: 1, pitfiend: 1, imp: 1 };
 
 const ringGeo = new THREE.RingGeometry(0.36, 0.46, 24);
@@ -1550,6 +1552,8 @@ const boulderGeo = (() => {
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 })(), boulderMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
+const felRockMat = new THREE.MeshStandardMaterial({ color: 0x2a3028, emissive: 0x2c9a14, emissiveIntensity: 0.9, roughness: 1, flatShading: true });
+const arrowGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.62, 5).rotateX(Math.PI / 2);
 function boulder(R) { const m = new THREE.Mesh(boulderGeo, boulderMat); m.scale.setScalar(R); m.castShadow = true; m.userData.keep = true; return m; }
 function throwBoulder(ev, sx, sy, sz) {
   const tx = ev.x, tz = ev.z, ty = 0.35, d = Math.hypot(tx - sx, tz - sz), R = 0.5, H = 2.2 + d * 0.22, b = boulder(R), ax = rnd(4, 6), az = rnd(-3, 3); let px = sx, py = sy, pz = sz;
@@ -1603,6 +1607,24 @@ function comets(a, ev) {
       if (big) { ringFx(x1, z1, R, ARC.glow); if (!air) burst(x1, 0.15, z1, 0x7a7484, 12, 2.2, 1, 0.6, 1, false); }
     } });
   }
+}
+// Infernal Comet (Pit Fiend): ring på bakken som varsler, så en stor grønn komet som slår ned og etterlater et brennende krater
+function felComet(ev) {
+  const tx = ev.x, tz = ev.z, R = ev.r, side = Math.random() < 0.5 ? -1 : 1, x0 = tx + side * 5, y0 = 15, z0 = tz - 4;
+  const rune = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: runeTex, color: FEL.glow, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  rune.rotation.x = -Math.PI / 2; rune.position.set(tx, 0.07, tz); scene.add(rune);
+  fx.push({ o: rune, t: 0, life: ev.fall + 0.5, upd: (f, p) => { f.o.rotation.z = -p * 1.5; f.o.scale.setScalar(R * (0.7 + 0.3 * Math.min(1, p * 3))); f.o.material.opacity = Math.min(1, p * 4) * Math.min(1, (1 - p) * 3); } });
+  const c = boulder(0.55), halo = new THREE.Sprite(glowMat(FEL.glow, 1)); c.material = felRockMat; halo.scale.setScalar(6); c.add(halo); c.visible = false; scene.add(c); let px = x0, py = y0, pz = z0;
+  fx.push({ o: c, t: 0, life: ev.fall, upd: (f, p) => {
+    const q = Math.max(0, (p - 0.3) / 0.7); if (!q) return; const e = q * (0.5 + 0.5 * q), x = x0 + (tx - x0) * e, y = y0 + (0.3 - y0) * e, z = z0 + (tz - z0) * e; f.o.visible = true; f.o.position.set(x, y, z); f.o.rotation.set(q * 8, q * 5, 0);
+    for (let i = many(46); i > 0; i--) { const u = Math.random(); SPARKS.add(px + (x - px) * u + rnd(-0.35, 0.35), py + (y - py) * u + rnd(-0.35, 0.35), pz + (z - pz) * u + rnd(-0.35, 0.35), rnd(-0.6, 0.6), rnd(0, 1.6), rnd(-0.6, 0.6), rnd(0.3, 0.9), rnd(0.3, 0.8), FEL.hot, FEL.cool, 0, 0.95); }
+    smoke(px, py, pz, 2, 0.8, 0x1e2a1c, 0.2); px = x; py = y; pz = z;
+  }, end: () => {
+    flash(tx, 0.7, tz, FEL.glow, R * 1.6, 3); ringFx(tx, tz, R, FEL.glow); burst(tx, 0.3, tz, FEL.glow, 34, 7, 0.8, 0.36); burst(tx, 0.2, tz, 0x6a6862, 22, 3.6, 1.2, 0.9, 1.5, false); embers(tx, 0.3, tz, 50, R * 0.5, 0.26, FEL.hot, FEL.cool, 2.2); smoke(tx, 0.4, tz, 12, 1.1, 0x1e2a1c, 1);
+    for (let k = 0; k < 8; k++) { const b = boulder(rnd(0.08, 0.2)), a = k / 8 * 6.28 + rnd(-0.3, 0.3), v = rnd(2, 4.5); scene.add(b); fx.push({ o: b, t: 0, life: 1, upd: (g, p) => { const s = g.t; g.o.position.set(tx + Math.cos(a) * v * s, Math.max(0.06, 0.3 + 5 * s - 8 * s * s), tz + Math.sin(a) * v * s); g.o.rotation.set(s * 8, a, s * 5); } }); }
+    const scar = new THREE.Mesh(new THREE.PlaneGeometry(R * 1.5, R * 1.5), new THREE.MeshBasicMaterial({ map: glowMat(0xffffff, 1).map, color: 0x2a8a1c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); scar.rotation.x = -Math.PI / 2; scar.position.set(tx, 0.05, tz); scene.add(scar);
+    fx.push({ o: scar, t: 0, life: 3, upd: (g, p) => { g.o.material.opacity = 0.8 * (1 - p); } });
+  } });
 }
 // Tekst som stiger og blekner
 function floatText(txt, col, x, y, z) { const s = textSprite(txt, col); s.scale.set(1.5, 0.75, 1); s.position.set(x, y, z); scene.add(s); fx.push({ o: s, t: 0, life: 0.9, upd: (f, p) => { f.o.position.y = y + p * 0.9; f.o.material.opacity = Math.min(1, (1 - p) * 2); } }); }
@@ -1683,13 +1705,13 @@ function spawnFx(li, ev) {
       const s = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.3, 12, 1, 0, Math.PI), new THREE.MeshBasicMaterial({ color: col, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
       s.position.set(ox + ev.x, 0.6, ev.z); s.lookAt(camera.position); scene.add(s);
       fx.push({ o: s, t: 0, life: 0.18, upd: (f, p) => { f.o.material.opacity = 1 - p; f.o.scale.setScalar(1 + p); } });
-      hitSparks(ox + ev.x, ev.to && ev.to.flying ? 1.4 : 0.6, ev.z, a.def && FIRE[a.type] ? 0xff7a20 : col.getHex(), a.dmgType);
+      hitSparks(ox + ev.x, ev.to && ev.to.flying ? 1.4 : 0.6, ev.z, a.type === 'infernal' ? FEL.glow : a.def && FIRE[a.type] ? 0xff7a20 : col.getHex(), a.dmgType);
       if (a.type === 'cinderknight') { embers(ox + ev.x, 0.7, ev.z, 9, 0.2, 0.2, 0xffc050, 0xe02a04, 1.6); flash(ox + ev.x, 0.7, ev.z, 0xff7a20, 0.7, 0.8); }
       if (ev.splash) { ringFx(ox + ev.x, ev.z, ev.splash, 0xd8c0a0); burst(ox + ev.x, 0.15, ev.z, 0x9a8a74, 14, 2.4, 0.9, 0.55, 1, false); burst(ox + ev.x, 0.2, ev.z, 0xffe6b0, 7, 3.4, 0.45, 0.13); }
     } else {
       if (a.type === 'flamepriest') { comets(a, ev); return; }
       if (a.type === 'gargoyle') { eyeLaser(a, ev); return; }
-      const p = new THREE.Mesh(projGeo, new THREE.MeshBasicMaterial({ color: col }));
+      const arrow = a.type === 'crossbowman', p = new THREE.Mesh(arrow ? arrowGeo : projGeo, new THREE.MeshBasicMaterial({ color: arrow ? 0xe8d8b0 : col })); p.userData.keep = arrow;
       const fire = a.def && FIRE[a.type], glowC = fire ? 0xff7a20 : col.getHex();
       const halo = new THREE.Sprite(glowMat(glowC, a.dmgType === 'Spell' || fire ? 0.9 : 0.5)); halo.scale.setScalar(a.dmgType === 'Spell' || fire ? 1.1 : 0.4); p.add(halo);
       if (fire) p.material.color.setHex(0xffc060);
@@ -1704,7 +1726,7 @@ function spawnFx(li, ev) {
       const am = meshes.get(a.id + ':' + (a.level || 0) + ':' + (a.growth || 0)), mz = am && am.userData.model.userData.muzzle;
       if (mz) { const wp = new THREE.Vector3(); mz.updateWorldMatrix(true, false); mz.getWorldPosition(wp); sx = wp.x; sy = wp.y + 0.1; sz = wp.z; }
       const tx = ox + ev.x, tz = ev.z, ty = ev.to && ev.to.flying ? 1.5 : 0.5;
-      const d = Math.hypot(tx - sx, tz - sz), arc = a.def && a.def.splash && !straight ? 2.5 : 0;
+      const d = Math.hypot(tx - sx, tz - sz), lob = arrow && a.tech && a.tech.rangeMult ? 0.6 + d * 0.24 : 0, arc = lob || (a.def && a.def.splash && !straight ? 2.5 : 0);   // lob: med Longbow går pila i en høy bue
       // munningsglimt
       const magic = a.dmgType === 'Spell' || fire;
       if (magic) { flash(sx, sy, sz, glowC, 0.8, 0.9); burst(sx, sy, sz, glowC, 4, 1.4, 0.3, 0.16, 0); }
@@ -1712,14 +1734,15 @@ function spawnFx(li, ev) {
       if (a.type === 'catapult') { throwBoulder(ev, sx, 1.7, sz); return; }
       scene.add(p);
       let trailT = 0;
-      fx.push({ o: p, t: 0, life: Math.max(0.08, d / (arc ? 9 : straight ? 14 : 20)), upd: (f, q) => {
+      fx.push({ o: p, t: 0, life: Math.max(0.08, d / (lob ? 15 : arc ? 9 : straight ? 14 : 20)), upd: (f, q) => {
         f.o.position.set(sx + (tx - sx) * q, sy + (ty - sy) * q + Math.sin(q * Math.PI) * arc, sz + (tz - sz) * q);
+        if (arrow) f.o.lookAt(tx + (tx - sx) * 0.001, f.o.position.y + ((ty - sy) + Math.cos(q * Math.PI) * Math.PI * arc) * (1.001 - q), tz + (tz - sz) * 0.001);   // spissen følger buen
         // spor bak magi, ild og tunge skudd
         const o = f.o.position; trailT++;
         if (magic) {
           for (let i = many(a.type === 'dragon' || a.type === 'pitfiend' ? 6 : 4); i > 0; i--) { const w = a.type === 'pitfiend' ? 0.2 : 0.1; SPARKS.add(o.x + rnd(-w, w), o.y + rnd(-w, w), o.z + rnd(-w, w), rnd(-0.5, 0.5), rnd(-0.2, 0.7), rnd(-0.5, 0.5), rnd(0.2, 0.55), rnd(0.12, 0.34) * (w > 0.1 ? 1.4 : 1), fire ? 0xffc060 : glowC, fire ? 0xe02a04 : coolOf(glowC), fire ? -1.2 : 0, 0.9); }
           if (fire && trailT % 3 === 0) smoke(o.x, o.y + 0.1, o.z, 1, 0.4, 0x3a3430, 0.5);
-        } else if (arc) { smoke(o.x, o.y, o.z, 1.2, 0.32, 0x8a7a66, 0.2); if (a.type === 'mortar') embers(o.x, o.y, o.z, 1.2, 0.04, 0.13); }
+        } else if (arc && !arrow) { smoke(o.x, o.y, o.z, 1.2, 0.32, 0x8a7a66, 0.2); if (a.type === 'mortar') embers(o.x, o.y, o.z, 1.2, 0.04, 0.13); }
         else SPARKS.add(o.x, o.y, o.z, 0, 0, 0, 0.16, 0.13, 0xfff0d0, 0xb08040, 0, 0.55);
       }, end: () => {
         if (ev.splash) {
@@ -1747,6 +1770,10 @@ function spawnFx(li, ev) {
   } else if (ev.k === 'imp') {
     // Imp: spretter opp av en ildsprekk i bakken
     flash(ev.x, 0.4, ev.z, 0xff6a18, 0.9, 0.9); embers(ev.x, 0.2, ev.z, 16, 0.25, 0.2, 0xffc050, 0xe02a04, 2); smoke(ev.x, 0.3, ev.z, 3, 0.4, 0x3a2420, 0.7); ringFx(ev.x, ev.z, 0.5, 0xff5a10);
+  } else if (ev.k === 'comet') {
+    felComet(ev);
+  } else if (ev.k === 'infernal') {
+    embers(ev.x, 0.6, ev.z, 26, 0.6, 0.26, FEL.hot, FEL.cool, 2);
   } else if (ev.k === 'split') {
     // Gargoyle deler seg: steinbiter spruter der den halve figuren kommer fram
     burst(ev.x, 1.6, ev.z, 0x8a909a, 12, 3, 0.8, 0.4, 5, false); flash(ev.x, 1.6, ev.z, 0xff2a18, 0.7, 0.7);
