@@ -10,7 +10,8 @@
 window.ArenaModels = (() => {
   'use strict';
   const T = THREE, V3 = T.Vector3, PI = Math.PI;
-  const TEAM = { mine: new T.Color(0x1d4fc4).convertSRGBToLinear(), foe: new T.Color(0xb81f1a).convertSRGBToLinear() };
+  // Begge lag har samme farger på figurene. Hvem som er hvem ser man på ringen under og HP-baren.
+  const CLOTH = new T.Color(0x1d4fc4).convertSRGBToLinear();
 
   // ---------- Teksturer og materialer ----------
   function canvasTexture(n, draw, repeat = 1) {
@@ -32,9 +33,8 @@ window.ArenaModels = (() => {
   const M = {
     matte: new T.MeshStandardMaterial({ vertexColors: true, map: brushTex, roughness: 0.88 }),
     metal: new T.MeshStandardMaterial({ vertexColors: true, map: scratchTex, roughness: 0.36, metalness: 0.78, envMapIntensity: 1.15 }),
-    team: new T.MeshStandardMaterial({ vertexColors: true, map: brushTex, roughness: 0.75, color: TEAM.mine.clone() })
+    team: new T.MeshStandardMaterial({ vertexColors: true, map: brushTex, roughness: 0.75, color: CLOTH })
   };
-  M.team.userData.team = true;
   const glowMats = {};
   const glowMat = hex => glowMats[hex] || (glowMats[hex] = new T.MeshStandardMaterial({ color: new T.Color(hex).convertSRGBToLinear().multiplyScalar(0.35), emissive: new T.Color(hex).convertSRGBToLinear(), emissiveIntensity: 1, roughness: 0.5 }));
   // Speiling i metall: et lite, malt himmelrom som bare brukes til refleksjoner
@@ -367,7 +367,7 @@ window.ArenaModels = (() => {
   const DEF = {};
   DEF.shieldbearer = () => {
     const R = human({ legs: 'plate', torso: 'plate', arms: 'plate', face: false });
-    greatHelm(R, C.steel, C.gold); tabard(R); pauldron(R, 'armR', 1, C.steel, C.gold, 1.05); pauldron(R, 'armL', -1, C.steel, C.gold, 1.05); cape(R, 'team', C.W, 0.5, 0.34);
+    greatHelm(R, C.steel, C.gold); tabard(R); pauldron(R, 'armR', 1, C.steel, C.gold, 1.05); pauldron(R, 'armL', -1, C.steel, C.gold, 1.05);
     R.on('weapon'); sword(R); R.joints.weapon.r = [PI / 2.3, 0, 0];
     R.joint('shield', 'body', -0.26, 0.45, 0.2, 0, -0.25, 0, 1.12); shieldPlate(R, C.steel, C.gold);
     return { R, anim: 'sword' };
@@ -455,9 +455,12 @@ window.ArenaModels = (() => {
     S2(s => R.on('head').add(tube([[s * 0.085, 0.1, 0], [s * 0.18, 0.13, 0], [s * 0.225, 0.22, 0.02], [s * 0.19, 0.31, 0.05]], [0.034, 0.03, 0.019, 0.003], 7, 12), 'matte', 0x3a2622, 0, 0, 0, 0, 0, 0, 1, 1, 1, { tip: 0xe8a060 }).add(box(0.036, 0.012, 0.02, 0.004), 'glow', 0xff7a1a, s * 0.04, 0.055, 0.12, 0, 0, s * 0.2));
     // sprekker med glo i brystplata, brente kappefiller
     R.on('body'); for (const [x, y, a, l] of [[0, 0.6, 0.1, 0.12], [0.045, 0.55, -0.8, 0.08], [-0.05, 0.56, 0.9, 0.08], [0.06, 0.63, 0.7, 0.06], [-0.06, 0.64, -0.6, 0.06]]) R.add(box(0.012, l, 0.012, 0.003), 'glow', 0xff5a12, x, y, 0.155 - x * x * 5, 0, 0, a);
-    tabard(R, 0.3, 0.18, false); cape(R, 'team', C.W, 0.48, 0.34); pauldron(R, 'armR', 1, m, tr, 1.18, 2); pauldron(R, 'armL', -1, m, tr, 1.18, 2);
+    tabard(R, 0.3, 0.18, false); cape(R, 'matte', 0x141216, 0.52, 0.36); pauldron(R, 'armR', 1, m, tr, 1.18, 2); pauldron(R, 'armL', -1, m, tr, 1.18, 2);
     for (const n of ['armL', 'armR']) R.on(n).add(ring(0.1, 0.01, 5, 16), 'glow', 0xff5a12, n === 'armL' ? -0.03 : 0.03, -0.045, 0, PI / 2);
+    for (const n of ['legL', 'legR']) R.on(n).add(ring(0.066, 0.008, 5, 12), 'glow', 0xff5a12, 0, -0.205, 0, PI / 2).add(box(0.012, 0.09, 0.012, 0.003), 'glow', 0xff5a12, 0, -0.255, 0.066, 0, 0, 0.35);
+    R.on('body').add(ring(0.16, 0.007, 5, 20), 'glow', 0xff5a12, 0, 0.452, 0, PI / 2, 0, 0, 1, 0.8, 1);
     R.on('weapon'); flail(R); R.joints.weapon.r = [PI / 2.3, 0, 0];
+    R.on('chain').add(ring(0.088, 0.009, 5, 18), 'glow', 0xff5a12, 0, 0.255, 0).add(ring(0.088, 0.009, 5, 18), 'glow', 0xff5a12, 0, 0.255, 0, 0, PI / 2);
     R.joint('shield', 'body', -0.26, 0.45, 0.2, 0, -0.25, 0, 1.1); shieldPlate(R, m, tr, 'flame');
     return { R, anim: 'sword', flail: 'chain' };
   };
@@ -638,7 +641,6 @@ window.ArenaModels = (() => {
     return g;
   }
   const models = {}; for (const id in DEF) models[id] = () => make(id);
-  function setTeam(model, mine) { model.traverse(o => { if (o.isMesh && o.material.userData && o.material.userData.team) o.material.color.copy(mine ? TEAM.mine : TEAM.foe); }); }
 
   // ---------- Slå sammen ting som står stille ----------
   // Trær, steiner og murer består av tusenvis av små deler. Alt med samme materiale blir til én mesh,
@@ -658,5 +660,5 @@ window.ArenaModels = (() => {
     }
     gone.forEach(o => { o.parent.remove(o); o.geometry.dispose(); }); out.forEach(m => group.add(m)); return group;
   }
-  return { models, setTeam, makeEnv, mergeStatic, Rig, shapes: { box, ball, dome, cyl, cone, ring, lathe, tube, plate, mirror, rock, gem }, C, M };
+  return { models, makeEnv, mergeStatic, Rig, shapes: { box, ball, dome, cyl, cone, ring, lathe, tube, plate, mirror, rock, gem }, C, M };
 })();

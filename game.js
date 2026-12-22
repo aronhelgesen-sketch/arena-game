@@ -339,7 +339,8 @@ function buildCamps(grp) {
       for (let i = 0; i < 3; i++) R.add(S.cyl(0.26, 0.26, 0.55, 12), 'matte', i % 2 ? 0x8b867c : P.stone, 0.25 + i * 0.06, 0.24, 0.1 + i * 0.64, PI / 2, 0, i * 0.12 - 0.1); R.add(S.box(0.7, 0.2, 0.7, 0.04), 'matte', P.stone, 0.5, 0.18, 2.0, 0.35, 0.3, 0.2);
       for (let i = 0; i < 7; i++) R.add(S.rock(0.09 + r() * 0.12, i * 3, 0), 'matte', P.stone, (r() - 0.5) * 1.6, 0.06, (r() - 0.5) * 2.4); for (let i = 0; i < 6; i++) R.add(S.ball(0.13, 8, 5), 'matte', P.moss, (r() - 0.3) * 0.6, i < 2 ? 1.52 - i * 0.9 : 0.47, i < 2 ? -0.8 : -0.1 + i * 0.3, 0, 0, 0, 1.3, 0.35, 1.2);
     }
-    put3(R, x0, z0, (r() - 0.5) * 0.4);
+    const camp = put3(R, x0, z0, (r() - 0.5) * 0.4);
+    if (kind === 1) { camp.updateMatrixWorld(true); const f = camp.localToWorld(new THREE.Vector3(side, 0.4, 0.1)); G.fires.push({ x: f.x, y: f.y, z: f.z, s: 1.3 }); }
   }
 }
 function buildWorld() {
@@ -371,6 +372,7 @@ function buildWorld() {
   for (const sx of [-0.6, W + 0.6]) { const cb = stoneMesh(new THREE.BoxGeometry(0.36, 0.24, D + 1.4), curbM); cb.position.set(sx, 0.09, D / 2); cb.receiveShadow = cb.castShadow = true; grp.add(cb); }
   G.fort0 = fortress(0x2f5fa8, W); grp.add(G.fort0); G.fort0.position.set(W / 2, 0, D + 2.6);
   G.fort1 = fortress(0xa8352c, W); grp.add(G.fort1); G.fort1.position.set(W / 2, 0, -2.6); G.fort1.rotation.y = Math.PI;
+  G.fires = []; for (const s of [-1, 1]) for (const z of [D + 1.62, -1.62]) G.fires.push({ x: W / 2 + s * 0.75, y: 1.88, z, s: 0.7 });   // faklene ved portene
   const nature = new THREE.Group(); buildNature(nature); buildCamps(nature); grp.add(nature);
   if (window.ArenaModels) window.ArenaModels.mergeStatic(nature);
 }
@@ -1011,8 +1013,8 @@ function addGlow(model) {
   const list = []; model.traverse(o => { if (o.isMesh && !o.userData.ol && o.material.emissive && o.material.emissiveIntensity >= 1 && o.material.emissive.getHex() !== 0) list.push(o); });
   for (const o of list) {
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-    const sp = new THREE.Sprite(glowMat(o.material.emissive.getHex(), model.userData.hd && o.parent !== model.userData.muzzle ? 0.4 : 0.7)); sp.userData.ol = true;
-    sp.scale.setScalar(Math.min(0.45, Math.max(0.15, o.geometry.boundingSphere.radius * 4))); sp.position.copy(o.geometry.boundingSphere.center); o.add(sp);
+    const sp = new THREE.Sprite(glowMat(o.material.emissive.getHex(), model.userData.hd && o.parent !== model.userData.muzzle ? 0.6 : 0.95)); sp.userData.ol = true;
+    sp.scale.setScalar(Math.min(0.75, Math.max(0.22, o.geometry.boundingSphere.radius * 5))); sp.position.copy(o.geometry.boundingSphere.center); o.add(sp);
   }
 }
 // Myk mørk flekk under hver figur, så de ser ut til å stå på bakken
@@ -1023,16 +1025,89 @@ const blobTex = (() => {
 })();
 const blobGeo = new THREE.PlaneGeometry(1, 1);
 const blobMat = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false });
-// Partikler: små lysende prikker som spruter ut og faller
-const MAXP = 400; let pCount = 0;
+// ---------- Partikler ----------
+// Alle partikler ligger i to store lister (lysende og røyk/støv) som skjermkortet tegner i ett jafs hver.
+// Derfor kan det være tusenvis samtidig. Er lista full, skrives de eldste over.
+const pSize = { value: 600 };
+function particleSystem(max, additive) {
+  const g = new THREE.BufferGeometry(), A = (n, k) => { const a = new THREE.BufferAttribute(new Float32Array(max * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a.array; };
+  const pos = A('position', 3), col = A('pcol', 3), dat = A('pdat', 2);   // pdat: størrelse, gjennomsiktighet
+  const mt = new THREE.ShaderMaterial({
+    uniforms: { map: { value: glowTex }, k: pSize }, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    vertexShader: 'attribute vec3 pcol; attribute vec2 pdat; uniform float k; varying vec3 c; varying float a; void main() { c = pcol; a = pdat.y; vec4 m = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * m; gl_PointSize = pdat.x * k / -m.z; }',
+    // lysende partikler får en hvitglødende kjerne
+    fragmentShader: 'uniform sampler2D map; varying vec3 c; varying float a; void main() { float t = texture2D(map, gl_PointCoord).a; ' + (additive ? 'gl_FragColor = vec4(c * 1.35 + vec3(0.75) * pow(t, 5.0), t * a);' : 'gl_FragColor = vec4(c, t * a);') + ' }'
+  });
+  const pts = new THREE.Points(g, mt); pts.frustumCulled = false; pts.renderOrder = additive ? 6 : 5; pts.raycast = () => {}; scene.add(pts);
+  const v = new Float32Array(max * 3), life = new Float32Array(max), age = new Float32Array(max), sz = new Float32Array(max), gr = new Float32Array(max), c0 = new Float32Array(max * 3), c1 = new Float32Array(max * 3), al = new Float32Array(max), tmp = new THREE.Color();
+  let at = 0, top = 0;
+  return {
+    add(x, y, z, vx, vy, vz, L, size, hex, hex2, grav, alpha) {
+      const i = at; at = (at + 1) % max; top = Math.max(top, i + 1);
+      pos.set([x, y, z], i * 3); v.set([vx, vy, vz], i * 3); life[i] = L; age[i] = 0; sz[i] = size; gr[i] = grav; al[i] = alpha;
+      tmp.setHex(hex); c0.set([tmp.r, tmp.g, tmp.b], i * 3); tmp.setHex(hex2); c1.set([tmp.r, tmp.g, tmp.b], i * 3);
+    },
+    step(dt) {
+      const drag = Math.exp(-dt * (additive ? 1.6 : 2.2)); let last = 0;
+      for (let i = 0; i < top; i++) {
+        if (life[i] <= 0) continue; age[i] += dt; const p = age[i] / life[i], j = i * 3;
+        if (p >= 1) { life[i] = 0; dat[i * 2] = dat[i * 2 + 1] = 0; continue; }
+        last = i + 1; v[j] *= drag; v[j + 2] *= drag; v[j + 1] -= gr[i] * dt;
+        pos[j] += v[j] * dt; pos[j + 1] += v[j + 1] * dt; pos[j + 2] += v[j + 2] * dt; if (pos[j + 1] < 0.05) { pos[j + 1] = 0.05; v[j + 1] *= -0.35; }
+        for (let q = 0; q < 3; q++) col[j + q] = c0[j + q] + (c1[j + q] - c0[j + q]) * p;
+        dat[i * 2] = sz[i] * (additive ? 1 - p * 0.6 : 0.6 + p * 1.6); dat[i * 2 + 1] = al[i] * (additive ? 1 - p * p : Math.min(1, p * 8) * (1 - p));
+      }
+      top = last; if (!last) at = 0; g.setDrawRange(0, last); for (const n of ['position', 'pcol', 'pdat']) g.attributes[n].needsUpdate = true;
+    },
+    get count() { let n = 0; for (let i = 0; i < top; i++) if (life[i] > 0) n++; return n; }
+  };
+}
+const SPARKS = particleSystem(5000, true), SMOKE = particleSystem(1600, false);
+let pDensity = 1;                          // senkes av autoQuality på trege maskiner
+const rnd = (a, b) => a + Math.random() * (b - a);
+const many = n => { const k = n * pDensity; return Math.floor(k) + (Math.random() < k % 1 ? 1 : 0); };
+// En partikkel dør ut i en mørkere, varmere tone enn den starter
+const COOL = { 0xff7a20: 0xc01804, 0xff8a30: 0xc81c04, 0xffc060: 0xff3a08, 0xfff0d0: 0xff8a2a, 0xffe6b0: 0xff8a2a };
+const coolOf = hex => COOL[hex] ?? new THREE.Color(hex).multiplyScalar(0.55).getHex();
 function burst(x, y, z, col, n, speed, life, size, grav = 6, additive = true) {
-  for (let i = 0; i < n && pCount < MAXP; i++) {
-    const m = additive ? glowMat(col) : new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.6, depthWrite: false });
-    const s = new THREE.Sprite(m); s.position.set(x, y, z); s.scale.setScalar(size); scene.add(s); pCount++;
-    const a = Math.random() * Math.PI * 2, up = Math.random();
-    const vx = Math.cos(a) * speed * (0.4 + Math.random() * 0.6), vz = Math.sin(a) * speed * (0.4 + Math.random() * 0.6), vy0 = speed * (0.4 + up);
-    const L = life * (0.6 + Math.random() * 0.6);
-    fx.push({ o: s, t: 0, life: L, part: true, upd: (f, p) => { const t = p * L; f.o.position.set(x + vx * t, Math.max(0.05, y + vy0 * t - grav * t * t / 2), z + vz * t); f.o.material.opacity = (additive ? 1 : 0.6) * (1 - p); f.o.scale.setScalar(size * (additive ? 1 - p * 0.5 : 1 + p * 1.5)); } });
+  const c2 = coolOf(col);
+  for (let i = many(n * (additive ? 3 : 1.6)); i > 0; i--) {
+    const a = Math.random() * Math.PI * 2, f = rnd(0.25, 1.1), s = size * rnd(0.45, 1.15);
+    (additive ? SPARKS : SMOKE).add(x + rnd(-1, 1) * size * 0.4, y + rnd(-1, 1) * size * 0.4, z + rnd(-1, 1) * size * 0.4, Math.cos(a) * speed * f, speed * rnd(0.3, 1.4), Math.sin(a) * speed * f, life * rnd(0.5, 1.3), s, col, c2, grav, additive ? 1 : 0.5);
+  }
+}
+// Røyk som stiger rolig
+function smoke(x, y, z, n, size, hex = 0x4a443e, up = 0.7) { for (let i = many(n); i > 0; i--) SMOKE.add(x + rnd(-0.12, 0.12), y, z + rnd(-0.12, 0.12), rnd(-0.25, 0.25), up * rnd(0.6, 1.3), rnd(-0.25, 0.25), rnd(0.8, 1.7), size * rnd(0.7, 1.2), hex, hex, -0.1, 0.38); }
+// Glør og flammetunger som stiger
+function embers(x, y, z, n, spread, size = 0.1, a = 0xffb040, b = 0xe02a04, up = 1) { for (let i = many(n); i > 0; i--) SPARKS.add(x + rnd(-spread, spread), y + rnd(-spread, spread) * 0.6, z + rnd(-spread, spread), rnd(-0.25, 0.25), up * rnd(0.4, 1.2), rnd(-0.25, 0.25), rnd(0.5, 1.2), size * rnd(0.5, 1.2), a, b, -0.5, 0.95); }
+// Kort lysglimt: en stor glødeflekk, og et ekte lys som skinner på figurene og bakken rundt
+const FLASH = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffffff, 0, 7, 1.6); l.userData.t = 1; scene.add(l); return l; }); let flashAt = 0;
+function flash(x, y, z, hex, size, power = 1.6) {
+  SPARKS.add(x, y, z, 0, 0, 0, 0.22, size * 1.7, hex, coolOf(hex), 0, 0.9); SPARKS.add(x, y, z, 0, 0, 0, 0.12, size * 0.8, 0xffffff, hex, 0, 0.9);
+  const l = FLASH[flashAt = (flashAt + 1) % 3]; l.position.set(x, y + 0.5, z); l.color.setHex(hex); l.userData.t = 0; l.userData.p = power;
+}
+// Faste ildsteder i terrenget (bål og fakler), og partikler som hører til figurene selv
+let ambT = 0;
+function ambientFx(dt, t) {
+  for (const l of FLASH) { l.userData.t += dt; l.intensity = Math.max(0, 1 - l.userData.t / 0.28) * (l.userData.p || 0); }
+  ambT += dt; if (ambT < 0.05) return; const k = Math.min(3, ambT / 0.05); ambT = 0;
+  for (const f of G.fires || []) { embers(f.x, f.y, f.z, 1.1 * k * f.s, 0.1 * f.s, 0.2 * f.s, 0xffc050, 0xe02a04, 1.1); if (f.s > 0.8) smoke(f.x, f.y + 0.5, f.z, 0.14 * k, 0.5); }
+  // lysende støv i sola over slagmarken
+  if (Math.random() < 0.5 * k * pDensity) SPARKS.add(rnd(-1, W + 1), rnd(0.4, 3), rnd(0, D), rnd(-0.2, 0.2), rnd(0, 0.15), rnd(-0.2, 0.2), rnd(2, 4), rnd(0.05, 0.09), 0xffe2a8, 0xa88a50, 0, 0.45);
+  if (!G.battle) return;
+  const wp = new THREE.Vector3();
+  for (const e of G.battle.entities) {
+    const m = meshes.get(e.id + ':' + (e.level || 0) + ':' + (e.growth || 0)); if (!m || !m.visible || !e.alive) continue;
+    const u = m.userData.model.userData, s = VIS * (e.def ? e.def.size : 1);
+    if (u.muzzle) u.muzzle.getWorldPosition(wp);
+    if (e.type === 'cinderknight') { embers(e.x, 0.75 * s, e.z, 0.9 * k, 0.3 * s, 0.13); if (Math.random() < 0.06 * k) smoke(e.x, 1.1 * s, e.z, 1, 0.35, 0x2e2826); }
+    else if (e.type === 'pitfiend' && u.muzzle) { embers(wp.x, wp.y, wp.z, 1.5 * k, 0.09, 0.22); embers(e.x, 1.0 * s, e.z, 0.25 * k, 0.4 * s, 0.1); }
+    else if (e.type === 'dragon' && u.muzzle) { embers(wp.x, wp.y, wp.z, 0.5 * k, 0.08, 0.14); smoke(wp.x, wp.y + 0.1, wp.z, 0.08 * k, 0.3); }
+    else if (e.type === 'flamepriest' && u.muzzle) embers(wp.x, wp.y, wp.z, 0.8 * k, 0.16, 0.12, 0x9ad4ff, 0x5a30ff, 0.4);
+    else if (e.type === 'grove') embers(e.x, 0.9 * s, e.z, 0.45 * k, 0.4 * s, 0.1, 0xb8ff6a, 0x2f9a20, 0.35);
+    else if (e.type === 'priest') embers(e.x, 1.1 * s, e.z, 0.3 * k, 0.35 * s, 0.09, 0xfff0b0, 0xe0a030, 0.35);
+    // støv rundt føttene når de går
+    if (e.moving && !e.flying && Math.random() < 0.3 * k * pDensity) SMOKE.add(e.x + rnd(-0.25, 0.25), 0.08, e.z + rnd(-0.25, 0.25), rnd(-0.3, 0.3), rnd(0.15, 0.4), rnd(-0.3, 0.3), rnd(0.5, 0.9), 0.4 * s, 0xa89a86, 0xa89a86, 0, 0.32);
   }
 }
 const FIRE = { dragon: 1, cinderknight: 1, blastdemon: 1, pitfiend: 1 };
@@ -1046,11 +1121,14 @@ function createMesh(e) {
   const id = e.def ? e.def.model : e.variant;
   const model = MODELS[id] ? MODELS[id](e) : e.team === 'e' ? enemyModel(e) : placeholder(e);
   model.traverse(o => { if (o.isMesh && !o.userData.ol) o.material = o.material.clone(); });
-  if (model.userData.hd) HD.setTeam(model, mine(e)); else addOutline(model);   // de detaljerte har ferdig omriss og eget lagfarge-materiale
+  if (!model.userData.hd) addOutline(model);   // de detaljerte har ferdig omriss
   addGlow(model);
-  // AI-ens figurer: bytt blått lagmerke til rødt
-  if (!mine(e)) model.traverse(o => { if (o.isMesh && o.material.color && o.material.color.getHex() === BLUE) o.material.color.setHex(RED); });
   root.add(model); root.userData.model = model;
+  // Cinder Knight: oransje glød rundt hele figuren og et varmt skjær på bakken
+  if (e.type === 'cinderknight') {
+    const au = new THREE.Sprite(glowMat(0xff6a18, 0.35)); au.scale.set(1.7, 2.1, 1); au.position.y = 0.6; au.userData.ol = true; model.add(au); model.userData.aura = au;
+    const gl = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: 0xff5a10, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); gl.rotation.x = -Math.PI / 2; gl.position.y = 0.04; gl.scale.setScalar(2.4); root.add(gl); root.userData.warm = gl;
+  }
   const blob = new THREE.Mesh(blobGeo, blobMat); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03; root.add(blob); root.userData.blob = blob;
   const scale = VIS * (e.def ? e.def.size : e.merc ? e.size : e.boss ? 2.4 : e.small ? 0.68 : 1);
   model.scale.setScalar(scale);
@@ -1112,6 +1190,7 @@ function syncMeshes(dt, t) {
         for (const [leg, ph] of u.legs) leg.rotation.x = Math.sin(t * 10 + e.x * 3 + ph) * (u.beast ? 0.5 : 0.6) * u.gait;
         if (u.body && !u.beast) u.body.position.y = (u.bodyY ?? (u.bodyY = u.body.position.y)) + Math.sin(t * 2.2 + e.x * 2) * 0.008 * (1 - u.gait);
       }
+      if (model.userData.aura) { const f = 0.85 + 0.15 * Math.sin(t * 7 + e.x * 5) * Math.sin(t * 11 + e.z); model.userData.aura.material.opacity = 0.35 * f; m.userData.warm.material.opacity = e.alive ? 0.6 * f : 0; }
       if (model.userData.spin) { model.userData.spin.rotation.y = t * 1.6; }
       if (model.userData.recoil) model.userData.recoil.scale.y = 1 - 0.25 * sw;
       const punch = e.atk > 0 && !model.userData.anim ? 1 + e.atk * 0.2 : 1;
@@ -1207,10 +1286,12 @@ function spawnFx(li, ev) {
       s.position.set(ox + ev.x, 0.6, ev.z); s.lookAt(camera.position); scene.add(s);
       fx.push({ o: s, t: 0, life: 0.18, upd: (f, p) => { f.o.material.opacity = 1 - p; f.o.scale.setScalar(1 + p); } });
       hitSparks(ox + ev.x, ev.to && ev.to.flying ? 1.4 : 0.6, ev.z, a.def && FIRE[a.type] ? 0xff7a20 : col.getHex(), a.dmgType);
+      if (a.type === 'cinderknight') { embers(ox + ev.x, 0.7, ev.z, 9, 0.2, 0.2, 0xffc050, 0xe02a04, 1.6); flash(ox + ev.x, 0.7, ev.z, 0xff7a20, 0.7, 0.8); }
+      if (ev.splash) { ringFx(ox + ev.x, ev.z, ev.splash, 0xd8c0a0); burst(ox + ev.x, 0.15, ev.z, 0x9a8a74, 14, 2.4, 0.9, 0.55, 1, false); burst(ox + ev.x, 0.2, ev.z, 0xffe6b0, 7, 3.4, 0.45, 0.13); }
     } else {
       const p = new THREE.Mesh(projGeo, new THREE.MeshBasicMaterial({ color: col }));
       const fire = a.def && FIRE[a.type], glowC = fire ? 0xff7a20 : col.getHex();
-      const halo = new THREE.Sprite(glowMat(glowC, a.dmgType === 'Spell' || fire ? 0.9 : 0.5)); halo.scale.setScalar(a.dmgType === 'Spell' || fire ? 0.7 : 0.35); p.add(halo);
+      const halo = new THREE.Sprite(glowMat(glowC, a.dmgType === 'Spell' || fire ? 0.9 : 0.5)); halo.scale.setScalar(a.dmgType === 'Spell' || fire ? 1.1 : 0.4); p.add(halo);
       if (fire) p.material.color.setHex(0xffc060);
       // Archmage skyter fra toppen av staven, Dragon fra munnen: rett fram, ingen bue
       const straight = a.type === 'flamepriest' || a.type === 'dragon' || a.type === 'pitfiend';
@@ -1224,14 +1305,28 @@ function spawnFx(li, ev) {
       if (mz) { const wp = new THREE.Vector3(); mz.updateWorldMatrix(true, false); mz.getWorldPosition(wp); sx = wp.x; sy = wp.y + 0.1; sz = wp.z; }
       const tx = ox + ev.x, tz = ev.z, ty = ev.to && ev.to.flying ? 1.5 : 0.5;
       const d = Math.hypot(tx - sx, tz - sz), arc = a.def && a.def.splash && !straight ? 2.5 : 0;
+      // munningsglimt
+      const magic = a.dmgType === 'Spell' || fire;
+      if (magic) { flash(sx, sy, sz, glowC, 0.8, 0.9); burst(sx, sy, sz, glowC, 4, 1.4, 0.3, 0.16, 0); }
+      else if (a.type === 'mortar') { flash(sx, sy + 0.3, sz, 0xffa040, 1, 1.4); burst(sx, sy + 0.3, sz, 0xff8a30, 6, 2.4, 0.3, 0.2, 0); smoke(sx, sy + 0.3, sz, 9, 0.6, 0x8a847c, 1.1); }
       scene.add(p);
       let trailT = 0;
       fx.push({ o: p, t: 0, life: Math.max(0.08, d / (arc ? 9 : straight ? 14 : 20)), upd: (f, q) => {
         f.o.position.set(sx + (tx - sx) * q, sy + (ty - sy) * q + Math.sin(q * Math.PI) * arc, sz + (tz - sz) * q);
         // spor bak magi, ild og tunge skudd
-        if ((a.dmgType === 'Spell' || fire || arc) && (trailT += 1) % 2 === 0) burst(f.o.position.x, f.o.position.y, f.o.position.z, fire ? 0xff8a30 : arc ? 0x8a7a66 : glowC, 1, 0.3, 0.35, arc && !fire ? 0.3 : 0.22, 0, !(arc && !fire));
+        const o = f.o.position; trailT++;
+        if (magic) {
+          for (let i = many(a.type === 'dragon' || a.type === 'pitfiend' ? 6 : 4); i > 0; i--) { const w = a.type === 'pitfiend' ? 0.2 : 0.1; SPARKS.add(o.x + rnd(-w, w), o.y + rnd(-w, w), o.z + rnd(-w, w), rnd(-0.5, 0.5), rnd(-0.2, 0.7), rnd(-0.5, 0.5), rnd(0.2, 0.55), rnd(0.12, 0.34) * (w > 0.1 ? 1.4 : 1), fire ? 0xffc060 : glowC, fire ? 0xe02a04 : coolOf(glowC), fire ? -1.2 : 0, 0.9); }
+          if (fire && trailT % 3 === 0) smoke(o.x, o.y + 0.1, o.z, 1, 0.4, 0x3a3430, 0.5);
+        } else if (arc) { smoke(o.x, o.y, o.z, 1.2, 0.32, 0x8a7a66, 0.2); if (a.type === 'mortar') embers(o.x, o.y, o.z, 1.2, 0.04, 0.13); }
+        else SPARKS.add(o.x, o.y, o.z, 0, 0, 0, 0.16, 0.13, 0xfff0d0, 0xb08040, 0, 0.55);
       }, end: () => {
-        if (ev.splash) { ringFx(tx, tz, ev.splash, col); burst(tx, 0.3, tz, fire ? 0xff7a20 : a.dmgType === 'Spell' ? glowC : 0xc8a070, 10, 3, 0.5, 0.25); if (!fire && a.dmgType !== 'Spell') burst(tx, 0.2, tz, 0x9a8a74, 5, 1.2, 0.9, 0.5, 1, false); }
+        if (ev.splash) {
+          const hot = fire || a.type === 'mortar', c = hot ? 0xff7a20 : magic ? glowC : 0xc8a070, y = ev.to && ev.to.flying ? ty : 0.3;
+          ringFx(tx, tz, ev.splash, c); burst(tx, y, tz, c, 16, 3.4, 0.6, 0.28); burst(tx, y, tz, hot ? 0xffc060 : 0xfff0d0, 7, 5, 0.45, 0.12);
+          if (magic || hot) { flash(tx, y + 0.2, tz, c, ev.splash * 1.3, 1.8); embers(tx, y, tz, 12, ev.splash * 0.5, 0.17, hot ? 0xffc050 : c, hot ? 0xe02a04 : coolOf(c), 1.5); }
+          if (hot) smoke(tx, y + 0.2, tz, 8, 0.8, 0x3a3430, 1); if (!magic) burst(tx, 0.2, tz, 0x9a8a74, 12, 2, 1, 0.6, 1, false);
+        }
         else hitSparks(tx, ty, tz, glowC, a.dmgType);
       } });
     }
@@ -1240,14 +1335,19 @@ function spawnFx(li, ev) {
     const g = new THREE.Mesh(new THREE.RingGeometry(ev.r * 0.55, ev.r, 32, 1, -Math.PI / 2 - 1.3, 2.6), new THREE.MeshBasicMaterial({ color: 0xffe6b0, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
     g.rotation.x = -Math.PI / 2; g.rotation.z = ev.face || 0; g.position.set(ox + ev.x, 0.7, ev.z); scene.add(g);
     fx.push({ o: g, t: 0, life: 0.3, upd: (f, p) => { f.o.material.opacity = 0.85 * (1 - p); f.o.scale.setScalar(0.8 + p * 0.3); } });
-    burst(ox + ev.x + Math.sin(ev.face || 0) * ev.r * 0.7, 0.7, ev.z + Math.cos(ev.face || 0) * ev.r * 0.7, 0xfff0d0, 10, 3, 0.35, 0.14);
+    burst(ox + ev.x + Math.sin(ev.face || 0) * ev.r * 0.7, 0.7, ev.z + Math.cos(ev.face || 0) * ev.r * 0.7, 0xfff0d0, 18, 3.6, 0.4, 0.15);
+    for (let k = 0; k < 16; k++) { const q = (ev.face || 0) - 1.3 + k / 15 * 2.6; burst(ox + ev.x + Math.sin(q) * ev.r * 0.9, 0.7, ev.z + Math.cos(q) * ev.r * 0.9, 0xffe6b0, 0.7, 0.8, 0.4, 0.17, 0); }
   } else if (ev.k === 'death') {
     // støv og gnister når en figur dør
     const e = ev.e, y = e.flying ? 1.2 : 0.3;
-    burst(ox + e.x, y, e.z, 0xa08a70, 6, 1.2, 0.9, 0.55, 1, false);
-    burst(ox + e.x, y + 0.3, e.z, mine(e) ? 0x6aa8ff : 0xff6a50, 6, 2.2, 0.5, 0.18);
+    burst(ox + e.x, y, e.z, 0xa08a70, 12, 1.5, 1.1, 0.6, 0.6, false);
+    burst(ox + e.x, y + 0.3, e.z, 0xffe6b0, 9, 2.6, 0.6, 0.16);
+    if (FIRE[e.type]) { flash(ox + e.x, y + 0.4, e.z, 0xff7a20, 1.4, 1.5); embers(ox + e.x, y + 0.4, e.z, 26, 0.4, 0.2, 0xffc050, 0xe02a04, 1.7); }
   } else if (ev.k === 'heal') {
-    burst(ox + ev.to.x, 0.6, ev.to.z, 0x7fe08a, 5, 1, 0.7, 0.2, -1);
+    burst(ox + ev.to.x, 0.6, ev.to.z, 0x7fe08a, 5, 0.8, 0.8, 0.18, -1);
+    // grønn spiral som stiger rundt den som blir helbredet
+    for (let k = many(22); k > 0; k--) { const q = Math.random() * 12, h = q / 12; SPARKS.add(ox + ev.to.x + Math.cos(q) * 0.5, 0.1 + h * 1.4, ev.to.z + Math.sin(q) * 0.5, -Math.sin(q) * 0.7, 0.7, Math.cos(q) * 0.7, rnd(0.5, 1), rnd(0.1, 0.2), 0xb8ffb0, 0x2faa50, -0.4, 0.9); }
+    flash(ox + ev.to.x, 0.7, ev.to.z, 0x7fe08a, 0.9, 0.5);
     const s = textSprite('+', '#7fe08a'); s.position.set(ox + ev.to.x, 1.1, ev.to.z); scene.add(s);
     fx.push({ o: s, t: 0, life: 0.7, upd: (f, p) => { f.o.position.y = 1.1 + p * 0.8; f.o.material.opacity = 1 - p; } });
   } else if (ev.k === 'blast') {
@@ -1263,6 +1363,7 @@ function spawnFx(li, ev) {
     fx.push({ o: s, t: 0, life: 1.2, upd: (f, p) => { f.o.position.y = 1.6 + p * 0.5; f.o.material.opacity = 1 - p; } });
   } else if (ev.k === 'root') {
     // Røtter som binder fienden fast
+    embers(ox + ev.e.x, 0.3, ev.e.z, 20, 0.45, 0.15, 0xb8ff6a, 0x2f9a20, 1.1); burst(ox + ev.e.x, 0.1, ev.e.z, 0x6a5438, 9, 1.4, 0.8, 0.45, 2, false);
     const grp = new THREE.Group(); grp.position.set(ox + ev.e.x, 0, ev.e.z); scene.add(grp);
     const rm = new THREE.MeshStandardMaterial({ color: 0x5aa84a, transparent: true });
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, v = new THREE.Mesh(gk(0.05, 0.6, 5), rm); v.position.set(Math.cos(a) * 0.32, 0.25, Math.sin(a) * 0.32); v.rotation.z = -Math.cos(a) * 0.5; v.rotation.x = Math.sin(a) * 0.5; grp.add(v); }
@@ -1281,17 +1382,22 @@ function spawnFx(li, ev) {
 }
 // Gnister der et angrep treffer. Magi gir lilla glitter, ild gir flammer, stål gir hvite gnister.
 function hitSparks(x, y, z, col, type) {
-  if (type === 'Slashing' || type === 'Physical') burst(x, y, z, 0xfff0d0, 4, 2.5, 0.25, 0.12);
-  burst(x, y, z, col, type === 'Spell' ? 6 : 3, type === 'Spell' ? 1.6 : 2, 0.35, type === 'Spell' ? 0.22 : 0.14, type === 'Spell' ? 0 : 6);
+  if (type === 'Slashing' || type === 'Physical') burst(x, y, z, 0xfff0d0, 5, 3.2, 0.28, 0.11);
+  else flash(x, y, z, col, 0.8, 0.8);
+  SPARKS.add(x, y, z, 0, 0, 0, 0.12, 0.7, type === 'Spell' ? col : 0xffe6b0, coolOf(col), 0, 0.7);
+  burst(x, y, z, col, type === 'Spell' ? 9 : 3, type === 'Spell' ? 1.6 : 2, 0.35, type === 'Spell' ? 0.22 : 0.14, type === 'Spell' ? 0 : 6);
   const fl = new THREE.Sprite(glowMat(col, 0.9)); fl.position.set(x, y, z); scene.add(fl);
   fx.push({ o: fl, t: 0, life: 0.15, upd: (f, p) => { f.o.scale.setScalar(0.3 + p * 0.5); f.o.material.opacity = 0.9 * (1 - p); } });
 }
 function ringFx(x, z, r, col) {
   const s = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, depthWrite: false }));
   s.rotation.x = -Math.PI / 2; s.position.set(x, 0.06, z); scene.add(s);
-  fx.push({ o: s, t: 0, life: 0.35, upd: (f, p) => { f.o.scale.setScalar(r * (0.3 + p * 0.7)); f.o.material.opacity = 1 - p; } });
+  s.material.blending = THREE.AdditiveBlending;
+  fx.push({ o: s, t: 0, life: 0.4, upd: (f, p) => { f.o.scale.setScalar(r * (0.3 + ease(p) * 0.75)); f.o.material.opacity = 1 - p; } });
+  const hex = new THREE.Color(col).getHex(), c2 = coolOf(hex); for (let k = many(26); k > 0; k--) { const a = Math.random() * 6.283, v = r * rnd(1.4, 2.4); SPARKS.add(x + Math.cos(a) * r * 0.3, 0.12, z + Math.sin(a) * r * 0.3, Math.cos(a) * v, rnd(0, 0.6), Math.sin(a) * v, rnd(0.3, 0.55), rnd(0.12, 0.24), hex, c2, 0, 0.9); }
 }
 function updateFx(dt) {
+  pSize.value = renderer.domElement.height * 0.5 * camera.projectionMatrix.elements[5]; SPARKS.step(dt); SMOKE.step(dt); ambientFx(dt, clock);
   for (let i = fx.length - 1; i >= 0; i--) {
     const f = fx[i]; f.t += dt;
     const p = Math.min(1, f.t / f.life);
@@ -1299,7 +1405,6 @@ function updateFx(dt) {
     if (p >= 1) {
       if (f.end) f.end();
       if (f.o) { scene.remove(f.o); if (f.o.isSprite) f.o.material.dispose(); else if (f.o.geometry && f.o.geometry !== projGeo) f.o.geometry.dispose(); }
-      if (f.part) pCount--;
       fx.splice(i, 1);
     }
   }
@@ -1787,6 +1892,7 @@ function autoQuality(now) {
   if (now - QUAL.from < 3000) return;
   const fps = QUAL.n / (now - QUAL.from) * 1000; QUAL.from = now; QUAL.n = 0;
   if (fps > 27 || QUAL.step > 1) return;
+  pDensity *= 0.6;
   if (++QUAL.step === 1) { if (renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); placeCamera(); return; } QUAL.step = 2; }
   sun.castShadow = false;
 }
@@ -1820,7 +1926,7 @@ function frame(now) {
 // Hjelp for automatiske tester: skjermposisjon for midten av en rute i din sone
 window.__cell = (gx, gz) => { const c = cellCenter(SIDE(), gx, gz, ME().slot), v = new THREE.Vector3(c.x, 0, c.z).project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; };
 window.__pt = (x, z) => { const v = new THREE.Vector3(x, 0, z).project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; };
-window.__G = G; window.__R = renderer; window.__meshes = meshes; window.__NET = NET;   // hjelp for automatiske tester
+window.__G = G; window.__R = renderer; window.__P = [SPARKS, SMOKE]; window.__meshes = meshes; window.__NET = NET;   // hjelp for automatiske tester
 
 // ---------- Start ----------
 renderStarts(); renderDmgTip(); $('ver').textContent = 'Version ' + (window.GAME_VERSION || '?');
