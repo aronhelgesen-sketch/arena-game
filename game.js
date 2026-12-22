@@ -1221,6 +1221,18 @@ function syncMeshes(dt, t) {
       else if (model.userData.anim) swordAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
       else if (model.userData.swing) model.userData.swing.rotation.x = (model.userData.swingBase || 0) - 1.6 * sw * (model.userData.swingAmt || 1);
       if (model.userData.flap) { const fl = model.userData.flap; fl.position.y = 0.55 + Math.sin(t * 3 + e.x) * 0.06; fl['wing1'].rotation.z = 0.4 + Math.sin(t * 16) * 0.4; fl['wing-1'].rotation.z = -0.4 - Math.sin(t * 16) * 0.4; }
+      // ulven er midt i et hopp (Blood Hunt)
+      if (e.leap) { m.position.y += Math.sin(Math.min(1, e.leap.t / e.leap.dur) * Math.PI) * 1.5; if (Math.random() < 0.8) SPARKS.add(e.x, m.position.y + 0.5, e.z, 0, 0, 0, 0.35, 0.3, 0xff5038, 0x900c08, 0, 0.7); }
+      // Sunder Armor: brennende ring rundt Cinder Knight, og sprukket skjold på dem som er svekket
+      const fight = G.phase === 'battle' && e.alive;
+      if (e.tech && e.tech.sunder) {
+        let q = m.userData.sring; if (!q) { q = m.userData.sring = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 56), new THREE.MeshBasicMaterial({ color: 0xff5a08, transparent: true, depthWrite: false })); q.rotation.x = -Math.PI / 2; q.position.y = 0.05; q.scale.setScalar(e.tech.sunder); m.add(q); }
+        q.visible = fight; q.material.opacity = 0.35 + 0.15 * Math.sin(t * 5 + e.x);
+        if (fight && Math.random() < 0.3) { const a = Math.random() * 6.28; embers(e.x + Math.cos(a) * e.tech.sunder, 0.1, e.z + Math.sin(a) * e.tech.sunder, 1, 0.1, 0.15); }
+      }
+      const sun = fight && e.sunderT > 0;
+      if (sun && !m.userData.sund) { const w = m.userData.sund = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunderTex, depthWrite: false })); w.scale.setScalar(0.36); w.position.set(-0.42, m.userData.hb.position.y + 0.22, 0); m.add(w); }
+      if (m.userData.sund) m.userData.sund.visible = sun;
       // laget har mistet borgen: rød pil ned over hodet og mørk røyk rundt figuren
       const weak = e.alive && G.phase === 'battle' && !lane.castles[e.side].alive;
       if (weak && !m.userData.weak) { const w = m.userData.weak = textSprite('▼', '#ff4a3a'); w.scale.set(1.7, 0.85, 1); w.position.set(0.5, m.userData.hb.position.y + 0.24, 0); m.add(w); }
@@ -1314,7 +1326,6 @@ function swordAnim(model, e, dt) {
     ud.hand.quaternion.copy(ud.idQ).slerp(ud.alongQ, pose.hx);
   }
   if (ud.anim === 'great' && ud.armL) { ud.armL.rotation.order = 'YXZ'; ud.armL.rotation.set(pose.x + 0.1, pose.y - 0.35, -0.45 - pose.z * 0.3); }   // venstre hånd holder også
-  // Sweeping Strikes: det store hugget får en lysende bue (se spawnFx 'sweep')
   if (ud.body) { ud.body.rotation.y = pose.twist; ud.body.rotation.x = pose.lean; }
   const fc = e.face || 0; model.position.x = Math.sin(fc) * lunge * 0.12; model.position.z = Math.cos(fc) * lunge * 0.12;
 }
@@ -1452,6 +1463,33 @@ function comets(a, ev) {
     } });
   }
 }
+// Tekst som stiger og blekner
+function floatText(txt, col, x, y, z) { const s = textSprite(txt, col); s.scale.set(1.5, 0.75, 1); s.position.set(x, y, z); scene.add(s); fx.push({ o: s, t: 0, life: 0.9, upd: (f, p) => { f.o.position.y = y + p * 0.9; f.o.material.opacity = Math.min(1, (1 - p) * 2); } }); }
+// Lysende bue etter et tungt hugg
+function slashArc(x, y, z, col, R) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(R * 0.72, R, 28, 1, 0.3, 2.4), new THREE.MeshBasicMaterial({ color: col, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.position.set(x, y - 0.5, z); m.quaternion.copy(camera.quaternion); scene.add(m);
+  fx.push({ o: m, t: 0, life: 0.3, upd: (f, p) => { f.o.material.opacity = 1 - p; f.o.scale.setScalar(0.8 + p * 0.35); } });
+}
+// Airburst (Mortar): glødende granat som stiger bratt og sprenger i lufta ved målet
+function flakShell(ev) {
+  const a = ev.from, t = ev.to, x0 = a.x, y0 = 1.1, z0 = a.z, c = boulder(0.16); c.material = flakMat; scene.add(c); let px = x0, py = y0, pz = z0;
+  flash(x0, y0 + 0.2, z0, 0xffc060, 1.4, 1.8); smoke(x0, y0 + 0.2, z0, 12, 0.7, 0x8a847c, 1.4);
+  fx.push({ o: c, t: 0, life: Math.max(0.3, Math.hypot(ev.x - x0, ev.z - z0) / 16), upd: (f, q) => {
+    const tx = t.alive ? t.x : ev.x, tz = t.alive ? t.z : ev.z, x = x0 + (tx - x0) * q, y = y0 + (1.6 - y0) * q + Math.sin(q * Math.PI) * 1.4, z = z0 + (tz - z0) * q; f.o.position.set(x, y, z); f.ex = tx; f.ez = tz; ev.x = tx; ev.z = tz;
+    for (let i = many(9); i > 0; i--) { const u = Math.random(); SPARKS.add(px + (x - px) * u, py + (y - py) * u, pz + (z - pz) * u, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(0.2, 0.45), rnd(0.16, 0.34), 0xffd080, 0xe03804, 0, 0.9); }
+    px = x; py = y; pz = z;
+  }, end: () => {
+    flash(ev.x, 1.7, ev.z, 0xffa040, 1.9, 2.2); burst(ev.x, 1.7, ev.z, 0xffc060, 26, 5.5, 0.5, 0.22, 3); smoke(ev.x, 1.7, ev.z, 16, 0.9, 0x2a2624, 0.3); embers(ev.x, 1.7, ev.z, 16, 0.5, 0.2);
+  } });
+}
+const flakMat = new THREE.MeshBasicMaterial({ color: 0xffb050 });
+// Sprukket skjold: vises på fiender som har fått svekket armor av Cinder Knight
+const sunderTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = '#1a0a04'; x.fillStyle = '#ff8a2a';
+  x.beginPath(); x.moveTo(32, 5); x.lineTo(56, 13); x.lineTo(53, 37); x.lineTo(32, 60); x.lineTo(11, 37); x.lineTo(8, 13); x.closePath(); x.fill(); x.stroke();
+  x.lineWidth = 6; x.beginPath(); x.moveTo(36, 6); x.lineTo(26, 24); x.lineTo(39, 34); x.lineTo(29, 58); x.stroke(); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+})();
 function spawnFx(li, ev) {
   const ox = 0;
   if (ev.k === 'castle') {
@@ -1520,13 +1558,17 @@ function spawnFx(li, ev) {
         else hitSparks(tx, ty, tz, glowC, a.dmgType);
       } });
     }
-  } else if (ev.k === 'sweep') {
-    // vid, vannrett bue der Greatsword svinger
-    const g = new THREE.Mesh(new THREE.RingGeometry(ev.r * 0.55, ev.r, 32, 1, -Math.PI / 2 - 1.3, 2.6), new THREE.MeshBasicMaterial({ color: 0xffe6b0, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-    g.rotation.x = -Math.PI / 2; g.rotation.z = ev.face || 0; g.position.set(ox + ev.x, 0.7, ev.z); scene.add(g);
-    fx.push({ o: g, t: 0, life: 0.3, upd: (f, p) => { f.o.material.opacity = 0.85 * (1 - p); f.o.scale.setScalar(0.8 + p * 0.3); } });
-    burst(ox + ev.x + Math.sin(ev.face || 0) * ev.r * 0.7, 0.7, ev.z + Math.cos(ev.face || 0) * ev.r * 0.7, 0xfff0d0, 18, 3.6, 0.4, 0.15);
-    for (let k = 0; k < 16; k++) { const q = (ev.face || 0) - 1.3 + k / 15 * 2.6; burst(ox + ev.x + Math.sin(q) * ev.r * 0.9, 0.7, ev.z + Math.cos(q) * ev.r * 0.9, 0xffe6b0, 0.7, 0.8, 0.4, 0.17, 0); }
+  } else if (ev.k === 'giant') {
+    // Giant Slayer: tungt hugg med gyllent skjær, og tallet på ekstraskaden
+    const y = ev.to.flying ? 1.5 : 0.9; flash(ev.x, y, ev.z, 0xffb030, 1.3, 1.6); burst(ev.x, y, ev.z, 0xffd070, 20, 4.6, 0.5, 0.2); ringFx(ev.x, ev.z, 1.1, 0xffb030);
+    slashArc(ev.x, y, ev.z, 0xffc850, 1.5); floatText('-' + ev.n, '#ffc83c', ev.x, y + 0.9, ev.z);
+  } else if (ev.k === 'pounce') {
+    clawMarks(ev.x, 0.7, ev.z); flash(ev.x, 0.7, ev.z, 0xff3020, 0.9, 0.9); hitSparks(ev.x, 0.7, ev.z, 0xff5030, 'Physical'); burst(ev.x, 0.1, ev.z, 0x9a8a74, 9, 2.2, 0.7, 0.45, 1, false);
+  } else if (ev.k === 'leech') {
+    // røde dråper som trekkes fra offeret til Berserkeren
+    for (let k = many(7); k > 0; k--) { const L = rnd(0.3, 0.5), x = ev.from.x + rnd(-0.2, 0.2), y = rnd(0.5, 1), z = ev.from.z + rnd(-0.2, 0.2); SPARKS.add(x, y, z, (ev.to.x - x) / L, (1 - y) / L, (ev.to.z - z) / L, L, rnd(0.12, 0.22), 0xff4030, 0xa00810, 0, 0.95); }
+  } else if (ev.k === 'airburst') {
+    flakShell(ev);
   } else if (ev.k === 'death') {
     // støv og gnister når en figur dør
     const e = ev.e, y = e.flying ? 1.2 : 0.3;
@@ -1632,6 +1674,8 @@ const chip = (label, key) => `<span class="chip">${chipIcon(key)}${label}</span>
 ICONS.Melee = c => `<path d="M4 3l3.5.5L18 14l-2 2L5.5 6.5z" fill="${c}"/><path d="M20 3l-3.5.5L6 14l2 2L18.5 6.5z" fill="${c}"/><path d="M3.5 17.5l3 3M17.5 20.5l3-3" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`;
 ICONS.Ranged = c => `<circle cx="11" cy="13" r="8" fill="none" stroke="${c}" stroke-width="2"/><circle cx="11" cy="13" r="4" fill="none" stroke="${c}" stroke-width="2"/><circle cx="11" cy="13" r="1.4" fill="${c}"/><path d="M11 13 21 3M17 3h4v4" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
 CSSC.Melee = '#e8dcc0'; CSSC.Ranged = '#e8dcc0';
+// rekkevidde med kjøpte oppgraderinger (Longbow)
+const rangeWith = id => techsOf(id).reduce((v, t) => ME().hasTech(id, t.id) && t.rangeMult ? v * t.rangeMult : v, DATA.units[id].range);
 const rangeKey = d => d.range >= 2 ? 'Ranged' : 'Melee';
 const rangeChip = (d, label) => `<span class="chip${label ? '' : ' only'}" title="${rangeKey(d)} (range ${d.range})">${chipIcon(rangeKey(d))}${label ? rangeKey(d) : ''}</span>`;
 const unitChips = d => chip(d.dmgType, d.dmgType) + armorChips(d) + rangeChip(d);
@@ -1749,17 +1793,18 @@ function renderSel() {
   box.style.display = 'block';
   const head = `<h3>${d.name}${n > 1 ? ' ×' + n : ''}</h3><div class="st">Rank ${p.level}${grow} · ${d.role}</div>
     <div class="xp"><i style="width:${Math.min(100, (p.xp || 0) / xpNeed(p) * 100)}%"></i><span>XP ${fmt(p.xp)} / ${fmt(xpNeed(p))}${ready ? ' · ready to rank up!' : ''}</span></div>`;
+  const rng = rangeWith(p.type);
   if (G.phase === 'battle') { box.innerHTML = head + stats; rangeRing.visible = false; return; }
   const fresh = p.round === G.round;
   box.innerHTML = head + `<div class="chips">${unitChips(d)}</div>${stats}
-    <div class="st">Per figure: HP ${Math.round(s.hp / (d.pack || 1))} · damage ${Math.round(s.dmg / (d.pack || 1))} · range ${s.range}</div>
+    <div class="st">Per figure: HP ${Math.round(s.hp / (d.pack || 1))} · damage ${Math.round(s.dmg / (d.pack || 1))} · range ${rng}</div>
     <div class="row"><button id="bUp" class="primary" ${up === null || !ready || me.supply < up ? 'disabled' : ''} title="${ready ? '' : 'Needs 100% XP from battles first'}">${up === null ? 'Max rank' : ready ? 'Rank up ' + up : 'Needs XP'}</button>
     <button id="bSell" ${fresh ? '' : 'disabled title="Only squads bought this round can be refunded"'}>${fresh ? 'Refund' : 'Locked'}</button></div>` +
     techsOf(p.type).map(t => { const own = me.hasTech(p.type, t.id);
       return `<div class="tech${own ? ' own' : ''}"><div><b>${t.name}</b><small>${t.desc} · all ${d.name} squads</small></div>
       <button data-tech="${t.id}" data-ttype="${p.type}" ${own || !me.canBuyTech(p.type, t.id) ? 'disabled' : ''}>${own ? 'Owned' : 'Buy ' + t.cost}</button></div>`; }).join('');
   const c = squadCenter(SIDE(), p, ME().slot);
-  rangeRing.visible = true; rangeRing.scale.setScalar(s.range + 0.3); rangeRing.position.set(c.x, 0.05, c.z);
+  rangeRing.visible = true; rangeRing.scale.setScalar(rng + 0.3); rangeRing.position.set(c.x, 0.05, c.z);
 }
 // Tooltip i topplinjen: hvilke damage-typer er gode mot hvilke armor-typer (fra DATA.matrix)
 function renderDmgTip() {
@@ -2005,7 +2050,7 @@ renderer.domElement.addEventListener('pointermove', ev => {
   const me = ME(), an = anchorFor(G.sel, c), f = footprint(G.sel);
   const ok = me.canPlace(G.sel, an.gx, an.gz) && me.supply >= squadCost(G.sel), p = squadCenter(SIDE(), { type: G.sel, gx: an.gx, gz: an.gz }, me.slot);
   hover.visible = true; hover.position.set(p.x, 0.05, p.z); hover.scale.set(f.w, f.h, 1); hover.material.color.setHex(ok ? 0x7fe08a : 0xe0453a);
-  rangeRing.visible = true; rangeRing.scale.setScalar(DATA.units[G.sel].range + 0.3); rangeRing.position.copy(hover.position);
+  rangeRing.visible = true; rangeRing.scale.setScalar(rangeWith(G.sel) + 0.3); rangeRing.position.copy(hover.position);
 });
 renderer.domElement.addEventListener('pointerdown', ev => {
   const foe = pickFoe(ev);

@@ -146,7 +146,7 @@ Battle.prototype.reset = function () {
     A.placed.forEach(function (p) {
       var d = DATA.units[p.type], s = rankStats(p.type, p.level, p.growth);
       var pack = d.pack || 1, n = squadSize(p.type) * pack, fp = footprint(p.type);
-      var projRes = 0, sweep = 0; techsOf(p.type).forEach(function (t) { if (!A.hasTech(p.type, t.id)) return; if (t.projectileResist) projRes += t.projectileResist; if (t.sweep) sweep = t.sweep; });
+      var T = {}; techsOf(p.type).forEach(function (t) { if (A.hasTech(p.type, t.id)) Object.assign(T, t); });   // egenskapene fra kjøpte oppgraderinger
       for (var k = 0; k < n; k++) {
         var c = cellCenter(A.side, p.gx + (k % fp.w), p.gz + Math.floor(k / fp.w) % fp.h, A.slot);
         var hp = Math.round(s.hp / pack);
@@ -154,11 +154,11 @@ Battle.prototype.reset = function () {
           id: 'a' + ai + '_' + p.id + '_' + k, owner: ai, side: A.side, team: A.side === 0 ? 'u' : 'e',
           pid: p.id, place: p, type: p.type, def: d, level: p.level, growth: p.growth || 0, fresh: p.round,
           x: c.x, z: c.z, hx: c.x, hz: c.z,
-          hp: hp, maxHp: hp, dmg: s.dmg / pack, cd: s.cd, range: s.range, heal: s.heal,
+          hp: hp, maxHp: hp, dmg: s.dmg / pack, cd: s.cd, range: s.range * (T.rangeMult || 1), heal: s.heal, tech: T, sunderT: 0, airT: 1.5 + k * 0.3,
           speed: d.speed, dmgType: d.dmgType, armor: d.armor, radius: d.radius || 0.35 * 1.5 * d.size * (pack > 1 ? 0.8 : 1),   // kollisjonsradius (+50 %)
           cdT: 0.2 + k * 0.07, healT: 0, rootT: d.root ? 1 : 0, stun: 0, charm: 0, alive: true,
           target: null, retarget: 0, flying: !!d.flying, moving: false, curseT: 0, curseAmt: 0, hasteT: 0,
-          projRes: projRes, sweep: sweep, swings: 0, deathDmg: d.deathBlast ? d.deathBlast * s.dmg / d.dmg : 0, curseCdT: 1, atk: 0, face: A.side === 0 ? Math.PI : 0
+          projRes: T.projectileResist || 0, swings: 0, deathDmg: d.deathBlast ? d.deathBlast * s.dmg / d.dmg : 0, curseCdT: 1, atk: 0, face: A.side === 0 ? Math.PI : 0
         });
       }
     });
@@ -186,8 +186,10 @@ Battle.prototype.start = function () {
 };
 
 // Skade-multiplikator: armor demper Physical, magic armor demper Spell (DATA.matrix + DATA.magicArmor)
-function dmgMult(type, def) {
-  var m = (DATA.matrix[type] || DATA.matrix.Physical)[def.armor];
+// sundered (Cinder Knight-tech): armor teller som ett hakk lettere (Heavy -> Medium -> Light -> ingen)
+function dmgMult(type, def, sundered) {
+  var row = DATA.matrix[type] || DATA.matrix.Physical, m = row[def.armor];
+  if (sundered) m = def.armor === 'Heavy' ? row.Medium : def.armor === 'Medium' ? row.Light : 1;
   if (type === 'Spell' && def.magicArmor) m *= 1 - DATA.magicArmor;
   return m;
 }
@@ -198,10 +200,11 @@ function bestDmgVs(placed) {
   if (!w) return null;
   return { type: tot.Spell >= tot.Physical ? 'Spell' : 'Physical', Physical: tot.Physical / w, Spell: tot.Spell / w };
 }
-Battle.prototype.damage = function (src, t, amount, raw, effect) {
+Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // bonus = ekstra skade som armor ikke demper
   if (!t.alive) return;
-  var a = raw ? amount : amount * dmgMult(src.dmgType, t.def);
+  var a = raw ? amount : amount * dmgMult(src.dmgType, t.def, t.sunderT > 0);
   if (!raw && src.def.vsFlying && t.flying) a *= src.def.vsFlying;
+  if (bonus) a += bonus;
   if (!this.castles[src.side].alive) a *= ARENA.broken.dmg;     // eget lag har mistet borgen
   if (!this.castles[t.side].alive) a *= ARENA.broken.taken;
   if (t.curseT > 0) a *= 1 + t.curseAmt;                       // Seeress-curse
@@ -213,8 +216,11 @@ Battle.prototype.damage = function (src, t, amount, raw, effect) {
   // husk hvem som har skadet målet (for XP-deling); effekter (raw) teller ikke som assist
   if (src.place && !raw && !effect) { t.hitBy = t.hitBy || []; if (t.hitBy.indexOf(src.place) < 0) t.hitBy.push(src.place); }
   t.hp -= a; t.hitT = 0.15;
+  // Bloodthirst (Berserker-tech): får igjen en del av skaden som liv
+  if (!raw && src.alive && src.tech && src.tech.lifesteal && src.hp < src.maxHp) { src.hp = Math.min(src.maxHp, src.hp + done * src.tech.lifesteal); this.events.push({ k: 'leech', from: t, to: src }); }
   if (t.hp <= 0) {
     t.alive = false; t.hp = 0; t.deadT = 0;
+    if (!raw && !effect && src.alive && src.tech && src.tech.leap) src.wantLeap = true;   // Blood Hunt (Wolf Pack-tech)
     if (src.place) { src.place.kills = (src.place.kills || 0) + 1; src.place.waveKills = (src.place.waveKills || 0) + 1; }
     this.events.push({ k: 'death', e: t });
     this.giveXp(t, src, !!(raw || effect));
@@ -269,7 +275,7 @@ Battle.prototype.step = function (dt) {
   for (var i = 0; i < ents.length; i++) {
     var e = ents[i];
     if (!e.alive) { e.deadT = (e.deadT || 0) + dt; continue; }
-    e.cdT -= dt; e.stun -= dt; e.atk -= dt; e.retarget -= dt; e.curseT -= dt; e.hasteT -= dt;
+    e.cdT -= dt; e.stun -= dt; e.atk -= dt; e.retarget -= dt; e.curseT -= dt; e.hasteT -= dt; e.sunderT -= dt;
     // Blood Singer: ofrer egen HP for raskere angrep hos naboer
     if (e.def.aura) {
       var gave = false, ar = e.def.aura;
@@ -293,6 +299,20 @@ Battle.prototype.step = function (dt) {
     }
     if (e.hitT) e.hitT -= dt;
     if (e.stun > 0) { e.moving = false; continue; }
+    // Blood Hunt (Wolf Pack-tech): etter et drap hopper ulven til fienden med lavest HP innen rekkevidde. Dreper hoppet, hopper den videre.
+    if (e.leap) { this.stepLeap(e, dt); continue; }
+    if (e.wantLeap) { e.wantLeap = false; if (this.startLeap(e)) continue; }
+    // Sunder Armor (Cinder Knight-tech): fiender i nærheten får svakere armor
+    if (e.tech.sunder) for (var sa = 0; sa < ents.length; sa++) { var so = ents[sa]; if (so.alive && so.side !== e.side && d2(so, e) <= e.tech.sunder * e.tech.sunder) so.sunderT = 0.25; }
+    // Airburst (Mortar-tech): et kraftig skudd mot én flygende fiende med jevne mellomrom, i tillegg til vanlige skudd
+    if (e.tech.airburst) {
+      e.airT -= dt;
+      if (e.airT <= 0) {
+        var ab = null, abd = e.range * e.range;
+        for (var ai2 = 0; ai2 < ents.length; ai2++) { var ao = ents[ai2]; if (ao.alive && ao.side !== e.side && ao.flying && d2(ao, e) <= abd) { abd = d2(ao, e); ab = ao; } }
+        if (ab) { e.airT = e.tech.airburstCd; e.atk = 0.25; this.events.push({ k: 'airburst', from: e, to: ab, x: ab.x, z: ab.z }); this.damage(e, ab, e.dmg * e.tech.airburst); }
+      }
+    }
 
     // nærmeste fiende
     if (!e.target || !e.target.alive || e.retarget <= 0) {
@@ -354,18 +374,9 @@ Battle.prototype.step = function (dt) {
         this.hitCastle(e, t3, e.dmg);
         continue;
       }
-      // Sweeping Strikes (Greatsword-tech): hvert tredje slag treffer alle fiender i en bue foran figuren
-      if (e.sweep && ++e.swings % e.sweep === 0) {
-        var sr = reach + 0.8, fx0 = dx / dist, fz0 = dz / dist;
-        for (var wi = 0; wi < ents.length; wi++) {
-          var o2 = ents[wi];
-          if (!o2.alive || o2.side === e.side || o2.flying !== t3.flying || !canHit(e, o2)) continue;
-          var ox2 = o2.x - e.x, oz2 = o2.z - e.z, od = Math.sqrt(ox2 * ox2 + oz2 * oz2) || 0.001;
-          if (o2 === t3 || (od <= sr + o2.radius && (ox2 * fx0 + oz2 * fz0) / od > -0.1)) this.damage(e, o2, e.dmg);
-        }
-        this.events.push({ k: 'sweep', from: e, x: e.x, z: e.z, r: sr, face: Math.atan2(dx, dz) });
-        continue;
-      }
+      // Giant Slayer (Greatsword-tech): hvert tredje slag gjør i tillegg en andel av målets maks-HP i skade
+      var bonus = 0;
+      if (e.tech.maxHpHit && ++e.swings % e.tech.maxHpEvery === 0) { bonus = t3.maxHp * e.tech.maxHpHit; this.events.push({ k: 'giant', from: e, to: t3, x: t3.x, z: t3.z, n: Math.round(bonus) }); }
       if (e.def.splash) {
         var r = e.def.splash;
         for (var s = 0; s < ents.length; s++) {
@@ -375,13 +386,13 @@ Battle.prototype.step = function (dt) {
         this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, splash: r });
       } else {
         this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z });
-        this.damage(e, t3, e.dmg);
+        this.damage(e, t3, e.dmg, false, false, bonus);
       }
     }
   }
   // skyv fra hverandre
   var live = ents.filter(function (e) { return e.alive; });
-  var ground = live.filter(function (e) { return !e.flying; }), air = live.filter(function (e) { return e.flying; });
+  var ground = live.filter(function (e) { return !e.flying && !e.leap; }), air = live.filter(function (e) { return e.flying; });
   [ground, air].forEach(function (live) {
   for (var p = 0; p < live.length; p++) for (var q2 = p + 1; q2 < live.length; q2++) {
     var A = live[p], B = live[q2];
@@ -404,6 +415,30 @@ Battle.prototype.step = function (dt) {
 
   var alive0 = live.some(function (e) { return e.side === 0; }), alive1 = live.some(function (e) { return e.side === 1; });
   if (!alive0 || !alive1 || this.t >= ARENA.battleTime) this.active = false;
+};
+
+// Hopp til den svakeste fienden innen rekkevidde. Selve angrepet kommer når ulven lander.
+Battle.prototype.startLeap = function (e) {
+  var best = null, r = e.tech.leap;
+  for (var i = 0; i < this.entities.length; i++) {
+    var o = this.entities[i];
+    if (o.alive && o.side !== e.side && canHit(e, o) && d2(o, e) <= r * r && (!best || o.hp < best.hp)) best = o;
+  }
+  if (!best) return false;
+  e.leap = { x0: e.x, z0: e.z, t: 0, dur: 0.3, to: best }; e.target = best; e.moving = false;
+  return true;
+};
+Battle.prototype.stepLeap = function (e, dt) {
+  var L = e.leap, o = L.to, dx = o.x - L.x0, dz = o.z - L.z0, d = Math.sqrt(dx * dx + dz * dz) || 0.001;
+  var go = Math.max(0, d - o.radius - e.radius - 0.1) / d, p;
+  L.t += dt; p = Math.min(1, L.t / L.dur);
+  e.x = L.x0 + dx * go * p; e.z = L.z0 + dz * go * p; e.face = Math.atan2(dx, dz);
+  if (p < 1) return;
+  e.leap = null; e.moving = true; e.retarget = 0.4;
+  if (!o.alive) { e.wantLeap = true; return; }   // noen andre rakk det først: finn en ny
+  e.atk = 0.25; e.cdT = e.cd;
+  this.events.push({ k: 'pounce', from: e, to: o, x: o.x, z: o.z });
+  this.damage(e, o, e.dmg * (1 + e.tech.leapBonus * (1 - o.hp / o.maxHp)));   // mer skade jo mindre liv målet har igjen
 };
 
 // Etter kampen: hver overlevende fiende-figur skader Commander. Den som taper mister i tillegg runde-nummeret.
@@ -571,6 +606,12 @@ function arenaAI(me, opps, round, rng, allies) {
         if (o.k === 'tech') return c.buyTech(o.id, o.t);
         return c.upgrade(o.pid);
       });
+      // en oppgradering varer resten av matchen, så den er verdt mer enn det én prøvekamp viser, særlig med mange squads av typen
+      if (o.k === 'tech' && sc > -1e8) {
+        var tq = techsOf(o.id).find(function (x) { return x.id === o.t; }), have = me.placed.filter(function (p) { return p.type === o.id; }).length;
+        var foeAir = seen.some(function (a) { return a.placed.some(function (p) { return DATA.units[p.type].flying; }); });
+        if (!tq.airburst || foeAir) sc += tq.cost * Math.min(1.2, 0.4 * have);
+      }
       if (sc > bs) { bs = sc; best = o; }
     });
     if (!best) break;
