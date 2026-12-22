@@ -68,14 +68,14 @@ function flagstones(x, n, base, vary) {
   for (let k = 0; k < 260; k++) { const v = 24 + r() * 22; x.fillStyle = `rgba(${v + 8},${v + 3},${v - 4},0.6)`; x.fillRect(r() * n, r() * n, 6 * u, 6 * u); }
   for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
     const off = (j % 2) * cs / 2, px = i * cs + off + (2 + r() * 2) * u, py = j * cs + (2 + r() * 2) * u, w = cs - (5 + r() * 4) * u, h = cs - (5 + r() * 4) * u;
-    const v = base + (r() - 0.5) * vary * 1.5, warm = (r() - 0.5) * 10, c = (k, al = 1) => `rgba(${v + k + warm | 0},${v + k + 1 | 0},${v + k + 4 - warm | 0},${al})`, seed = r();
+    const v = base + (r() - 0.5) * vary, warm = (r() - 0.5) * 3, c = (k, al = 1) => `rgba(${v + k + warm | 0},${v + k + 1 | 0},${v + k + 4 - warm | 0},${al})`, seed = r();
     for (const dx of [0, -n]) {
       const q = makeRng(1 + Math.floor(seed * 1e6)), k = 7 * u, X = px + dx;
       // hjørnene er slått litt av
       const cut = [0, 1, 2, 3].map(() => (3 + q() * 9) * u), path = () => { x.beginPath(); x.moveTo(X + cut[0], py); x.lineTo(X + w - cut[1], py + q() * u); x.lineTo(X + w, py + cut[1]); x.lineTo(X + w - q() * 2 * u, py + h - cut[2]); x.lineTo(X + w - cut[2], py + h); x.lineTo(X + cut[3], py + h - q() * u); x.lineTo(X, py + h - cut[3]); x.lineTo(X, py + cut[0]); x.closePath(); };
       x.save(); path(); x.fillStyle = c(0); x.fill(); x.clip();
       const g = x.createLinearGradient(X, py, X + w * 0.4, py + h); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,0.22)'); x.fillStyle = g; x.fillRect(X, py, w, h);
-      for (let m = 0; m < 10; m++) { x.fillStyle = c((q() - 0.5) * 34, 0.28); x.beginPath(); x.ellipse(X + q() * w, py + q() * h, (3 + q() * 12) * u, (2 + q() * 7) * u, q() * 3, 0, 7); x.fill(); }
+      for (let m = 0; m < 10; m++) { x.fillStyle = c((q() - 0.5) * 16, 0.28); x.beginPath(); x.ellipse(X + q() * w, py + q() * h, (3 + q() * 12) * u, (2 + q() * 7) * u, q() * 3, 0, 7); x.fill(); }
       for (let m = 0; m < 34; m++) { x.fillStyle = q() < 0.6 ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.12)'; x.fillRect(X + q() * w, py + q() * h, (1 + q()) * u, (1 + q()) * u); }
       x.lineWidth = 2.4 * u; x.strokeStyle = 'rgba(255,255,255,0.17)'; x.beginPath(); x.moveTo(X + 1.5 * u, py + h - k); x.lineTo(X + 1.5 * u, py + k); x.lineTo(X + k, py + 1.5 * u); x.lineTo(X + w - k, py + 1.5 * u); x.stroke();
       x.strokeStyle = 'rgba(0,0,0,0.35)'; x.beginPath(); x.moveTo(X + k, py + h - 1.5 * u); x.lineTo(X + w - k, py + h - 1.5 * u); x.lineTo(X + w - 1.5 * u, py + k); x.stroke();
@@ -348,24 +348,22 @@ function buildWorld() {
   W = A.width;
   const grp = G.world = new THREE.Group(); scene.add(grp);
   buildTerrain(grp);
-  // Slagmarken: mørkegrå steinheller
-  const fieldTex = canvasTex(1024, (x, n) => flagstones(x, n, 74, 22), (W + 1) / 4, (D + 1) / 4);
+  // Slagmarken: ett sammenhengende dekke av store, jevnt grå steinheller (1 m), likt på hele banen
+  const fieldTex = canvasTex(2048, (x, n) => flagstones(x, n, 92, 6), (W + 1) / 8, (D + 1) / 8);
   const field = new THREE.Mesh(new THREE.PlaneGeometry(W + 1, D + 1), new THREE.MeshStandardMaterial({ map: fieldTex, bumpMap: fieldTex, bumpScale: 0.03, roughness: 0.92 }));
   field.rotation.x = -Math.PI / 2; field.position.set(W / 2, 0.01, D / 2); field.receiveShadow = true; grp.add(field);
-  // utplasseringssonene: din nederst (blå kant), AI øverst (rød kant)
+  // utplasseringssonene: rutenett, din nederst (blå kant), motstanderen øverst (rød kant). Vises bare i deploy (se frame)
+  const marks = G.marks = new THREE.Group(); grp.add(marks);
   for (const side of [0, 1]) {
     const z0 = side === 0 ? D - A.rows * C : 0;
-    const zoneTex = canvasTex(1024, (x, n) => flagstones(x, n, side ? 92 : 104, 18), W / 4, A.rows * C / 4);
-    const zone = new THREE.Mesh(new THREE.PlaneGeometry(W, A.rows * C), new THREE.MeshStandardMaterial({ map: zoneTex, bumpMap: zoneTex, bumpScale: 0.03, roughness: 0.9 }));
-    zone.rotation.x = -Math.PI / 2; zone.position.set(W / 2, 0.02, z0 + A.rows * C / 2); zone.receiveShadow = true; grp.add(zone);
     const pts = [];
     for (let x = 0; x <= A.cols; x++) pts.push(x * C, 0.03, z0, x * C, 0.03, z0 + A.rows * C);
     for (let z = 0; z <= A.rows; z++) pts.push(0, 0.03, z0 + z * C, W, 0.03, z0 + z * C);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    grp.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xd8d4cc, transparent: true, opacity: 0.28 })));
-    for (let k = 1; k < A.perSide; k++) { const sep = new THREE.Mesh(new THREE.PlaneGeometry(0.14, A.rows * C), new THREE.MeshBasicMaterial({ color: 0x2a2a2c })); sep.rotation.x = -Math.PI / 2; sep.position.set(k * A.cols * C, 0.036, z0 + A.rows * C / 2); grp.add(sep); }
+    marks.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xd8d4cc, transparent: true, opacity: 0.28 })));
+    for (let k = 1; k < A.perSide; k++) { const sep = new THREE.Mesh(new THREE.PlaneGeometry(0.14, A.rows * C), new THREE.MeshBasicMaterial({ color: 0x2a2a2c })); sep.rotation.x = -Math.PI / 2; sep.position.set(k * A.cols * C, 0.036, z0 + A.rows * C / 2); marks.add(sep); }
     const edge = new THREE.Mesh(new THREE.PlaneGeometry(W, 0.12), new THREE.MeshBasicMaterial({ color: side ? 0xe0453a : 0x3d8bfd }));
-    edge.rotation.x = -Math.PI / 2; edge.position.set(W / 2, 0.035, side ? A.rows * C : D - A.rows * C); grp.add(edge); G['edge' + side] = edge;
+    edge.rotation.x = -Math.PI / 2; edge.position.set(W / 2, 0.035, side ? A.rows * C : D - A.rows * C); marks.add(edge); G['edge' + side] = edge;
   }
   // kanten rundt slagmarken: en lav steinkant
   const curbM = stoneMat(W / 2, 0.2, 96);
@@ -1959,6 +1957,7 @@ function frame(now) {
   }
   autoQuality(now);
   syncMeshes(dt, clock);
+  if (G.marks) G.marks.visible = G.phase !== 'battle';
   updateFx(dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
   hudT -= dt; if (hudT <= 0) { hudT = 0.25; renderHud(); if (G.phase === 'battle') { renderInfo(); if (G.selPid) renderSel(); } }
   renderer.render(scene, camera);
