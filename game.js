@@ -1227,7 +1227,28 @@ function placeCamera() {
 const ro = new ResizeObserver(placeCamera); ro.observe(view);
 
 // ---------- UI ----------
-const chip = (label, key) => `<span class="chip"><b style="background:${CSSC[key]}"></b>${label}</span>`;
+// Små ikoner på merkelappene: sverd = Physical, gnist = Spell, og en rustning for hver armor-type
+const D_ = '#1a1410';
+const ICONS = {
+  Physical: c => `<path d="M19.5 3.5 21 3l-.5 1.5L9.8 15.2l-1-1z" fill="${c}" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/><path d="M4.5 12.5 11.5 19.5" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/><path d="M8 16 4.5 19.5" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/><circle cx="3.8" cy="20.2" r="1.6" fill="${c}"/>`,
+  Spell: c => `<path d="M11 2c.8 5 3 7.2 8 8-5 .8-7.2 3-8 8-.8-5-3-7.2-8-8 5-.8 7.2-3 8-8z" fill="${c}"/><path d="M19 14c.4 2.2 1.3 3.1 3.5 3.5-2.2.4-3.1 1.3-3.5 3.5-.4-2.2-1.3-3.1-3.5-3.5 2.2-.4 3.1-1.3 3.5-3.5z" fill="${c}"/>`,
+  Light: c => `<path d="M8 3 4.5 5 2.5 10l3.3 1.2L7 9v12h10V9l1.2 2.2L21.5 10l-2-5L16 3c-1 2.2-7 2.2-8 0z" fill="${c}"/><path d="M12 7v13" stroke="${D_}" stroke-width="1.2" stroke-dasharray="1.6 1.6"/>`,
+  Medium: c => `<path d="M5.5 4 9 3c1 2 5 2 6 0l3.5 1 1 5.5-2.5 2V20c-3.2 2-7.8 2-11 0v-8.5L4.5 9.5z" fill="${c}"/><path d="M12 6.5V20M7.5 11.5h9M7.5 15.5h9" stroke="${D_}" stroke-width="1.1"/>`,
+  Heavy: c => `<path d="M4.5 10.5C4.5 5.5 7.8 2 12 2s7.5 3.5 7.5 8.5V21h-15z" fill="${c}"/><path d="M6.5 10.2h11v2.2h-11z" fill="${D_}"/><path d="M12 13.5V20" stroke="${D_}" stroke-width="1.4"/><circle cx="9" cy="16.5" r=".9" fill="${D_}"/><circle cx="15" cy="16.5" r=".9" fill="${D_}"/>`,
+  Magic: c => `<path d="M12 2l8 3v6c0 5-3.6 9-8 11-4.4-2-8-6-8-11V5z" fill="${c}"/><path d="M12 6.5c.5 3 1.8 4.3 4.6 4.8-2.8.5-4.1 1.8-4.6 4.8-.5-3-1.8-4.3-4.6-4.8 2.8-.5 4.1-1.8 4.6-4.8z" fill="${D_}"/>`
+};
+const chipIcon = key => ICONS[key] ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[key](CSSC[key])}</svg>` : `<b style="background:${CSSC[key]}"></b>`;
+const chip = (label, key) => `<span class="chip">${chipIcon(key)}${label}</span>`;
+// Melee eller ranged: lite ikon uten tekst på kortene (tekst ved hover), med tekst i fiende-boksen
+ICONS.Melee = c => `<path d="M4 3l3.5.5L18 14l-2 2L5.5 6.5z" fill="${c}"/><path d="M20 3l-3.5.5L6 14l2 2L18.5 6.5z" fill="${c}"/><path d="M3.5 17.5l3 3M17.5 20.5l3-3" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`;
+ICONS.Ranged = c => `<circle cx="11" cy="13" r="8" fill="none" stroke="${c}" stroke-width="2"/><circle cx="11" cy="13" r="4" fill="none" stroke="${c}" stroke-width="2"/><circle cx="11" cy="13" r="1.4" fill="${c}"/><path d="M11 13 21 3M17 3h4v4" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+CSSC.Melee = '#e8dcc0'; CSSC.Ranged = '#e8dcc0';
+const rangeKey = d => d.range >= 2 ? 'Ranged' : 'Melee';
+const rangeChip = (d, label) => `<span class="chip${label ? '' : ' only'}" title="${rangeKey(d)} (range ${d.range})">${chipIcon(rangeKey(d))}${label ? rangeKey(d) : ''}</span>`;
+const unitChips = d => chip(d.dmgType, d.dmgType) + armorChips(d) + rangeChip(d);
+const cardChips = d => chip(d.dmgType, d.dmgType) + armorChips(d);
+// på kortene står melee/ranged som et lite merke oppe til høyre
+const rangeBadge = d => `<span class="rbadge" title="${rangeKey(d)} (range ${d.range})">${chipIcon(rangeKey(d))}</span>`;
 // armor-chip, pluss en Magic-chip for units med magic armor
 const armorChips = (d, suffix = '') => chip(d.armor + suffix, d.armor) + (d.magicArmor ? chip('Magic' + suffix, 'Magic') : '');
 function toast(t) { const m = $('msg'); m.textContent = t; m.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => m.classList.remove('show'), 2200); }
@@ -1241,16 +1262,16 @@ function renderStarts() {
     const d = DATA.units[id], tag = squadCost(id) + ' supply per squad';
     if (d.art) return `<div class="fac info art" style="background-image:url('${d.art}')">
       <span class="top"><h3>${uname(id)}</h3><p>${d.role}</p></span>
-      <span class="bot"><span class="chips">${chip(d.dmgType, d.dmgType)}${armorChips(d)}</span><span class="tag">${tag}</span></span></div>`;
+      <span class="bot"><span class="chips">${cardChips(d)}</span><span class="tag">${tag}</span></span>${rangeBadge(d)}</div>`;
     return `<div class="fac info"><span class="tag">${tag}</span><h3>${uname(id)}</h3>
-      <p>${d.role}</p><span class="chips">${chip(d.dmgType, d.dmgType)}${armorChips(d)}</span></div>`;
+      <p>${d.role}</p><span class="chips">${cardChips(d)}</span>${rangeBadge(d)}</div>`;
   }).join('');
 }
 // Butikken: bare opplåste units nederst. Pluss-feltet åpner hele unit-menyen der du låser opp nye (maks 6).
 function unitCard(id, me, key) {
   const d = DATA.units[id], open = me.unlocked.includes(id);
   const keyH = key ? `<span class="key">${key}</span>` : open ? '<span class="key">✓</span>' : '';
-  const chipsH = `<span class="chips">${chip(d.dmgType, d.dmgType)}${armorChips(d)}</span>`;
+  const chipsH = `<span class="chips">${cardChips(d)}</span>${rangeBadge(d)}`;
   const costH = `<span class="cs">${open ? squadCost(id) + ' supply' : me.unlocked.length >= A.maxUnlocked ? 'Max 6 unlocked' : 'Unlock ' + A.unlockCost}</span>`;
   // Kort med splash art: bildet fyller kortet, navnet står øverst på mørk toning, typer og pris nederst på en svart stripe
   if (d.art) return `<button class="card art${open ? '' : ' locked'}${G.sel === id ? ' on' : ''}" data-unit="${id}" title="${d.name}: ${d.role}" style="background-image:url('${d.art}')">
@@ -1341,7 +1362,7 @@ function renderSel() {
     <div class="xp"><i style="width:${Math.min(100, (p.xp || 0) / xpNeed(p) * 100)}%"></i><span>XP ${fmt(p.xp)} / ${fmt(xpNeed(p))}${ready ? ' · ready to rank up!' : ''}</span></div>`;
   if (G.phase === 'battle') { box.innerHTML = head + stats; rangeRing.visible = false; return; }
   const fresh = p.round === G.round;
-  box.innerHTML = head + `<div class="chips">${chip(d.dmgType, d.dmgType)}${armorChips(d)}</div>${stats}
+  box.innerHTML = head + `<div class="chips">${unitChips(d)}</div>${stats}
     <div class="st">Per figure: HP ${Math.round(s.hp / (d.pack || 1))} · damage ${Math.round(s.dmg / (d.pack || 1))} · range ${s.range}</div>
     <div class="row"><button id="bUp" class="primary" ${up === null || !ready || me.supply < up ? 'disabled' : ''} title="${ready ? '' : 'Needs 100% XP from battles first'}">${up === null ? 'Max rank' : ready ? 'Rank up ' + up : 'Needs XP'}</button>
     <button id="bSell" ${fresh ? '' : 'disabled title="Only squads bought this round can be refunded"'}>${fresh ? 'Refund' : 'Locked'}</button></div>` +
@@ -1365,7 +1386,7 @@ function renderFoe() {
   const box = $('foe'), e = G.foe;
   if (!e || (G.phase !== 'deploy' && G.phase !== 'battle')) { box.style.display = 'none'; return; }
   const d = DATA.units[e.type];
-  box.innerHTML = `<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${armorChips(d, ' armor')}</span>`;
+  box.innerHTML = `<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${armorChips(d, ' armor')}${rangeChip(d, true)}</span>`;
   box.style.display = 'block';
 }
 function pickFoe(ev) {

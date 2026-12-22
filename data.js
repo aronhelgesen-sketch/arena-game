@@ -66,7 +66,7 @@ var DATA = {
     barkbear: { name: 'Barkbear', role: 'Tank', dmgType: 'Physical', armor: 'Light', cost: 150,
       hp: 735, dmg: 25, cd: 1.0, range: 0.9, speed: 2.0, size: 1.15, model: 'barkbear', art: 'art/barkbear-paw.jpg' },
     wolfpack: { name: 'Wolf Pack', role: 'Single-target DPS (three wolves)', dmgType: 'Physical', armor: 'Light', cost: 100,
-      hp: 775, dmg: 63, cd: 0.8, range: 0.9, speed: 2.8, size: 0.75, pack: 3, model: 'wolf' },
+      hp: 775, dmg: 63, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 3, model: 'wolf' },
     // Grove: druide som heler allierte og binder fiender fast med røtter
     grove: { name: 'Grove', role: 'Druid (heals allies, roots enemies)', dmgType: 'Spell', armor: 'Medium', magicArmor: true, cost: 150,
       hp: 330, dmg: 21, cd: 1.2, range: 4.5, speed: 1.9, size: 1.0, heal: 47, healCd: 2.5, healRange: 5,
@@ -82,14 +82,14 @@ var DATA = {
       hp: 590, dmg: 13.5, cd: 1.0, range: 0.9, speed: 1.9, size: 1.0, thorns: 0.3, model: 'cinderknight' },
     // Ogre: stor og treg, svinger en kølle som treffer flere fiender rundt målet
     ogre: { name: 'Ogre', role: 'Heavy melee (club smash hits a small area)', dmgType: 'Physical', armor: 'Medium', cost: 300,
-      hp: 1830, dmg: 122, cd: 1.6, range: 1.2, speed: 1.8, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre' },
+      hp: 1830, dmg: 122, cd: 1.6, range: 1.2, speed: 1.44, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre' },
     flamepriest: { name: 'Flame Priest', role: 'AoE DPS (fire burst)', dmgType: 'Spell', armor: 'Light', cost: 200,
       hp: 410, dmg: 48, cd: 1.6, range: 4.5, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest' },
     dragon: { name: 'Dragon', role: 'Flying heavy (fire breath, AoE)', dmgType: 'Spell', armor: 'Heavy', cost: 300, flying: true,
-      hp: 1280, dmg: 57, cd: 1.6, range: 3.5, speed: 2.4, size: 1.5, splash: 1.6, radius: 1.3, model: 'dragon' },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
+      hp: 1280, dmg: 57, cd: 1.6, range: 3.5, speed: 1.92, size: 1.5, splash: 1.6, radius: 1.3, model: 'dragon' },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
     // Pit Fiend: demon som kaster store ildkuler (range magic)
     pitfiend: { name: 'Pit Fiend', role: 'Ranged Spell DPS (big fireballs)', dmgType: 'Spell', armor: 'Medium', magicArmor: true, cost: 300,
-      hp: 1300, dmg: 115, cd: 2.0, range: 5.5, speed: 1.7, size: 1.7, splash: 1.2, radius: 0.8, model: 'pitfiend' },
+      hp: 1300, dmg: 115, cd: 2.0, range: 5.5, speed: 1.36, size: 1.7, splash: 1.2, radius: 0.8, model: 'pitfiend' },
   },
 
   abilities: {
