@@ -57,7 +57,7 @@ var DATA = {
     priest: { name: 'Field Priest', role: 'Support (heal)', dmgType: 'Spell', armor: 'Light', cost: 100,
       hp: 140, dmg: 19.0, cd: 1.0, range: 4, speed: 2.0, size: 0.75, heal: 34, healCd: 2.5, healRange: 4.5, model: 'priest', art: 'art/priest-cross.jpg' },
     greatsword: { name: 'Greatsword', role: 'Melee DPS (two-handed sword)', dmgType: 'Physical', armor: 'Light', cost: 150,
-      hp: 435, dmg: 90, cd: 1.5, range: 1.1, speed: 2.0, size: 1.1, model: 'greatsword', art: 'art/greatsword-sword.jpg',
+      hp: 435, dmg: 90, cd: 1.5, range: 1.1, speed: 2.0, size: 1.1, model: 'greatsword', art: 'art/greatsword-blade.jpg',
       techs: [{ id: 'sweep', name: 'Sweeping Strikes', cost: 150, desc: 'Every 3rd swing hits all enemies in front', sweep: 3 }] },
     catapult: { name: 'Catapult', role: 'Siege AoE (slow shots, long range)', dmgType: 'Physical', armor: 'Medium', cost: 300,
       hp: 1495, dmg: 241, cd: 4.0, range: 8.5, speed: 0.9, size: 1.1, splash: 2.0, groundOnly: true, model: 'catapult', art: 'art/catapult-rock.jpg' },
