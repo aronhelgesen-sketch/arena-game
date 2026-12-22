@@ -42,7 +42,7 @@ var DATA = {
       units: ['barkbear', 'grove', 'wolfpack', 'berserker', 'owl'] },
     { id: 'askeordenen', name: 'Ash Order', locked: false, weak: 'Light',
       desc: 'Fire, cults and demons. Strong against Heavy and Medium, weak against Light (no Slashing).',
-      units: ['cinderknight', 'ogre', 'flamepriest', 'dragon', 'pitfiend'] }
+      units: ['cinderknight', 'dragon', 'flamepriest', 'ogre', 'pitfiend'] }
   ],
 
   units: {
