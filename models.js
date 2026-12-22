@@ -649,6 +649,21 @@ window.ArenaModels = (() => {
     S2(s => { R.joint('wing' + s, 'body', s * 0.09, 0.68, -0.13); R.joint('wingIn' + s, 'wing' + s, 0, 0, 0, -0.1, s * 0.15, s * 0.2); skinWing(R, s, 0.8, d, 0x5c626c, li); });
     return { R, swing: 'head', swingAmt: 0.12, muzzle: 'muzzle', wings: true, slow: 0.4 };
   };
+  // Imp: liten ildrød djevel med stort hode, horn, klør og pilhale. Pit Fiend slipper dem løs i kampen, så den er enklere bygd enn de store.
+  DEF.imp = () => {
+    const f = 0xb8341a, d = 0x3a120e, R = human({ skin: f, torso: 'bare', arms: 'bare', legs: 'bare', arm: 1.05, wide: 0.95, scale: 1.25, glove: d, face: false, belt: false });
+    R.joints.body.r = [0.22, 0, 0]; R.joints.head.p = [0, 0.75, 0.07]; R.joints.head.r = [-0.18, 0, 0];
+    R.on('body').add(ring(0.145, 0.024, 6, 16), 'matte', d, 0, 0.375, 0, PI / 2, 0, 0, 1, 0.8, 1.4).add(box(0.13, 0.15, 0.02, 0.008), 'matte', d, 0, 0.29, 0.1);
+    R.add(tube([[0, 0.37, -0.09], [0.04, 0.24, -0.26], [0.09, 0.3, -0.42], [0.05, 0.44, -0.46]], [0.036, 0.026, 0.018, 0.012], 6, 10), 'matte', f).add(cone(0.05, 0.1, 4), 'matte', d, 0.045, 0.49, -0.46);
+    for (let k = 0; k < 3; k++) R.add(cone(0.026, 0.09, 5), 'matte', d, 0, 0.68 - k * 0.1, -0.13, -1.2, 0, 0, 1, 1, 1, { tip: 0xff7a30 });
+    R.on('head').add(ball(0.135, 12, 9), 'matte', f, 0, 0.05, 0, 0, 0, 0, 1.05, 0.95, 1).add(box(0.11, 0.05, 0.08, 0.02), 'matte', f, 0, -0.03, 0.09).add(box(0.1, 0.018, 0.02, 0.004), 'glow', 0xff8a1a, 0, -0.012, 0.128);
+    S2(s => {
+      R.add(gem(0.028, 0.75), 'glow', 0xffd23a, s * 0.052, 0.07, 0.12).add(plate([[0, -0.035], [0.2 * s, 0.07], [0, 0.045]], 0.012, 0.006), 'matte', f, s * 0.11, 0.05, 0, 0, s * 0.35);
+      R.add(tube([[s * 0.06, 0.15, 0.02], [s * 0.11, 0.23, 0.02], [s * 0.1, 0.32, 0.07]], [0.034, 0.024, 0.004], 6, 8), 'matte', d, 0, 0, 0, 0, 0, 0, 1, 1, 1, { tip: 0xffb060 });
+    });
+    for (const n of ['armL', 'armR']) { R.on(n); for (let k = -1; k < 2; k++) R.add(cone(0.016, 0.1, 5), 'matte', C.bone, k * 0.03, -0.34, 0.06, PI - 0.3); }
+    return { R, swingBase: -0.7 };
+  };
   DEF.catapult = () => {
     const R = new Rig(); R.joint('body', 'root', 0, 0, 0, 0, 0, 0, 1.15);
     S2(s => {

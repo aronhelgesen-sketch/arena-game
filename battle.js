@@ -155,16 +155,16 @@ Battle.prototype.reset = function () {
           id: 'a' + ai + '_' + p.id + '_' + k, owner: ai, side: A.side, team: A.side === 0 ? 'u' : 'e',
           pid: p.id, place: p, type: p.type, def: d, level: p.level, growth: p.growth || 0, fresh: p.round,
           x: c.x, z: c.z, hx: c.x, hz: c.z,
-          hp: hp, maxHp: hp, dmg: s.dmg / pack, cd: s.cd, range: s.range * (T.rangeMult || 1), heal: s.heal, tech: T, sunderT: 0, tauntT: 0, tauntBy: null, roarT: 0, guardT: 0, ward: 0, wardT: 0, airT: 1.5 + k * 0.3,
+          hp: hp, maxHp: hp, dmg: s.dmg / pack, cd: s.cd / (T.rapid || 1), range: s.range * (T.rangeMult || 1), heal: s.heal, tech: T, sunderT: 0, tauntT: 0, tauntBy: null, roarT: 0, guardT: 0, ward: 0, wardT: 0, airT: 1.5 + k * 0.3, beamT: T.beam ? T.beamFirst : 0, impT: d.imps ? d.imps.every : 0, imps: 0, stealthT: 0, faded: false, shattered: false, share: d.splits ? 0.5 : 1,
           speed: d.speed, dmgType: d.dmgType, armor: d.armor, radius: d.radius || 0.35 * 1.5 * d.size * (pack > 1 ? 0.8 : 1),   // kollisjonsradius (+50 %)
           cdT: 0.2 + k * 0.07, healT: 0, rootT: d.root ? 1 : 0, stun: 0, charm: 0, alive: true,
           target: null, retarget: 0, flying: !!d.flying, moving: false, curseT: 0, curseAmt: 0, hasteT: 0,
-          projRes: T.projectileResist || 0, swings: 0, deathDmg: d.deathBlast ? d.deathBlast * s.dmg / d.dmg : 0, curseCdT: 1, atk: 0, face: A.side === 0 ? Math.PI : 0
+          projRes: T.projectileResist || 0, swings: 0, deathDmg: d.deathBlast ? d.deathBlast * s.dmg / d.dmg : 0, blastR: d.blastRadius || 0, curseCdT: 1, atk: 0, face: A.side === 0 ? Math.PI : 0
         });
       }
     });
   });
-  this.entities = out;
+  this.entities = out; this.born = []; this.bornN = 0;
   // borgene har full HP i hver kamp
   var round = 0; this.armies.forEach(function (A) { A.placed.forEach(function (p) { if (p.round > round) round = p.round; }); });
   var chp = ARENA.castleHp(round) * (ARENA.perSide || 1);
@@ -188,9 +188,11 @@ Battle.prototype.start = function () {
 
 // Skade-multiplikator: armor demper Physical, magic armor demper Spell (DATA.matrix + DATA.magicArmor)
 // sundered (Cinder Knight-tech): armor teller som ett hakk lettere (Heavy -> Medium -> Light -> ingen)
-function dmgMult(type, def, sundered) {
+// shattered (Catapult-tech): armor demper bare halvparten så mye. De to virker sammen.
+function dmgMult(type, def, sundered, shattered) {
   var row = DATA.matrix[type] || DATA.matrix.Physical, m = row[def.armor];
   if (sundered) m = def.armor === 'Heavy' ? row.Medium : def.armor === 'Medium' ? row.Light : 1;
+  if (shattered) m = 1 - (1 - m) / 2;
   if (type === 'Spell' && def.magicArmor) m *= 1 - DATA.magicArmor;
   return m;
 }
@@ -203,7 +205,7 @@ function bestDmgVs(placed) {
 }
 Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // bonus = ekstra skade som armor ikke demper
   if (!t.alive) return;
-  var a = raw ? amount : amount * dmgMult(src.dmgType, t.def, t.sunderT > 0);
+  var a = raw ? amount : amount * dmgMult(src.dmgType, t.def, t.sunderT > 0, t.shattered);
   if (!raw && src.def.vsFlying && t.flying) a *= src.def.vsFlying;
   if (bonus) a += bonus;
   if (!this.castles[src.side].alive) a *= ARENA.broken.dmg;     // eget lag har mistet borgen
@@ -215,6 +217,7 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   if (t.ward > 0) { var ab = Math.min(t.ward, a); t.ward -= ab; a -= ab; if (t.ward <= 0) this.events.push({ k: 'wardbreak', e: t }); }
   // Thorns (Cinder Knight): nærkampangripere får en del av skaden tilbake
   if (!raw && t.def.thorns && src.alive && src.range < 2) this.damage(t, src, a * t.def.thorns, true);
+  if (t.tech.vanish && !t.faded) a = Math.min(a, Math.max(0, t.hp - t.maxHp * t.tech.vanish) || a);
   var done = Math.min(a, Math.max(0, t.hp));
   if (src.place) { src.place.dmgDone = (src.place.dmgDone || 0) + done; src.place.waveDmg = (src.place.waveDmg || 0) + done; }
   // husk hvem som har skadet målet (for XP-deling); effekter (raw) teller ikke som assist
@@ -222,15 +225,27 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   t.hp -= a; t.hitT = 0.15;
   // Bloodthirst (Berserker-tech): får igjen en del av skaden som liv
   if (!raw && src.alive && src.tech && src.tech.lifesteal && src.hp < src.maxHp) { src.hp = Math.min(src.maxHp, src.hp + done * src.tech.lifesteal); this.events.push({ k: 'leech', from: t, to: src }); }
+  // Vanish (Great Eagle-tech): én gang per kamp, når HP faller til 25 %, mister alle fiender målet sitt på ørnen
+  // Treffet som utløser den, kan ikke ta mer enn ned til 25 %, ellers ville store treff drept den før den rakk å forsvinne.
+  if (t.tech.vanish && !t.faded && t.hp <= t.maxHp * t.tech.vanish + 0.01) {
+    t.faded = true; t.stealthT = t.tech.vanishDur;
+    this.entities.forEach(function (o) { if (o.target === t) { o.target = null; o.retarget = 0; } });
+    this.events.push({ k: 'vanish', e: t, x: t.x, z: t.z });
+  }
   if (t.hp <= 0) {
     t.alive = false; t.hp = 0; t.deadT = 0;
     if (!raw && !effect && src.alive && src.tech && src.tech.leap) src.wantLeap = true;   // Blood Hunt (Wolf Pack-tech)
     if (src.place) { src.place.kills = (src.place.kills || 0) + 1; src.place.waveKills = (src.place.waveKills || 0) + 1; }
     this.events.push({ k: 'death', e: t });
     this.giveXp(t, src, !!(raw || effect));
-    // Blast Demon eksploderer når den dør
-    if (t.def.deathBlast) {
-      var r = t.def.blastRadius, dmg = t.deathDmg;
+    if (t.by) t.by.imps--;
+    // Gargoyles: første gang en dør, deler den seg i to halvt så store
+    if (t.def.splits && !t.mini) for (var g = -1; g < 2; g += 2) this.birth(t, {
+      def: halfDef(t.def), mini: true, x: t.x + g * t.radius, z: t.z, radius: t.radius / 2, hp: Math.round(t.maxHp / 2), dmg: t.dmg / 2, share: 0.25, cdT: 0.35 + g * 0.1
+    }, 'split');
+    // Hellfire Imps (Pit Fiend-tech) og Blast Demon: eksploderer når de dør
+    if (t.deathDmg) {
+      var r = t.blastR, dmg = t.deathDmg;
       this.events.push({ k: 'blast', x: t.x, z: t.z, r: r });
       for (var i = 0; i < this.entities.length; i++) {
         var o = this.entities[i];
@@ -240,12 +255,27 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   }
 };
 
+// Halv størrelse av en unit (Gargoyles som deler seg)
+function halfDef(d) { return d.half || (Object.defineProperty(d, 'half', { value: Object.assign({}, d, { size: d.size / 2 }) }), d.half); }
+// En figur som kommer til midt i kampen. Den arver lag, squad og stats fra `from`, og settes inn på slutten av steget.
+Battle.prototype.birth = function (from, over, how) {
+  var e = Object.assign({}, from, {
+    id: from.id + '_b' + (this.bornN++), alive: true, deadT: 0, hitT: 0, hitBy: null, target: null, retarget: 0, stun: 0, charm: 0, curseT: 0, hasteT: 0, sunderT: 0, shattered: false,
+    tauntT: 0, tauntBy: null, guardT: 0, ward: 0, wardT: 0, stealthT: 0, faded: false, atk: 0, moving: false, leap: null, wantLeap: false, lastHit: null, by: null, imps: 0
+  }, over);
+  e.maxHp = e.hp; this.born.push(e);
+  this.events.push({ k: how, from: from, e: e, x: e.x, z: e.z });
+};
+// Hvor stor del av squadens verdi en figur er verdt (Imps er gratis og teller ikke, halve Gargoyles teller en fjerdedel)
+function figureValue(e) { return e.share ? squadCost(e.type) * e.level / figures(e.type) * e.share : 0; }
+
 // Bakkenære nærkampunits og units som bare skyter på bakken når ikke flygende units
 function canHit(a, t) { return !t.flying || a.flying || (a.range >= 2 && !a.def.groundOnly); }   // flyvende kan treffes av ranged og av andre flyvende (f.eks. Great Owl i nærkamp)
 // XP: 50 % til den som drepte, 50 % delt på alle andre som skadet målet.
 // Drept av en effekt (eksplosjon eller thorns): XP deles likt på alle overlevende squads på drapssiden.
 Battle.prototype.giveXp = function (t, src, effect) {
-  var xp = xpValue(t.type, t.level), side = src.side;
+  if (!t.share) return;
+  var xp = xpValue(t.type, t.level) * t.share, side = src.side;
   if (effect) {
     var alive = [];
     this.entities.forEach(function (e) { if (e.alive && e.side === side && alive.indexOf(e.place) < 0) alive.push(e.place); });
@@ -279,7 +309,7 @@ Battle.prototype.step = function (dt) {
   for (var i = 0; i < ents.length; i++) {
     var e = ents[i];
     if (!e.alive) { e.deadT = (e.deadT || 0) + dt; continue; }
-    e.cdT -= dt; e.stun -= dt; e.atk -= dt; e.retarget -= dt; e.curseT -= dt; e.hasteT -= dt; e.sunderT -= dt; e.tauntT -= dt; e.roarT -= dt; e.guardT -= dt; e.wardT -= dt; if (e.wardT <= 0) e.ward = 0;
+    e.cdT -= dt; e.stun -= dt; e.atk -= dt; e.retarget -= dt; e.curseT -= dt; e.hasteT -= dt; e.sunderT -= dt; e.tauntT -= dt; e.roarT -= dt; e.guardT -= dt; e.stealthT -= dt; e.wardT -= dt; if (e.wardT <= 0) e.ward = 0;
     // Blood Singer: ofrer egen HP for raskere angrep hos naboer
     if (e.def.aura) {
       var gave = false, ar = e.def.aura;
@@ -319,8 +349,42 @@ Battle.prototype.step = function (dt) {
       e.airT -= dt;
       if (e.airT <= 0) {
         var ab = null, abd = e.range * e.range;
-        for (var ai2 = 0; ai2 < ents.length; ai2++) { var ao = ents[ai2]; if (ao.alive && ao.side !== e.side && ao.flying && d2(ao, e) <= abd) { abd = d2(ao, e); ab = ao; } }
+        for (var ai2 = 0; ai2 < ents.length; ai2++) { var ao = ents[ai2]; if (ao.alive && ao.side !== e.side && ao.flying && !(ao.stealthT > 0) && d2(ao, e) <= abd) { abd = d2(ao, e); ab = ao; } }
         if (ab) { e.airT = e.tech.airburstCd; e.atk = 0.25; this.events.push({ k: 'airburst', from: e, to: ab, x: ab.x, z: ab.z }); this.damage(e, ab, e.dmg * e.tech.airburst); }
+      }
+    }
+
+    // Pit Fiend: slipper løs Imps med jevne mellomrom
+    if (e.def.imps) {
+      e.impT -= dt;
+      if (e.impT <= 0) {
+        var I = e.def.imps, idef = DATA.summons[I.type]; e.impT += I.every;
+        for (var im = 0; im < I.count && e.imps < I.max; im++) {
+          var ia = e.face + (im - (I.count - 1) / 2) * 0.9, idmg = e.dmg * I.dmg; e.imps++;
+          this.birth(e, {
+            def: idef, type: I.type, by: e, share: 0, x: e.x + Math.sin(ia) * (e.radius + 0.5), z: e.z + Math.cos(ia) * (e.radius + 0.5), radius: 0.35 * 1.5 * idef.size, flying: false,
+            hp: Math.round(e.maxHp * I.hp), dmg: idmg, cd: idef.cd, range: idef.range, speed: idef.speed, armor: idef.armor, dmgType: idef.dmgType, cdT: 0.3 + im * 0.1, tech: {},
+            deathDmg: e.tech.impBlast ? idmg * e.tech.impBlast : 0, blastR: e.tech.impBlastR || 0
+          }, 'imp');
+        }
+      }
+    }
+    // Arcane Beam (Archmage-tech): laser mot fienden som er lengst unna. Treffer alle fiender på linja, også flygende.
+    if (e.tech.beam) {
+      e.beamT -= dt;
+      if (e.beamT <= 0) {
+        var far = null, fd = 0;
+        for (var b1 = 0; b1 < ents.length; b1++) { var bo = ents[b1], bd2 = d2(bo, e); if (bo.alive && bo.side !== e.side && !(bo.stealthT > 0) && bd2 > fd) { fd = bd2; far = bo; } }
+        if (far) {
+          e.beamT = e.tech.beamCd; e.atk = 0.25; var L = Math.sqrt(fd), ux = (far.x - e.x) / L, uz = (far.z - e.z) / L, hits = [];
+          for (var b2 = 0; b2 < ents.length; b2++) {
+            var bt = ents[b2]; if (!bt.alive || bt.side === e.side) continue;
+            var along = (bt.x - e.x) * ux + (bt.z - e.z) * uz, off = Math.abs((bt.x - e.x) * uz - (bt.z - e.z) * ux);
+            if (along > 0 && along <= L + 0.01 && off <= bt.radius + e.tech.beamW) hits.push(bt);
+          }
+          this.events.push({ k: 'beam', from: e, to: far, x: far.x, z: far.z, hits: hits.map(function (h) { return { x: h.x, z: h.z, flying: h.flying }; }) });
+          for (var b3 = 0; b3 < hits.length; b3++) this.damage(e, hits[b3], e.dmg * e.tech.beam);
+        }
       }
     }
 
@@ -330,7 +394,7 @@ Battle.prototype.step = function (dt) {
       e.retarget = 0.4;
       var best = null, bd = 1e9, near = null, nd = 1e9, fort = this.castles[1 - e.side];   // near = nærmeste på samme side av banen
       for (var j = 0; j < ents.length; j++) {
-        var t = ents[j]; if (!t.alive || t.side === e.side || !canHit(e, t)) continue;
+        var t = ents[j]; if (!t.alive || t.side === e.side || t.stealthT > 0 || !canHit(e, t)) continue;
         var dd = d2(e, t); if (dd < bd) { bd = dd; best = t; }
         if (dd < nd && Math.abs(t.x - e.x) <= ARENA.castleLane) { nd = dd; near = t; }
       }
@@ -391,18 +455,25 @@ Battle.prototype.step = function (dt) {
       var bonus = 0;
       if (e.tech.maxHpHit && ++e.swings % e.tech.maxHpEvery === 0) { bonus = t3.maxHp * e.tech.maxHpHit; this.events.push({ k: 'giant', from: e, to: t3, x: t3.x, z: t3.z, n: Math.round(bonus) }); }
       if (e.def.splash) {
-        var r = e.def.splash;
+        var r = e.def.splash * (e.tech.splashMult || 1);   // Earthshaker (Ogre-tech) gir større radius
         for (var s = 0; s < ents.length; s++) {
           var o = ents[s];
-          if (o.alive && o.side !== e.side && (o === t3 || o.flying === t3.flying) && d2(o, t3) <= r * r) this.damage(e, o, e.dmg);
+          if (o.alive && o.side !== e.side && (o === t3 || o.flying === t3.flying) && d2(o, t3) <= r * r) {
+            if (e.tech.shatter && !o.shattered) { o.shattered = true; this.events.push({ k: 'shatter', e: o }); }   // Shatter (Catapult-tech): gjelder også treffet selv
+            this.damage(e, o, e.dmg);
+          }
         }
         this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, splash: r });
+        if (e.tech.bounce) this.bounce(e, t3);
       } else {
         this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z });
         this.damage(e, t3, e.dmg, false, false, bonus);
       }
     }
   }
+  // nye figurer (Imps, halve Gargoyles) kommer inn, og døde Imps ryddes bort så listen ikke vokser
+  if (this.born.length) { this.born.forEach(function (o) { ents.push(o); }); this.born = []; }
+  for (var dd0 = ents.length - 1; dd0 >= 0; dd0--) if (ents[dd0].by && !ents[dd0].alive && ents[dd0].deadT > 1) ents.splice(dd0, 1);
   // skyv fra hverandre
   var live = ents.filter(function (e) { return e.alive; });
   var ground = live.filter(function (e) { return !e.flying && !e.leap; }), air = live.filter(function (e) { return e.flying; });
@@ -430,12 +501,22 @@ Battle.prototype.step = function (dt) {
   if (!alive0 || !alive1 || this.t >= ARENA.battleTime) this.active = false;
 };
 
+// Dragonfire (Dragon-tech): ildkula deler seg i tre når den treffer. Hver kule spretter til hver sin nærmeste fiende, 4 til 10 ruter fra den første.
+Battle.prototype.bounce = function (e, first) {
+  var min = e.tech.bounceMin * e.tech.bounceMin, max = e.tech.bounceMax * e.tech.bounceMax, r = e.def.splash, self = this;
+  var to = this.entities.filter(function (o) { return o.alive && o !== first && o.side !== e.side && !(o.stealthT > 0) && canHit(e, o) && d2(o, first) >= min && d2(o, first) <= max; })
+    .map(function (o) { return { o: o, d: d2(o, first) }; }).sort(function (a, b) { return a.d - b.d || (a.o.id < b.o.id ? -1 : 1); }).slice(0, e.tech.bounce).map(function (q) { return q.o; });
+  if (!to.length) return;
+  this.events.push({ k: 'bounce', from: e, x: first.x, z: first.z, flying: first.flying, to: to.map(function (o) { return { x: o.x, z: o.z, flying: o.flying }; }) });
+  to.forEach(function (o) { self.damage(e, o, e.dmg * e.tech.bounceDmg); });
+};
+
 // Hopp til den svakeste fienden innen rekkevidde. Selve angrepet kommer når ulven lander.
 Battle.prototype.startLeap = function (e) {
   var best = null, r = e.tech.leap;
   for (var i = 0; i < this.entities.length; i++) {
     var o = this.entities[i];
-    if (o.alive && o.side !== e.side && canHit(e, o) && d2(o, e) <= r * r && (!best || o.hp < best.hp)) best = o;
+    if (o.alive && o.side !== e.side && !(o.stealthT > 0) && canHit(e, o) && d2(o, e) <= r * r && (!best || o.hp < best.hp)) best = o;
   }
   if (!best) return false;
   e.leap = { x0: e.x, z0: e.z, t: 0, dur: 0.3, to: best }; e.target = best; e.moving = false;
@@ -460,8 +541,8 @@ Battle.prototype.result = function (round) {
   this.entities.forEach(function (e) {
     if (!e.alive) return;
     surv[e.side]++;
-    var per = squadCost(e.type) * e.level / figures(e.type);
-    dmg[1 - e.side] += Math.max(1, Math.ceil(per / 40));
+    var per = figureValue(e);
+    if (per) dmg[1 - e.side] += Math.max(1, Math.ceil(per / 40));
   });
   var winner = surv[0] && !surv[1] ? 0 : surv[1] && !surv[0] ? 1 : -1;
   if (winner >= 0) dmg[1 - winner] += round + 1;
@@ -562,7 +643,7 @@ function aiScore(me, allies, opps) {
   var sc = 0, alive = [0, 0];
   b.entities.forEach(function (e) {
     if (!e.alive) return;
-    var v = squadCost(e.type) * e.level / figures(e.type) * (0.4 + 0.6 * e.hp / e.maxHp);
+    var v = figureValue(e) * (0.4 + 0.6 * e.hp / e.maxHp);
     if (e.side === me.side) { sc += v; alive[0]++; } else { sc -= v * 1.2; alive[1]++; }
   });
   if (!alive[1]) sc += 200; if (!alive[0]) sc -= 200;

@@ -63,7 +63,8 @@ var DATA = {
       hp: 525, dmg: 110, cd: 1.5, range: 1.1, speed: 2.0, size: 1.1, model: 'greatsword', art: 'art/greatsword-blade.jpg',
       techs: [{ id: 'giant', name: 'Giant Slayer', desc: 'Every 3rd hit deals bonus damage equal to 15% of the target\'s max HP', maxHpHit: 0.15, maxHpEvery: 3 }] },
     catapult: { name: 'Catapult', role: 'Siege AoE (slow shots, long range)', dmgType: 'Physical', armor: 'Medium', cost: 400,
-      hp: 1620, dmg: 260, cd: 4.0, range: 12.75, speed: 0.9, size: 1.1, splash: 2.0, groundOnly: true, model: 'catapult', art: 'art/catapult-rock.jpg' },
+      hp: 1620, dmg: 260, cd: 4.0, range: 12.75, speed: 0.9, size: 1.1, splash: 2.0, groundOnly: true, model: 'catapult', art: 'art/catapult-rock.jpg',
+      techs: [{ id: 'shatter', name: 'Shatter', desc: 'Boulders halve the armor of everything they hit for the rest of the battle. Stacks with Sunder Armor', shatter: true }] },
 
     // ---- Wildwood ----
     barkbear: { name: 'Barkbear', role: 'Tank', dmgType: 'Physical', armor: 'Light', cost: 200,
@@ -73,14 +74,16 @@ var DATA = {
       hp: 800, dmg: 65, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 3, model: 'wolf', art: 'art/wolfpack-fangs.jpg',
       techs: [{ id: 'hunt', name: 'Blood Hunt', desc: 'After a kill, a wolf leaps to the enemy with the lowest HP within 6 squares. The leap deals up to 3x damage the lower the HP, and a kill triggers a new leap', leap: 6, leapBonus: 2 }] },
     // Gargoyle: tre flygende steinfigurer som skyter rød laser fra øynene (Aron 22.12, erstatter Grove)
-    gargoyle: { name: 'Gargoyles', role: 'Ranged flyers (red eye lasers)', dmgType: 'Spell', armor: 'Medium', cost: 200, flying: true,
-      hp: 145, dmg: 19, cd: 1.2, range: 5.25, speed: 2.4, size: 0.8, model: 'gargoyle', art: 'art/gargoyle-stone.jpg' },
+    gargoyle: { name: 'Gargoyles', role: 'Ranged flyers (split in 2 when killed)', dmgType: 'Spell', armor: 'Medium', cost: 200, flying: true,
+      hp: 137, dmg: 18, cd: 1.2, range: 5.25, speed: 2.4, size: 0.8, splits: true, model: 'gargoyle', art: 'art/gargoyle-stone.jpg',
+      techs: [{ id: 'gaze', name: 'Burning Gaze', desc: '+50% attack speed', rapid: 1.5 }] },
     // Berserker: ork med en øks i hver hånd. Hvert slag på SAMME fiende gjør ham 10 % raskere (opp til +100 %). Bytter han fiende, starter det på nytt.
     berserker: { name: 'Berserker', role: 'Melee DPS (frenzy: +10% attack speed per hit on the same enemy, max +100%)', dmgType: 'Physical', armor: 'Medium', cost: 300,
       hp: 1300, dmg: 98, cd: 1.0, range: 1.0, speed: 2.5, size: 1.2, frenzy: 0.1, frenzyMax: 1.0, model: 'berserker', art: 'art/berserker-axe.jpg',
       techs: [{ id: 'leech', name: 'Bloodthirst', desc: '25% lifesteal', lifesteal: 0.25 }] },
     owl: { name: 'Great Eagle', role: 'Flying melee DPS (+50% vs flying)', dmgType: 'Physical', armor: 'Light', cost: 300, flying: true,
-      hp: 450, dmg: 46, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, model: 'owl', art: 'art/greateagle-talon.jpg' },
+      hp: 477, dmg: 49, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, model: 'owl', art: 'art/greateagle-talon.jpg',
+      techs: [{ id: 'vanish', name: 'Vanish', desc: 'At 25% HP the eagle fades: all enemies lose it as a target and cannot pick it for 5 s. Once per battle', vanish: 0.25, vanishDur: 5 }] },
 
     // ---- Ash Order ----
     cinderknight: { name: 'Cinder Knight', role: 'Tank (thorns: melee attackers take 30% back)', dmgType: 'Spell', armor: 'Heavy', magicArmor: true, cost: 300,
@@ -88,14 +91,24 @@ var DATA = {
       techs: [{ id: 'sunder', name: 'Sunder Armor', desc: 'Enemies within 3 squares have their armor lowered one step (Heavy to Medium to Light to none)', sunder: 3 }] },
     // Ogre: stor og treg, svinger en kølle som treffer flere fiender rundt målet
     ogre: { name: 'Ogre', role: 'Heavy melee (club smash hits a small area)', dmgType: 'Physical', armor: 'Medium', cost: 400,
-      hp: 2070, dmg: 140, cd: 1.6, range: 1.2, speed: 1.44, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre', art: 'art/ogre-club.jpg' },
+      hp: 2070, dmg: 140, cd: 1.6, range: 1.2, speed: 1.44, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre', art: 'art/ogre-club.jpg',
+      techs: [{ id: 'quake', name: 'Earthshaker', desc: 'Every smash hits a 50% larger radius', splashMult: 1.5 }] },
     flamepriest: { name: 'Archmage', role: 'AoE DPS (arcane comets)', dmgType: 'Spell', armor: 'Light', cost: 300,
-      hp: 630, dmg: 73, cd: 1.6, range: 6.75, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest', art: 'art/archmage-staff.jpg' },
+      hp: 630, dmg: 73, cd: 1.6, range: 6.75, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest', art: 'art/archmage-staff.jpg',
+      techs: [{ id: 'beam', name: 'Arcane Beam', desc: 'Every 6 s fires a laser at the enemy farthest away. It deals 60% damage to every enemy in its path', beam: 0.6, beamCd: 6, beamFirst: 3, beamW: 0.25 }] },
     dragon: { name: 'Dragon', role: 'Flying heavy (fire breath, AoE)', dmgType: 'Physical', armor: 'Heavy', cost: 400, flying: true,
-      hp: 1555, dmg: 69, cd: 1.6, range: 5.25, speed: 1.92, size: 1.5, splash: 1.6, radius: 1.3, model: 'dragon', art: 'art/dragon-fire.jpg' },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
+      hp: 1680, dmg: 74.5, cd: 1.6, range: 5.25, speed: 1.92, size: 1.5, splash: 1.6, radius: 1.3, model: 'dragon', art: 'art/dragon-fire.jpg',
+      techs: [{ id: 'dragonfire', name: 'Splitting Fire', desc: 'Fireballs split in 3 on impact. Each one bounces to its own nearest enemy 4 to 10 squares away for 50% damage', bounce: 3, bounceMin: 4, bounceMax: 10, bounceDmg: 0.5 }] },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
     // Pit Fiend: demon som kaster store ildkuler (range magic)
-    pitfiend: { name: 'Pit Fiend', role: 'Ranged Spell DPS (big fireballs)', dmgType: 'Spell', armor: 'Medium', magicArmor: true, cost: 400,
-      hp: 1265, dmg: 110, cd: 2.0, range: 8.25, speed: 1.36, size: 1.7, splash: 1.2, radius: 0.8, model: 'pitfiend', art: 'art/pitfiend-horns.jpg' },
+    pitfiend: { name: 'Pit Fiend', role: 'Summoner (3 imps every 5 s)', dmgType: 'Spell', armor: 'Medium', magicArmor: true, cost: 400,
+      hp: 1090, dmg: 95, cd: 2.0, range: 8.25, speed: 1.36, size: 1.7, radius: 0.8, model: 'pitfiend', art: 'art/pitfiend-horns.jpg',
+      imps: { type: 'imp', count: 3, every: 5, max: 12, hp: 0.08, dmg: 0.12 },   // hp og dmg er andeler av Pit Fiendens egne, max = levende samtidig per Pit Fiend
+      techs: [{ id: 'impblast', name: 'Volatile Imps', desc: 'Imps explode when they die and damage enemies within 1.5 squares', impBlast: 12, impBlastR: 1.5 }] },
+  },
+
+  // Figurer som bare dukker opp i kamp (kan ikke kjøpes)
+  summons: {
+    imp: { name: 'Imp', role: 'Summoned melee', dmgType: 'Spell', armor: 'Light', cd: 1.0, range: 0.8, speed: 2.8, size: 0.7, model: 'imp' }
   },
 
   abilities: {

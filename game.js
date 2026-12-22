@@ -1111,7 +1111,7 @@ function ambientFx(dt, t) {
     if (e.moving && !e.flying && Math.random() < 0.3 * k * pDensity) SMOKE.add(e.x + rnd(-0.25, 0.25), 0.08, e.z + rnd(-0.25, 0.25), rnd(-0.3, 0.3), rnd(0.15, 0.4), rnd(-0.3, 0.3), rnd(0.5, 0.9), 0.4 * s, 0xa89a86, 0xa89a86, 0, 0.32);
   }
 }
-const FIRE = { dragon: 1, cinderknight: 1, blastdemon: 1, pitfiend: 1 };
+const FIRE = { dragon: 1, cinderknight: 1, blastdemon: 1, pitfiend: 1, imp: 1 };
 
 const ringGeo = new THREE.RingGeometry(0.36, 0.46, 24);
 const barGeo = new THREE.PlaneGeometry(1, 0.09);
@@ -1138,13 +1138,13 @@ function createMesh(e) {
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.scale.setScalar(scale); root.add(ring); root.userData.ring = ring;
   const top = (e.type === 'watchtower' ? 2.4 : e.type === 'catapult' ? 1.5 : 1.45) * scale + 0.35 + (e.flying ? 1.2 : 0);   // HP-baren godt over hodet (Aron: mer synlig)
   const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTex[e.dmgType], depthWrite: false }));
-  icon.scale.setScalar(0.34); icon.position.y = top + 0.22; root.add(icon);
+  icon.scale.setScalar(0.34); icon.position.y = top + 0.22; if (!e.by) root.add(icon);   // Imps er mange: bare en liten HP-bar over dem
   const hb = new THREE.Group(); hb.position.y = top;
   // HP-bar med høy kontrast: svart kant rundt, mørk bakgrunn og sterke farger
   const edge = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: 0x000000, depthWrite: false })); edge.scale.set(1.08, 1.7, 1); edge.position.z = -0.001; hb.add(edge);
   const bg = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: 0x3a0e0e, depthWrite: false }));
   const fg = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: mine(e) ? 0x3dff5a : 0xff2e22, depthWrite: false }));
-  fg.position.z = 0.001; hb.add(bg, fg); hb.scale.x = e.boss ? 1.6 : 0.7; root.add(hb);
+  fg.position.z = 0.001; hb.add(bg, fg); hb.scale.x = e.boss ? 1.6 : e.by || e.mini ? 0.42 : 0.7; root.add(hb);
   root.userData.hb = hb; root.userData.fg = fg;
   // Rank-merke: gullstriper for rank 2-4, tall for høyere
   if (e.level > 4) { const rs = textSprite('★' + e.level, '#f2c14e'); rs.scale.set(0.8, 0.4, 1); rs.position.y = top - 0.12; root.add(rs); }
@@ -1240,6 +1240,9 @@ function syncMeshes(dt, t) {
       const sun = fight && e.sunderT > 0;
       if (sun && !m.userData.sund) { const w = m.userData.sund = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunderTex, depthWrite: false })); w.scale.setScalar(0.36); w.position.set(-0.42, m.userData.hb.position.y + 0.22, 0); m.add(w); }
       if (m.userData.sund) m.userData.sund.visible = sun;
+      const shat = fight && e.shattered;
+      if (shat && !m.userData.shat) { const w = m.userData.shat = new THREE.Sprite(new THREE.SpriteMaterial({ map: shatterTex, depthWrite: false })); w.scale.setScalar(0.36); w.position.set(-0.42, m.userData.hb.position.y + 0.58, 0); m.add(w); }
+      if (m.userData.shat) m.userData.shat.visible = shat;
       // laget har mistet borgen: rød pil ned over hodet og mørk røyk rundt figuren
       const weak = e.alive && G.phase === 'battle' && !lane.castles[e.side].alive;
       if (weak && !m.userData.weak) { const w = m.userData.weak = textSprite('▼', '#ff4a3a'); w.scale.set(1.7, 0.85, 1); w.position.set(0.5, m.userData.hb.position.y + 0.24, 0); m.add(w); }
@@ -1280,8 +1283,9 @@ function syncMeshes(dt, t) {
       }
       const op = e.stealthT > 0 ? 0.25 : 1;
       if (m.userData.op !== op) {
+        // gjennomsiktighet må bygges inn i materialet på nytt (needsUpdate), og omrisset skjules imens
+        if (m.userData.op !== undefined || op < 1) model.traverse(o => { if (!o.isMesh) return; if (o.userData.ol) { o.visible = op === 1; return; } const u = o.material.userData; if (u.base === undefined) { u.base = o.material.opacity; u.tr = o.material.transparent; } o.material.transparent = u.tr || op < 1; o.material.opacity = u.base * op; o.material.needsUpdate = true; });
         m.userData.op = op;
-        model.traverse(o => { if (o.isMesh && !o.userData.ol) { const b = o.material.userData.base ?? (o.material.userData.base = o.material.opacity); o.material.transparent = true; o.material.opacity = b * op; } });
       }
       if (e.hitT > 0 && e.alive) model.position.y += 0.04;
       m.visible = (e.alive || (e.deadT || 0) < 0.6) && !(G.phase === 'deploy' && !mine(e) && e.fresh === G.round);
@@ -1496,11 +1500,39 @@ const wardMat = () => new THREE.ShaderMaterial({ uniforms: { a: { value: 1 } }, 
   vertexShader: 'varying float r; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); r = 1.0 - abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }',
   fragmentShader: 'varying float r; uniform float a; void main() { gl_FragColor = vec4(vec3(0.35, 0.65, 1.0) * (0.10 + 1.1 * pow(r, 2.2)) * a, 1.0); }' });
 // Sprukket skjold: vises på fiender som har fått svekket armor av Cinder Knight
-const sunderTex = (() => {
-  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = '#1a0a04'; x.fillStyle = '#ff8a2a';
+const shieldIcon = col => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = '#1a0a04'; x.fillStyle = col;
   x.beginPath(); x.moveTo(32, 5); x.lineTo(56, 13); x.lineTo(53, 37); x.lineTo(32, 60); x.lineTo(11, 37); x.lineTo(8, 13); x.closePath(); x.fill(); x.stroke();
   x.lineWidth = 6; x.beginPath(); x.moveTo(36, 6); x.lineTo(26, 24); x.lineTo(39, 34); x.lineTo(29, 58); x.stroke(); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
-})();
+};
+const sunderTex = shieldIcon('#ff8a2a'), shatterTex = shieldIcon('#c9d2dc');   // oransje = Sunder Armor (Cinder Knight), grå = Shatter (Catapult)
+// ---------- Arcane Beam (Archmage) ----------
+// Tykk fiolett laser fra staven til fienden som er lengst unna, med glimt på alle den går gjennom
+function arcaneBeam(ev) {
+  const a = ev.from, am = meshes.get(a.id + ':' + (a.level || 0) + ':' + (a.growth || 0)), mz = am && am.userData.model.userData.muzzle, p0 = new THREE.Vector3(a.x, 1.6, a.z);
+  if (mz) { mz.updateWorldMatrix(true, false); mz.getWorldPosition(p0); }
+  const p1 = new THREE.Vector3(ev.x, ev.to.flying ? 1.5 : 0.7, ev.z), d = new THREE.Vector3().subVectors(p1, p0), L = d.length() || 0.01, g = new THREE.Group();
+  const mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false }), core = mat(0xe6dcff, 1), glow = mat(ARC.hot, 0.55), wide = mat(ARC.glow, 0.25);
+  for (const [m, w] of [[core, 0.05], [glow, 0.15], [wide, 0.34]]) { const b = new THREE.Mesh(beamGeo, m); b.scale.set(w, 1, w); g.add(b); }
+  g.position.copy(p0).addScaledVector(d, 0.5); g.quaternion.setFromUnitVectors(UP, d.clone().divideScalar(L)); scene.add(g);
+  flash(p0.x, p0.y, p0.z, ARC.hot, 1.3, 1.6);
+  for (let i = many(L * 7); i > 0; i--) { const u = Math.random(); SPARKS.add(p0.x + d.x * u, p0.y + d.y * u, p0.z + d.z * u, rnd(-0.8, 0.8), rnd(-0.5, 0.9), rnd(-0.8, 0.8), rnd(0.35, 0.9), rnd(0.12, 0.28), ARC.hot, ARC.cool, 0, 0.9); }
+  for (const h of ev.hits) { const y = h.flying ? 1.5 : 0.7; flash(h.x, y, h.z, ARC.hot, 0.9, 0.8); burst(h.x, y, h.z, 0xc8b0ff, 9, 3, 0.45, 0.18); }
+  fx.push({ o: g, t: 0, life: 0.5, upd: (f, p) => { const w = (p < 0.12 ? p / 0.12 : 1 - (p - 0.12) / 0.88) * (0.9 + Math.random() * 0.2); g.scale.set(w, L, w); core.opacity = Math.min(1, w * 1.5); glow.opacity = 0.55 * w; wide.opacity = 0.25 * w; }, end: () => { core.dispose(); glow.dispose(); wide.dispose(); } });
+}
+// ---------- Splitting Fire (Dragon) ----------
+// Når ildkula treffer, spretter tre mindre kuler videre i bue til hver sitt mål
+function splitFire(ev) {
+  const a = ev.from, wait = Math.max(0.08, Math.hypot(ev.x - a.x, ev.z - a.z) / 14), y0 = ev.flying ? 1.5 : 0.4;
+  for (const o of ev.to) {
+    const p = new THREE.Mesh(projGeo, new THREE.MeshBasicMaterial({ color: 0xffc060 })), halo = new THREE.Sprite(glowMat(0xff7a20, 0.9)); halo.scale.setScalar(0.9); p.add(halo); p.visible = false; scene.add(p);
+    const y1 = o.flying ? 1.5 : 0.5, D = Math.hypot(o.x - ev.x, o.z - ev.z);
+    fx.push({ o: p, t: -wait, life: D / 13, upd: (f, q) => {
+      if (q <= 0) return; f.o.visible = true; const x = ev.x + (o.x - ev.x) * q, y = y0 + (y1 - y0) * q + Math.sin(q * Math.PI) * 1.6, z = ev.z + (o.z - ev.z) * q; f.o.position.set(x, y, z);
+      embers(x, y, z, 4, 0.08, 0.2, 0xffc050, 0xe02a04, 0.6);
+    }, end: () => { flash(o.x, y1, o.z, 0xff7a20, 1.1, 1.2); burst(o.x, y1, o.z, 0xff7a20, 11, 3, 0.5, 0.22); embers(o.x, y1, o.z, 8, 0.3, 0.16); } });
+  }
+}
 function spawnFx(li, ev) {
   const ox = 0;
   if (ev.k === 'castle') {
@@ -1578,6 +1610,22 @@ function spawnFx(li, ev) {
     flash(ev.x, 1.1, ev.z, 0xff8a3a, 1.2, 1.2); burst(ev.x, 0.15, ev.z, 0x9a8a74, 14, 3.4, 0.9, 0.5, 1, false);
   } else if (ev.k === 'wardbreak') {
     burst(ev.e.x, ev.e.flying ? 1.6 : 0.8, ev.e.z, 0x9fd0ff, 14, 3, 0.45, 0.16);
+  } else if (ev.k === 'beam') {
+    arcaneBeam(ev);
+  } else if (ev.k === 'bounce') {
+    splitFire(ev);
+  } else if (ev.k === 'imp') {
+    // Imp: spretter opp av en ildsprekk i bakken
+    flash(ev.x, 0.4, ev.z, 0xff6a18, 0.9, 0.9); embers(ev.x, 0.2, ev.z, 16, 0.25, 0.2, 0xffc050, 0xe02a04, 2); smoke(ev.x, 0.3, ev.z, 3, 0.4, 0x3a2420, 0.7); ringFx(ev.x, ev.z, 0.5, 0xff5a10);
+  } else if (ev.k === 'split') {
+    // Gargoyle deler seg: steinbiter spruter der den halve figuren kommer fram
+    burst(ev.x, 1.6, ev.z, 0x8a909a, 12, 3, 0.8, 0.4, 5, false); flash(ev.x, 1.6, ev.z, 0xff2a18, 0.7, 0.7);
+    for (let k = 0; k < 3; k++) { const c = boulder(rnd(0.05, 0.11)), q = Math.random() * 6.28, v = rnd(0.8, 2); scene.add(c); fx.push({ o: c, t: 0, life: 0.8, upd: (f, p) => { const s = f.t; f.o.position.set(ev.x + Math.cos(q) * v * s, Math.max(0.06, 1.6 + 2 * s - 7 * s * s), ev.z + Math.sin(q) * v * s); f.o.rotation.set(s * 7, q, s * 5); } }); }
+  } else if (ev.k === 'vanish') {
+    // Great Eagle forsvinner i en sky av fjær og dis
+    smoke(ev.x, 1.6, ev.z, 14, 0.7, 0xdfe6f0, 0.8); burst(ev.x, 1.6, ev.z, 0xf4efe2, 16, 2.2, 1.1, 0.24, 1.2, false); flash(ev.x, 1.6, ev.z, 0xbcd8ff, 1.2, 1); ringFx(ev.x, ev.z, 1, 0xbcd8ff);
+  } else if (ev.k === 'shatter') {
+    burst(ev.e.x, 0.8, ev.e.z, 0xd6dee8, 12, 3.6, 0.6, 0.18, 5);
   } else if (ev.k === 'giant') {
     // Giant Slayer: tungt hugg med gyllent skjær, og tallet på ekstraskaden
     const y = ev.to.flying ? 1.5 : 0.9; flash(ev.x, y, ev.z, 0xffb030, 1.3, 1.6); burst(ev.x, y, ev.z, 0xffd070, 20, 4.6, 0.5, 0.2); ringFx(ev.x, ev.z, 1.1, 0xffb030);
@@ -1603,12 +1651,12 @@ function spawnFx(li, ev) {
     const s = textSprite('+', '#7fe08a'); s.position.set(ox + ev.to.x, 1.1, ev.to.z); scene.add(s);
     fx.push({ o: s, t: 0, life: 0.7, upd: (f, p) => { f.o.position.y = 1.1 + p * 0.8; f.o.material.opacity = 1 - p; } });
   } else if (ev.k === 'blast') {
-    // eksplosjon når Blast Demon dør
+    // eksplosjon når en Imp (eller Blast Demon) dør
     const b = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff7a20, transparent: true, depthWrite: false }));
     b.position.set(ox + ev.x, 0.4, ev.z); scene.add(b);
     fx.push({ o: b, t: 0, life: 0.5, upd: (f, p) => { f.o.scale.setScalar(ev.r * (0.3 + p * 0.8)); f.o.material.opacity = 0.8 * (1 - p); } });
     ringFx(ox + ev.x, ev.z, ev.r, 0xff5a10);
-    burst(ox + ev.x, 0.5, ev.z, 0xff7a20, 24, 5, 0.7, 0.35);
+    burst(ox + ev.x, 0.5, ev.z, 0xff7a20, 24, 5, 0.7, 0.35); flash(ev.x, 0.5, ev.z, 0xff7a20, 1.6, 1.5); embers(ev.x, 0.4, ev.z, 14, 0.4, 0.2);
     burst(ox + ev.x, 0.4, ev.z, 0x5a4a40, 10, 1.5, 1.2, 0.8, 0.5, false);
   } else if (ev.k === 'curse') {
     const s = textSprite('cursed', '#ff9a5a'); s.position.set(ox + ev.e.x, 1.6, ev.e.z); scene.add(s);
@@ -1839,7 +1887,7 @@ function renderDmgTip() {
 function renderFoe() {
   const box = $('foe'), e = G.foe;
   if (!e || (G.phase !== 'deploy' && G.phase !== 'battle')) { box.style.display = 'none'; return; }
-  const d = DATA.units[e.type];
+  const d = e.def;
   box.innerHTML = `<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${armorChips(d, ' armor')}${rangeChip(d, true)}</span>`;
   box.style.display = 'block';
 }
