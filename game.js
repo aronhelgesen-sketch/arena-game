@@ -2071,6 +2071,8 @@ ICONS.Melee = c => `<path d="M4 3l3.5.5L18 14l-2 2L5.5 6.5z" fill="${c}"/><path 
 ICONS.Ranged = c => `<circle cx="11" cy="13" r="8" fill="none" stroke="${c}" stroke-width="2"/><circle cx="11" cy="13" r="4" fill="none" stroke="${c}" stroke-width="2"/><circle cx="11" cy="13" r="1.4" fill="${c}"/><path d="M11 13 21 3M17 3h4v4" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
 CSSC.Melee = '#e8dcc0'; CSSC.Ranged = '#e8dcc0';
 // rekkevidde med kjøpte oppgraderinger (Longbow)
+// rekkefølgen på kortene i menyen: Archmage og Catapult har byttet plass (Aron 22.12). Bare visning, motoren bruker allUnits()
+const menuUnits = () => allUnits().map(id => id === 'catapult' ? 'flamepriest' : id === 'flamepriest' ? 'catapult' : id);
 const dmgWith = id => techsOf(id).reduce((v, t) => ME().hasTech(id, t.id) && t.dmgMult ? v * t.dmgMult : v, 1);
 const rangeWith = id => techsOf(id).reduce((v, t) => ME().hasTech(id, t.id) && t.rangeMult ? v * t.rangeMult : v, DATA.units[id].range);
 const rangeKey = d => d.range >= 2 ? 'Ranged' : 'Melee';
@@ -2103,7 +2105,7 @@ const uname = id => DATA.units[id].name + (figs(id) > 1 ? ' ×' + figs(id) : '')
 // Startskjerm: velg første unit
 function renderStarts() {
   // Startskjermen viser bare en oversikt over alle units. Man starter uten units og låser opp den første i spillet.
-  $('facs').innerHTML = allUnits().map(id => {
+  $('facs').innerHTML = menuUnits().map(id => {
     const d = DATA.units[id], tag = squadCost(id) + ' gold';
     if (d.art) return `<div class="fac info art" style="background-image:url('${d.art}')">
       <span class="top"><h3>${uname(id)}</h3><p>${d.role}</p></span>
@@ -2138,7 +2140,7 @@ function renderUnlock() {
   const me = ME(), box = $('unlock');
   if (!me || box.hidden) return;
   box.innerHTML = `<div class="uh"><h3>All units</h3><span>${me.unlocked.length} / ${A.maxUnlocked} unlocked · unlock costs ${A.unlockCost} gold</span><button id="bClose" aria-label="Close">✕</button></div>
-    <div class="ug">${allUnits().map(id => unitCard(id, me)).join('')}</div>`;
+    <div class="ug">${menuUnits().map(id => unitCard(id, me)).join('')}</div>`;
   updateShop();
 }
 function toggleUnlock(show) { $('unlock').hidden = !show; renderUnlock(); }
