@@ -1970,9 +1970,9 @@ function spawnFx(li, ev) {
   } else if (ev.k === 'shatter') {
     burst(ev.e.x, 0.8, ev.e.z, 0xd6dee8, 12, 3.6, 0.6, 0.18, 5);
   } else if (ev.k === 'giant') {
-    // Giant Slayer: tungt hugg med gyllent skjær, og tallet på ekstraskaden
+    // Giant Slayer: tungt stikk med gyllent skjær (uten tall, Aron 23.12)
     const y = ev.to.flying ? 1.5 : 0.9; flash(ev.x, y, ev.z, 0xffb030, 1.3, 1.6); burst(ev.x, y, ev.z, 0xffd070, 20, 4.6, 0.5, 0.2); ringFx(ev.x, ev.z, 1.1, 0xffb030);
-    stabFx(ev, y); floatText('-' + ev.n, '#ffc83c', ev.x, y + 0.9, ev.z);
+    stabFx(ev, y);
   } else if (ev.k === 'pounce') {
     clawMarks(ev.x, 0.7, ev.z); flash(ev.x, 0.7, ev.z, 0xff3020, 0.9, 0.9); hitSparks(ev.x, 0.7, ev.z, 0xff5030, 'Physical'); burst(ev.x, 0.1, ev.z, 0x9a8a74, 9, 2.2, 0.7, 0.45, 1, false);
   } else if (ev.k === 'leech') {
