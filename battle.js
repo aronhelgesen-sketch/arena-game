@@ -2,11 +2,11 @@
 // Bygger på DATA (units, matrix) og hjelpefunksjoner fra sim.js (makeRng, growMult).
 
 var ARENA = {
-  cols: 36, rows: 10, cell: 1,          // utplasseringssone per spiller: 36 x 10 ruter à 1 x 1 meter, én figur per rute (Aron 22.12: først 16 til 24 bred, så 36)
-  width: 36, depth: 35,                 // hele slagmarken i meter
+  cols: 24, rows: 10, cell: 1,          // utplasseringssone per spiller: 24 x 10 ruter à 1 x 1 meter, én figur per rute (Aron 22.12: prøvde 36, gikk tilbake til 24)
+  width: 24, depth: 35,                 // hele slagmarken i meter
   // Borger (Aron 22.12): når en side av banen er ryddet, angriper figurene der motstanderens borg.
   castleHp: function (round) { return 600 + 500 * round; },   // vokser med rundene, fordi hærene gjør det (x antall spillere på laget)
-  castleLane: 9,                        // en side er ryddet når ingen fiende er nærmere enn dette sidelengs (en fjerdedel av bredden til hver side)
+  castleLane: 6,                        // en side er ryddet når ingen fiende er nærmere enn dette sidelengs (en fjerdedel av bredden til hver side)
   castleGuard: 6,                       // figurer som alt slår på borgen, snur bare for fiender så nær
   castleZ: 1.9,                         // hvor langt utenfor banen muren står
   broken: { speed: 0.2, dmg: 0.1, taken: 1.5 },   // borgen ødelagt: -80 % fart, -90 % skade, tar 50 % mer skade resten av kampen
