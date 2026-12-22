@@ -2054,8 +2054,9 @@ ICONS.Melee = c => `<path d="M4 3l3.5.5L18 14l-2 2L5.5 6.5z" fill="${c}"/><path 
 ICONS.Ranged = c => `<circle cx="11" cy="13" r="8" fill="none" stroke="${c}" stroke-width="2"/><circle cx="11" cy="13" r="4" fill="none" stroke="${c}" stroke-width="2"/><circle cx="11" cy="13" r="1.4" fill="${c}"/><path d="M11 13 21 3M17 3h4v4" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
 CSSC.Melee = '#e8dcc0'; CSSC.Ranged = '#e8dcc0';
 // rekkevidde med kjøpte oppgraderinger (Longbow)
-// rekkefølgen på kortene i menyen: Archmage og Catapult har byttet plass (Aron 22.12). Bare visning, motoren bruker allUnits()
-const menuUnits = () => allUnits().map(id => id === 'catapult' ? 'flamepriest' : id === 'flamepriest' ? 'catapult' : id);
+// rekkefølgen på kortene i menyen (Aron 23.12): plassen til venstre viser uniten til høyre. Bare visning, motoren bruker allUnits()
+const MENU_SWAP = { mortar: 'flamepriest', catapult: 'mortar', flamepriest: 'catapult' };
+const menuUnits = () => allUnits().map(id => MENU_SWAP[id] || id);
 const dmgWith = id => techsOf(id).reduce((v, t) => ME().hasTech(id, t.id) && t.dmgMult ? v * t.dmgMult : v, 1);
 const rangeWith = id => techsOf(id).reduce((v, t) => ME().hasTech(id, t.id) && t.rangeMult ? v * t.rangeMult : v, DATA.units[id].range);
 const rangeKey = d => d.range >= 2 ? 'Ranged' : 'Melee';
