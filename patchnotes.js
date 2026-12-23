@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 23:26', title: 'Weaker Recruiter', items: [
+    ['Recruiter', 'The unlock is still free, but the first squad now costs 100 less gold instead of being free.'],
+  ] },
   { v: '23.12 23:24', title: 'Twin Shot hits a second enemy', items: [
     ['Twin Shot', 'The extra arrow now goes to the nearest other enemy in range, never the same target.'],
   ] },

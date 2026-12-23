@@ -65,7 +65,7 @@ var MELEE = function (d) { return d.range < 2; };
 var CARDS = [
   { id: 'warchest', name: 'War Chest', kind: 'Economy', gold: 250, desc: 'Gain 250 gold now.' },
   { id: 'traderoute', name: 'Trade Route', kind: 'Economy', income: 60, desc: 'Gain 60 extra gold every round.' },
-  { id: 'recruiter', name: 'Recruiter', kind: 'Economy', desc: 'Unlock any unit for free and get one free squad of it.' },
+  { id: 'recruiter', name: 'Recruiter', kind: 'Economy', deal: 100, desc: 'Unlock any unit for free. Your first squad of it costs 100 less gold.' },
   { id: 'bulkorders', name: 'Bulk Orders', kind: 'Economy', price: { from: 100, to: 75 }, desc: 'Units that cost 100 gold cost 75 instead.' },
   { id: 'mastersmith', name: 'Master Smith', kind: 'Economy', tech: 0.6, desc: 'Unit upgrades cost 40% less gold.' },
   { id: 'twinshot', name: 'Twin Shot', kind: 'Combat', twin: 0.4, need: function (d, id) { return id === 'crossbowman' || id === 'marksman'; }, desc: 'Rangers and Marksmen fire an extra arrow at the nearest other enemy. It deals 40% damage.' },
@@ -111,7 +111,8 @@ function Army(side, startUnit, slot) {
   this.cards = [];                      // kortene spilleren har valgt (id-er fra CARDS)
   this.cardOffer = null;                // de tre kortene det velges mellom akkurat nå
   this.newCard = null;                  // {id, round}: siste valg, hemmelig for fienden til kampen starter
-  this.recruit = false;                 // Recruiter: neste unit som låses opp, er gratis og får en gratis squad
+  this.recruit = false;                 // Recruiter: neste unit som låses opp, er gratis
+  this.deal = null;                     // Recruiter: unit-typen der neste squad er 100 gull billigere (Aron 23.12)
   this.wins = 0;
   if (startUnit) this.supply -= ARENA.unlockCost;   // en ferdig valgt startunit (AI) koster det samme som å låse den opp selv
 }
@@ -141,7 +142,7 @@ Army.prototype.income = function (round) { return this.cards.reduce(function (a,
 Army.prototype.basePrice = function (type) {   // prisen uten gratissquads
   return this.cards.reduce(function (c, id) { var p = cardOf(id).price; return p && squadCost(type) === p.from ? p.to : c; }, squadCost(type));
 };
-Army.prototype.priceOf = function (type) { return this.free.indexOf(type) >= 0 ? 0 : this.basePrice(type); };
+Army.prototype.priceOf = function (type) { return this.free.indexOf(type) >= 0 ? 0 : Math.max(0, this.basePrice(type) - (this.deal === type ? cardOf('recruiter').deal : 0)); };
 Army.prototype.unlockPrice = function () { return this.recruit ? 0 : ARENA.unlockCost; };
 Army.prototype.canUnlock = function (type) {
   return this.unlocked.indexOf(type) < 0 && this.unlocked.length < ARENA.maxUnlocked && this.supply >= this.unlockPrice();
@@ -149,7 +150,7 @@ Army.prototype.canUnlock = function (type) {
 Army.prototype.unlock = function (type) {
   if (!this.canUnlock(type)) return false;
   this.supply -= this.unlockPrice(); this.unlocked.push(type);
-  if (this.recruit) { this.recruit = false; this.free.push(type); }
+  if (this.recruit) { this.recruit = false; this.deal = type; }
   return true;
 };
 // Tech-oppgraderinger (som i Mechabellum): kjøpes én gang per unit-type, gjelder alle squads av typen
@@ -184,6 +185,7 @@ Army.prototype.buy = function (type, gx, gz, round) {
   this.supply -= c;
   var p = { id: this.nextId++, type: type, gx: gx, gz: gz, level: 1, round: round, growth: 0, xp: 0, paid: 0, cost: c };
   if (free >= 0) { p.free = true; this.free.splice(free, 1); }
+  else if (this.deal === type) { p.deal = true; this.deal = null; }
   this.placed.push(p); return p;
 };
 Army.prototype.upgrade = function (id) {
@@ -195,6 +197,7 @@ Army.prototype.upgrade = function (id) {
 Army.prototype.refund = function (id, round) {
   var i = this.placed.findIndex(function (q) { return q.id === id; }); if (i < 0) return 0;
   var p = this.placed[i]; if (p.round !== round) return 0;
+  if (p.deal) this.deal = p.type;           // rabatten kan brukes igjen
   if (p.free) this.free.push(p.type);       // gratissquaden kan flyttes: den blir gratis igjen
   var v = (p.free ? 0 : p.cost === undefined ? squadCost(p.type) : p.cost) + (p.paid || 0) * Math.round(squadCost(p.type) * 0.5);
   this.supply += v; this.placed.splice(i, 1); return v;
@@ -901,7 +904,7 @@ function aiCard(me, round, rng) {
   me.cardOffer.forEach(function (id) {
     var c = cardOf(id), v = c.gold || 0;
     if (c.income) v = c.income * left * 0.6;
-    if (id === 'recruiter') v = 350;
+    if (id === 'recruiter') v = 175;
     if (c.price) v = me.unlocked.some(function (u) { return squadCost(u) === c.price.from; }) ? 40 * left : 60;
     if (c.tech) v = 60 * Math.min(left, 5);
     if (c.need) v = me.placed.reduce(function (a, p) { return a + (c.need(DATA.units[p.type], p.type) ? squadCost(p.type) * p.level : 0); }, 0) * 0.35;
@@ -922,14 +925,14 @@ function arenaAI(me, opps, round, rng, allies) {
   var evals = 0; aiScore.work = 0;
   function test(apply) { var c = cloneArmy(me); if (apply(c) === false) return -1e9; evals++; return aiScore(fill(c), mates, seen); }
 
-  // 0) Recruiter-kortet: den gratis uniten velges med prøvekamper blant noen kandidater, og den gratis squaden settes ut
+  // 0) Recruiter-kortet: den gratis uniten velges med prøvekamper blant noen kandidater
   if (me.recruit) {
     var free = allUnits().filter(function (id) { return me.unlocked.indexOf(id) < 0 && DATA.units[id].speed > 0; }), top = null, ts = -1e10;
     for (var n0 = 0; n0 < 7 && free.length; n0++) {
-      var cand = free.splice(Math.floor(rng() * free.length), 1)[0], ss = test(function (c) { if (!c.unlock(cand) || !aiPlace(c, cand, round)) return false; });
+      var cand = free.splice(Math.floor(rng() * free.length), 1)[0], ss = test(function (c) { if (!c.unlock(cand)) return false; aiPlace(c, cand, round); });
       if (ss > ts) { ts = ss; top = cand; }
     }
-    if (top && me.unlock(top)) aiPlaceFree(me, round);
+    if (top) me.unlock(top);
   }
   // 1) Ny unit-type: test noen kandidater (og det å ikke låse opp)
   if (me.unlocked.length < ARENA.maxUnlocked && me.supply >= ARENA.unlockCost + 40) {

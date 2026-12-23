@@ -2422,7 +2422,7 @@ function unitCard(id, me, key) {
   const d = DATA.units[id], open = me.unlocked.includes(id);
   const keyH = key ? `<span class="key">${key}</span>` : open ? '<span class="key">✓</span>' : '';
   const chipsH = `<span class="chips">${cardChips(d)}</span>${rangeBadge(d)}`;
-  const costH = me.offer ? '' : `<span class="cs">${open ? (me.free.includes(id) ? 'First squad free' : me.basePrice(id) + ' gold') : me.unlocked.length >= A.maxUnlocked ? 'Max 6 unlocked' : me.recruit ? 'Free' : 'Unlock ' + A.unlockCost}</span>`;
+  const costH = me.offer ? '' : `<span class="cs">${open ? (me.free.includes(id) ? 'First squad free' : me.priceOf(id) + ' gold') : me.unlocked.length >= A.maxUnlocked ? 'Max 6 unlocked' : me.recruit ? 'Free' : 'Unlock ' + A.unlockCost}</span>`;
   // Kort med splash art: bildet fyller kortet, navnet står øverst på mørk toning, typer og pris nederst på en svart stripe
   if (d.art) return `<button class="card art${open ? '' : ' locked'}${G.sel === id ? ' on' : ''}" data-unit="${id}" title="${d.name}: ${d.role}" style="background-image:url('${d.art}')">
     ${keyH}<span class="top"><span class="nm">${uname(id)}</span><span class="rl">${d.role}</span></span><span class="bot">${chipsH}${costH}</span></button>`;
@@ -3189,8 +3189,8 @@ function press(ev) {
   if (G.sel) {
     if (me.supply < me.priceOf(G.sel)) { toast('Not enough gold'); return; }
     const an = anchorFor(G.sel, c);
-    const free = me.free.includes(G.sel);
-    if (me.buy(G.sel, an.gx, an.gz, G.round)) { G.battle.reset(); if (free) { if (me.free.length) { G.sel = me.free[0]; toast('Now place your free ' + DATA.units[G.sel].name + ' squad'); } renderShop(); } refresh(); }
+    const free = me.free.includes(G.sel), deal = me.deal === G.sel;
+    if (me.buy(G.sel, an.gx, an.gz, G.round)) { G.battle.reset(); if (free) { if (me.free.length) { G.sel = me.free[0]; toast('Now place your free ' + DATA.units[G.sel].name + ' squad'); } renderShop(); } else if (deal) renderShop(); refresh(); }
     else toast('Not enough room here');
   } else { G.selPid = null; refresh(); }
 }
@@ -3204,7 +3204,7 @@ document.addEventListener('click', ev => {
     if (G.ready) return;
     let id = b.dataset.unit; const me = ME();
     if (me.offer) { const pack = me.offer.find(q => q.includes(id)); if (pack) { me.giveStart(pack); G.sel = pack[0]; id = pack[0]; toggleUnlock(false); renderShop(); toast('Place your free ' + DATA.units[id].name + ' squad'); } }
-    else if (!me.unlocked.includes(id)) { const rec = me.recruit; if (me.unlock(id)) { G.sel = id; toggleUnlock(false); toast(rec ? 'Place your free ' + DATA.units[id].name + ' squad' : DATA.units[id].name + ' unlocked (' + me.unlocked.length + '/' + A.maxUnlocked + ')'); renderShop(); } }
+    else if (!me.unlocked.includes(id)) { const rec = me.recruit; if (me.unlock(id)) { G.sel = id; toggleUnlock(false); toast(rec ? DATA.units[id].name + ' unlocked. The first squad costs ' + me.priceOf(id) + ' gold' : DATA.units[id].name + ' unlocked (' + me.unlocked.length + '/' + A.maxUnlocked + ')'); renderShop(); } }
     else G.sel = G.sel === id ? null : id;
     G.selPid = null; refresh();
   }
@@ -3246,7 +3246,7 @@ document.addEventListener('click', ev => {
   else if ((b.id === 'bUp' || b.id === 'bSell' || b.dataset.tech) && G.ready) return;
   else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); for (const p of ME().placed) if (p.type === b.dataset.ttype) p.calm = G.round; G.battle.reset(); refresh(); } }
   else if (b.id === 'bUp') { if (ME().upgrade(G.selPid)) { G.battle.reset(); refresh(); } }
-  else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v || ME().free.length) { G.selPid = null; G.battle.reset(); toast(v ? 'Refunded ' + v + ' gold' : 'Taken back: place it again for free'); renderShop(); refresh(); } }
+  else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v || ME().free.length || ME().deal) { G.selPid = null; G.battle.reset(); toast(v ? 'Refunded ' + v + ' gold' : 'Taken back: place it again for free'); renderShop(); refresh(); } }
 });
 document.addEventListener('keydown', ev => {
   if (ev.target.tagName === 'INPUT') return;
