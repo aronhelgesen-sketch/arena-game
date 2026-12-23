@@ -2441,7 +2441,7 @@ function renderShop() {
 }
 // Kortene (runde 3, 6, 9 og 12): enkle strekikoner i samme stil som resten av menyen
 const CARD_ICON = {
-  warchest: 'M3 10h18v9H3zM3 10c0-4 2-5 4-5h10c2 0 4 1 4 5M10 9h4v5h-4z',
+  titancontract: 'M8 9c-4 0-5-3-5-6 1 2 3 3 5 3M16 9c4 0 5-3 5-6-1 2-3 3-5 3M8 6h8v7c0 4-2 7-4 8-2-1-4-4-4-8zM10 11h.5M13.500 11h.5',
   traderoute: 'M2 7h12v9H2zM14 10h4l4 3v3h-8M6 18.5a2 2 0 1 0 .1 0M17.500 18.500a2 2 0 1 0 .1 0',
   recruiter: 'M9 11a4 4 0 1 0-.1 0M2 20c0-4 3-6 7-6s7 2 7 6M19 7v6M16 10h6',
   bulkorders: 'M3 3h8l10 10-8 8L3 11zM7.500 6.500a1 1 0 1 0 .1 0',

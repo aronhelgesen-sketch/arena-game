@@ -63,7 +63,7 @@ function setPlayersPerSide(n) { ARENA.perSide = n; ARENA.cols = n === 2 ? ARENA.
 // need: hvilke units et combat-kort virker på (samme test brukes i cardMods, så kortene bare tilbys når de er til nytte)
 var MELEE = function (d) { return d.range < 2; };
 var CARDS = [
-  { id: 'warchest', name: 'War Chest', kind: 'Economy', gold: 250, desc: 'Gain 250 gold now.' },
+  { id: 'titancontract', name: 'Titan Contract', kind: 'Economy', price: { from: 400, to: 300 }, desc: 'Units that cost 400 gold cost 300 instead.' },
   { id: 'traderoute', name: 'Trade Route', kind: 'Economy', income: 60, desc: 'Gain 60 extra gold every round.' },
   { id: 'recruiter', name: 'Recruiter', kind: 'Economy', deal: 100, desc: 'Unlock any unit for free. Your first squad of it costs 100 less gold.' },
   { id: 'bulkorders', name: 'Bulk Orders', kind: 'Economy', price: { from: 100, to: 75 }, desc: 'Units that cost 100 gold cost 75 instead.' },
