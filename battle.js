@@ -309,7 +309,7 @@ function tooClose(a, t) { return !!a.def.minRange && !t.castle && d2(a, t) < a.d
 function canHit(a, t) { return !t.flying || a.flying || (a.range >= 2 && !a.def.groundOnly); }   // flyvende kan treffes av ranged og av andre flyvende (f.eks. Great Owl i nærkamp)
 // XP: 50 % til den som drepte, 50 % delt på alle andre som skadet målet.
 // Drept av en effekt (eksplosjon eller thorns): XP deles likt på alle overlevende squads på drapssiden.
-// Tanks gjør lite skade og fikk minst XP av alle, så de får litt ekstra: xpMult i data.js (Aron 23.12)
+// Tanks og Field Priest gjør lite skade og fikk lite XP, så de får litt ekstra: xpMult i data.js (Aron 23.12)
 function addXp(p, xp) { p.xp = (p.xp || 0) + xp * (DATA.units[p.type].xpMult || 1); }
 Battle.prototype.giveXp = function (t, src, effect) {
   if (!t.share) return;

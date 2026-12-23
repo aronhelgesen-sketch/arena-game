@@ -56,7 +56,7 @@ var DATA = {
     mortar: { name: 'Mortar Team', role: 'Ranged AoE DPS', dmgType: 'Physical', armor: 'Medium', cost: 200,
       hp: 180, dmg: 17, cd: 3.0, burst: 3, burstGap: 0.25, range: 9, speed: 1.6, size: 0.95, splash: 1.5, groundOnly: true, model: 'mortar', art: 'art/mortar-shell.jpg',
       techs: [{ id: 'airburst', name: 'Airburst', desc: 'Every 5 s each mortar also fires a powerful shell at a flying enemy (4x the damage of a normal shell). It hits all flying enemies within 3 squares and has double range', airburst: 4, airburstR: 3, airburstRange: 2, airburstCd: 5 }] },
-    priest: { name: 'Field Priest', role: 'Healer', dmgType: 'Spell', armor: 'Light', cost: 100,
+    priest: { name: 'Field Priest', role: 'Healer', dmgType: 'Spell', armor: 'Light', cost: 100, xpMult: 1.5,
       hp: 150, dmg: 25, cd: 1.33, range: 6, speed: 2.0, size: 0.75, heal: 44.4, healCd: 2.08, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg',
       techs: [{ id: 'ward', name: 'Holy Ward', desc: 'Healed units get a magic shield for 5 s that absorbs damage equal to the heal', ward: 1, wardDur: 5 }] },
     greatsword: { name: 'Slayer', role: 'Melee DPS', dmgType: 'Physical', armor: 'Light', cost: 200,
