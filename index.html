@@ -290,6 +290,8 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 @media(max-width:560px){#rTable th,#rTable td{padding:5px 3px}#rTable tbody th div{font-size:14px;gap:6px;line-height:1.15}#rTable i{width:28px;height:28px}#rTable td b{font-size:16px;min-width:0}#rTable td small{display:block;margin:0;font-size:12px}#rTable thead button{font-size:12.5px;padding:0 3px;margin-right:-3px;white-space:normal}}
 
 /* patch notes */
+.phead{box-shadow:0 -18px 0 #141619;position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:14px;background:#141619;padding:8px 0}.ov .phead h1{margin-right:0;min-width:0}.phead button{flex:none;min-height:44px;padding:0 22px}
+@media(max-width:520px){.ov .phead h1{font-size:28px;letter-spacing:.06em}.phead button{padding:0 16px}}
 #bPatch.new::after{content:"New";margin-left:9px;padding:1px 7px;font-size:12px;background:#b3261e;color:#fff;text-shadow:none}
 #pList{text-align:left;margin:14px 0 18px}#pList section{border-top:1px solid #33373e;padding:14px 2px 10px}#pList h2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 8px;font-size:22px;text-align:left}#pList h2::before,#pList h2::after{display:none}
 #pList small{font-size:14px;font-weight:600;color:var(--dim);white-space:nowrap}#pList ul{list-style:none;margin:0;padding:0}#pList li{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:3px 0;font-size:16px;line-height:1.35}#pList li b{color:#f3d793}
@@ -423,7 +425,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 
 <div class="ov" id="patch" hidden>
   <div class="box">
-    <h1>Patch notes</h1>
+    <div class="phead"><h1>Patch notes</h1><button id="bPatchTop">Back</button></div>
     <div id="pList"></div>
     <div class="go"><button id="bPatchX" class="primary">Back</button></div>
   </div>
@@ -468,16 +470,16 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "23.12 20:45";</script>
-<script src="data.js?v=1798055119"></script>
-<script src="sim.js?v=1798055119"></script>
-<script src="battle.js?v=1798055119"></script>
+<script>var GAME_VERSION = "23.12 21:11";</script>
+<script src="data.js?v=1798056691"></script>
+<script src="sim.js?v=1798056691"></script>
+<script src="battle.js?v=1798056691"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1798055119"></script>
-<script src="patchnotes.js?v=1798055119"></script>
-<script src="stats.js?v=1798055119"></script>
-<script src="models.js?v=1798055119"></script>
-<script src="game.js?v=1798055119"></script>
+<script src="net-web.js?v=1798056691"></script>
+<script src="patchnotes.js?v=1798056691"></script>
+<script src="stats.js?v=1798056691"></script>
+<script src="models.js?v=1798056691"></script>
+<script src="game.js?v=1798056691"></script>
 </body>
 </html>

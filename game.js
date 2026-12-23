@@ -3189,7 +3189,7 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bToNet') $('netHead').scrollIntoView({ behavior: 'smooth' });
   else if (b.id === 'bRnd') $('seed').value = newSeed();
   else if (b.id === 'bPatch') openPatch();
-  else if (b.id === 'bPatchX') { $('patch').hidden = true; $('start').hidden = false; }
+  else if (b.id === 'bPatchX' || b.id === 'bPatchTop') { $('patch').hidden = true; $('start').hidden = false; }
   else if (b.id === 'bRates') openRates();
   else if (b.id === 'bRatesX') { $('rates').hidden = true; $('start').hidden = false; }
   else if (b.dataset.rmode) { STAT.mode = b.dataset.rmode; renderRates(); }
