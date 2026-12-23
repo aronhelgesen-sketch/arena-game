@@ -273,6 +273,12 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 #lMsg{margin:12px 0 0;min-height:1.4em;color:var(--gold);font-weight:700;font-size:16px}
 @media(max-width:560px){#lTeams{gap:8px}#lTeams .seat{flex-direction:column;align-items:flex-start;gap:4px;padding:8px 10px}#lobby .code b{font-size:32px}}
 
+/* patch notes */
+#bPatch.new::after{content:"New";margin-left:9px;padding:1px 7px;font-size:12px;background:#b3261e;color:#fff;text-shadow:none}
+#pList{text-align:left;margin:14px 0 18px}#pList section{border-top:1px solid #33373e;padding:14px 2px 10px}#pList h2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 8px;font-size:22px;text-align:left}#pList h2::before,#pList h2::after{display:none}
+#pList small{font-size:14px;font-weight:600;color:var(--dim);white-space:nowrap}#pList ul{list-style:none;margin:0;padding:0}#pList li{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:3px 0;font-size:16px;line-height:1.35}#pList li b{color:#f3d793}
+@media(max-width:520px){#pList li{grid-template-columns:1fr;gap:0;padding:5px 0}#pList h2{font-size:19px}}
+
 /* Elo */
 #eloMe{margin:14px auto 0!important;font-size:18px;color:var(--ink)}#eloMe b{color:#f2c14e;font-size:24px;margin-left:4px}#eloMe small{display:block;font-size:13px;color:var(--dim)}
 #lRank{margin:8px 0 0;font-size:14px;color:var(--dim)}#lRank.on{color:#7fe08a;font-weight:700}
@@ -361,6 +367,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
         <button id="bGo" class="primary">Play 1 vs 1</button>
         <button id="bGo2">2 vs 2 with AI teammate</button>
         <button id="bToNet">Play with friends</button>
+        <button id="bPatch">Patch notes</button>
       </div>
       <!-- skjult for nå (Aron 23.12): fjern style for å vise feltet igjen -->
       <div class="seed" style="display:none"><label for="seed">Match seed<input id="seed" inputmode="numeric" autocomplete="off"></label><button id="bRnd">New seed</button></div>
@@ -397,6 +404,14 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
   </div>
 </div>
 
+<div class="ov" id="patch" hidden>
+  <div class="box">
+    <h1>Patch notes</h1>
+    <div id="pList"></div>
+    <div class="go"><button id="bPatchX" class="primary">Back</button></div>
+  </div>
+</div>
+
 <div class="ov" id="lobby" hidden>
   <div class="box">
     <h1>Lobby</h1>
@@ -425,14 +440,15 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "23.12 15:07";</script>
-<script src="data.js?v=1798034850"></script>
-<script src="sim.js?v=1798034850"></script>
-<script src="battle.js?v=1798034850"></script>
+<script>var GAME_VERSION = "23.12 15:12";</script>
+<script src="data.js?v=1798035136"></script>
+<script src="sim.js?v=1798035136"></script>
+<script src="battle.js?v=1798035136"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1798034850"></script>
-<script src="models.js?v=1798034850"></script>
-<script src="game.js?v=1798034850"></script>
+<script src="net-web.js?v=1798035136"></script>
+<script src="patchnotes.js?v=1798035136"></script>
+<script src="models.js?v=1798035136"></script>
+<script src="game.js?v=1798035136"></script>
 </body>
 </html>

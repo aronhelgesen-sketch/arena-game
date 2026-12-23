@@ -1334,7 +1334,7 @@ function ambientFx(dt, t) {
     else if (e.type === 'pitfiend' && u.muzzle) { const c = firePal(e); embers(wp.x, wp.y, wp.z, 1.5 * k, 0.09, 0.22, c.hot, c.cool); embers(e.x, 1.0 * s, e.z, 0.25 * k, 0.4 * s, 0.1); }
     else if (e.type === 'infernal') { const q = Math.random() * 6.28, w = Math.sqrt(Math.random()) * e.burnR; embers(e.x, 0.9 * s, e.z, 1.6 * k, 0.32 * s, 0.24, FEL.hot, FEL.cool, 1.3); embers(e.x + Math.cos(q) * w, 0.1, e.z + Math.sin(q) * w, 1.8 * k, 0.12, 0.2, FEL.hot, FEL.cool, 0.9); if (Math.random() < 0.08 * k) smoke(e.x, 1.4 * s, e.z, 1, 0.4, 0x1e2a1c); }
     else if (e.type === 'dragon' && u.muzzle) { const c = firePal(e); embers(wp.x, wp.y, wp.z, 0.5 * k, 0.08, 0.14, c.hot, c.cool); smoke(wp.x, wp.y + 0.1, wp.z, 0.08 * k, 0.3); }
-    else if (e.type === 'flamepriest' && u.muzzle) { if (e.tech.id) embers(wp.x, wp.y, wp.z, 1.6 * k, 0.24, 0.13, 0xffffff, 0x8ab8ff, 0.4); else embers(wp.x, wp.y, wp.z, 0.8 * k, 0.16, 0.12, 0x9ad4ff, 0x5a30ff, 0.4); }
+    else if (e.type === 'flamepriest' && u.muzzle) { if (e.tech.id) embers(wp.x, wp.y, wp.z, 1.6 * k, 0.24, 0.13, 0xffffff, 0xb08aff, 0.4); else embers(wp.x, wp.y, wp.z, 0.8 * k, 0.16, 0.12, 0xc08aff, 0x5a30ff, 0.4); }
     else if (e.type === 'gargoyle' && u.muzzle) { if (e.tech.id) embers(wp.x, wp.y, wp.z, 1.1 * k, 0.06, 0.13, 0x90ff70, 0x0c9a18, 0.3); else embers(wp.x, wp.y, wp.z, 0.4 * k, 0.05, 0.1, 0xff5a40, 0xc00808, 0.3); }
     else if (e.type === 'wolfpack' && e.tech.id && Math.random() < 0.35 * k) { const h = u.head; h.updateWorldMatrix(true, false); h.getWorldPosition(wp); embers(wp.x, wp.y, wp.z, 0.5, 0.05, 0.08, 0xff4030, 0x900808, 0.2); }
     else if (e.type === 'priest') embers(e.x, 1.1 * s, e.z, 0.3 * k, 0.35 * s, 0.09, 0xfff0b0, 0xe0a030, 0.35);
@@ -1758,7 +1758,7 @@ function xbowAnim(model, e, dt) {
 // Lader opp før skuddet (raised), kaster idet nedtellingen når null (strike), og går rolig tilbake (guard).
 // ax/ay/az = høyre arm, s = hvor mye staven heller framover, lx/lz = venstre arm, tw = vri, ln = lene, hd = hodet, out = steg fram, wz/ww = vinger
 const CAST = {
-  flamepriest: { wind: 0.62, hot: 0x9ad4ff, cool: 0x5a30ff,   // løfter staven med begge armer mot himmelen og drar kometene ned
+  flamepriest: { wind: 0.62, hot: 0xc08aff, cool: 0x5a30ff,   // løfter staven med begge armer mot himmelen og drar kometene ned
     guard: { ax: -0.45, az: 0.05, s: 0.04, lx: -0.25, lz: -0.12 }, raised: { ax: -2.75, az: 0.12, s: -0.2, lx: -2.6, lz: -0.55, ln: -0.17, hd: -0.35, out: -0.06 }, strike: { ax: -1.3, az: -0.1, s: 1.0, lx: -1.2, lz: -0.3, ln: 0.22, hd: 0.12, out: 0.14 } },
   priest: { wind: 0.5, hot: 0xfff0b0, cool: 0xe0a030,         // trekker staven bak skulderen og svinger den fram mot fienden
     guard: { ax: -0.45, az: 0.05, s: 0.04, lx: -0.25, lz: -0.12 }, raised: { ax: -1.0, az: 0.55, s: -0.6, lx: -1.35, lz: 0.2, tw: 0.6, ln: -0.1, hd: -0.05, out: -0.1 }, strike: { ax: -1.5, az: -0.15, s: 0.95, lx: 0.35, lz: -0.5, tw: -0.45, ln: 0.16, hd: 0.05, out: 0.18 } },
@@ -1785,7 +1785,7 @@ function castAnim(model, e, dt) {
   const fc = e.face || 0; model.position.x = Math.sin(fc) * N.out; model.position.z = Math.cos(fc) * N.out;
   if (e.type === 'pitfiend') { ud.wingPose = { z: N.wz, y: 0, w: N.ww }; ud.muzzle.scale.setScalar(ud.st < 0.5 ? 0.15 + 0.85 * ease(ud.st / 0.5) : 1 + 0.9 * w); }   // ilden slipper hånda, vokser fram igjen og sveller før neste kast
   // kraften samles rundt staven eller hånda mens den lader
-  if (w > 0.15 && e.alive && Math.random() < 0.9) { ud.muzzle.getWorldPosition(castV); const up = e.tech && e.tech.id, c = up && e.type === 'pitfiend' ? FEL : up && e.type === 'flamepriest' ? { hot: 0xffffff, cool: 0x8ab8ff } : C; embers(castV.x, castV.y, castV.z, 2.2 * w, 0.22 * (1.2 - w), 0.1 + 0.1 * w, c.hot, c.cool, 0.6); }
+  if (w > 0.15 && e.alive && Math.random() < 0.9) { ud.muzzle.getWorldPosition(castV); const up = e.tech && e.tech.id, c = up && e.type === 'pitfiend' ? FEL : up && e.type === 'flamepriest' ? { hot: 0xffffff, cool: 0xb08aff } : C; embers(castV.x, castV.y, castV.z, 2.2 * w, 0.22 * (1.2 - w), 0.1 + 0.1 * w, c.hot, c.cool, 0.6); }
 }
 function mixCast(a, b, f) { const o = {}; for (const i of CASTK) o[i] = (a[i] || 0) + ((b[i] || 0) - (a[i] || 0)) * f; return o; }
 // ---------- Field Priest: velsignelse ----------
@@ -2688,6 +2688,14 @@ function colorForts() {
   G.edge0.material.color.setHex(s === 0 ? 0x3d8bfd : 0xe0453a); G.edge1.material.color.setHex(s === 1 ? 0x3d8bfd : 0xe0453a);
 }
 
+// ---------- Patch notes ----------
+// Teksten ligger i patchnotes.js. Knappen får et merke når det er kommet noe nytt siden sist du leste.
+const PATCH = window.PATCH_NOTES || [];
+function openPatch() {
+  $('pList').innerHTML = PATCH.map(p => `<section><h2>${p.title}<small>${p.v}</small></h2><ul>${p.items.map(([a, t]) => `<li><b>${a}</b><span>${t}</span></li>`).join('')}</ul></section>`).join('');
+  $('start').hidden = true; $('patch').hidden = false; $('patch').scrollTop = 0;
+  if (PATCH[0]) store.set('arenaPatch', PATCH[0].v); $('bPatch').classList.remove('new');
+}
 // ---------- Elo ----------
 // Én rating for både 1 mot 1 og 2 mot 2 (Aron 23.12). Den teller bare i online-kamper der alle plassene er ekte spillere, aldri mot AI.
 // Det finnes ingen egen server, så ratingen lagres i nettleseren til hver spiller og vises til de andre gjennom rommet.
@@ -2730,6 +2738,7 @@ function checkPending() {
 setInterval(beatElo, 5000);
 function renderElo() { const e = myElo(), n = e.w + e.l + e.d; $('eloMe').innerHTML = `Your Elo <b>${e.r}</b><small>${n ? e.w + ' won · ' + e.l + ' lost' + (e.d ? ' · ' + e.d + ' drawn' : '') : 'No ranked matches yet'}</small>`; }
 renderElo(); setTimeout(checkPending, 0);
+if (PATCH[0] && store.get('arenaPatch') !== PATCH[0].v) $('bPatch').classList.add('new');
 
 // ---------- Online: spill med venner (1 mot 1 eller 2 mot 2) ----------
 // Kampene er deterministiske (samme plasseringer gir samme kamp), så spillerne sender bare hæren sin
@@ -3027,6 +3036,8 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bStart') startBattle();
   else if (b.id === 'bToNet') $('netHead').scrollIntoView({ behavior: 'smooth' });
   else if (b.id === 'bRnd') $('seed').value = newSeed();
+  else if (b.id === 'bPatch') openPatch();
+  else if (b.id === 'bPatchX') { $('patch').hidden = true; $('start').hidden = false; }
   else if (b.id === 'bHost') netOpen('host', Math.random().toString(36).slice(2, 7));
   else if (b.dataset.lmode) { if (NET.role === 'host' && NET.room) { NET.mode = b.dataset.lmode; netCheck(); } }
   else if (b.dataset.seat) takeSeat(+b.dataset.seat);

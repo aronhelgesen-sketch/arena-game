@@ -1,0 +1,78 @@
+// Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
+// Nye endringer legges i en blokk med v: '23.12 15:12'. release.sh bytter NEXT ut med versjonsnummeret.
+window.PATCH_NOTES = [
+  { v: '23.12 15:12', title: 'New looks and patch notes', items: [
+    ['New', 'This page: every update is now listed here.'],
+    ['Dragon', 'Rebuilt as a heavy proto-drake with a massive jaw, two legs and a spiked tail.'],
+    ['Slayer', 'Dark grey armor without gold, a new closed helmet and smaller shoulder plates.'],
+    ['Marksman', 'Dark leather armor without shoulder plates.'],
+    ['Pit Fiend', 'Slimmer body.'],
+    ['Cinder Knight', 'Black shield.'],
+    ['Shieldbearer', 'Grey details instead of gold.'],
+    ['Colors', 'No more blue on Archmage\'s staff, Gargoyles, Barkbear, Mortar Team and Great Eagle. Field Priest wears white.']
+  ] },
+  { v: '23.12 15:07', title: 'Upgrades change how units look', items: [
+    ['Shieldbearer', 'Shield Wall gives a larger shield in solid steel.'],
+    ['Ranger', 'Piercing Arrows gives a large white longbow.'],
+    ['Field Priest', 'Holy Ward gives a taller sun staff.'],
+    ['Wolf Pack', 'Blood Hunt gives longer claws and glowing red eyes.'],
+    ['Mortar Team', 'Airburst gives a longer cannon with gold bands.'],
+    ['Slayer', 'Carries a plain steel greatsword, and gets the jagged blade with Giant Slayer.'],
+    ['Barkbear', 'Roar gives darker fur and antlers.'],
+    ['Gargoyles', 'Burning Gaze gives glowing green eyes and green lasers.'],
+    ['Marksman', 'Opening Shot gives a heavy crossbow with larger bolts.'],
+    ['Great Eagle', 'Vanish turns it white and gold.'],
+    ['Archmage', 'Arcane Beam gives a glowing white staff with floating crystals.'],
+    ['Dragon', 'Splitting Fire turns it black, with red fire.'],
+    ['Catapult', 'Shatter turns it into a trebuchet.'],
+    ['Ogre', 'Earthshaker gives a larger, spiked iron club.'],
+    ['Pit Fiend', 'Infernal Comet gives larger horns and a glowing green skull in its hand.']
+  ] },
+  { v: '23.12 14:44', title: 'Great Eagle and Field Priest', items: [
+    ['Great Eagle', 'Attacks flying enemies first, anywhere on the field.'],
+    ['Field Priest', 'Heals 20% more often (every 2.08 s, was 2.5 s).']
+  ] },
+  { v: '23.12 14:33', title: 'Elo', items: [
+    ['Online', 'Elo rating shared by 1 vs 1 and 2 vs 2. Only matches with a real player in every place count.']
+  ] },
+  { v: '23.12 14:21', title: 'Tanks, castles and battle speed', items: [
+    ['Tanks', 'Shieldbearer, Barkbear and Cinder Knight earn 50% more XP.'],
+    ['Castles', 'The penalty for losing your castle is 25% weaker.'],
+    ['Battle', 'Double speed starts 20 s earlier, with 35 s left on the clock.'],
+    ['Interface', 'Clearer Upgrade and Rank up buttons.']
+  ] },
+  { v: '23.12 13:36', title: 'Online lobby', items: [
+    ['Online', 'Create a lobby, pick teams and names, and return to the same lobby after a match.'],
+    ['2 vs 2', 'You see your teammate\'s plan while you both deploy.'],
+    ['2 vs 2', 'Each team has 300 HP.']
+  ] },
+  { v: '23.12 12:41', title: 'Slayer, Wolf Pack and Archmage', items: [
+    ['Slayer', '15% slower attacks. Giant Slayer adds 10% of the target\'s max HP on every hit.'],
+    ['Wolf Pack', 'Blood Hunt gives +50% damage and leaps of up to 10 squares.'],
+    ['Archmage', 'Long white hair instead of the hat.']
+  ] },
+  { v: '23.12 12:12', title: 'Balance', items: [
+    ['Shieldbearer', '10% less HP.'],
+    ['Barkbear', '25% slower attacks, 25% more damage per hit.'],
+    ['Marksman', '5% slower attacks.'],
+    ['Cinder Knight', '10% less HP. Sunder Armor removes all armor.'],
+    ['Mortar Team', 'Airburst hits all flying enemies within 3 squares.'],
+    ['Slayer', '10% more damage per hit and 10% faster attacks.'],
+    ['Wolf Pack', '15% more damage per hit. New look earlier the same day.'],
+    ['Great Eagle', '10% more HP and damage.'],
+    ['Field Priest', '20% more healing.']
+  ] },
+  { v: '23.12 03:55', title: 'Marksman and siege weapons', items: [
+    ['Marksman', 'New unit, replaces Berserker.'],
+    ['Catapult', 'Double damage to castles, but cannot hit enemies within 4 squares.'],
+    ['Mortar Team', 'Fires three quick shells per attack.'],
+    ['Ranger', 'Five figures per squad. Piercing Arrows bounces to one more enemy on every 4th shot.'],
+    ['Teams', 'Each team has 150 HP in 1 vs 1.']
+  ] },
+  { v: '23.12 02:25', title: 'Match rules', items: [
+    ['Start', 'Choose one of two pairs of units in round 1, for free.'],
+    ['Gold', 'Start with 375 gold and earn 50 more per round.'],
+    ['Battle', 'Battles last 60 s in round 1 and 10 s longer each round. Surviving squads then attack the enemy HP bar.'],
+    ['Movement', 'Units find their way around each other.']
+  ] }
+];
