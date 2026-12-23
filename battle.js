@@ -68,7 +68,7 @@ var CARDS = [
   { id: 'recruiter', name: 'Recruiter', kind: 'Economy', desc: 'Unlock any unit for free and get one free squad of it.' },
   { id: 'bulkorders', name: 'Bulk Orders', kind: 'Economy', price: { from: 100, to: 75 }, desc: 'Units that cost 100 gold cost 75 instead.' },
   { id: 'mastersmith', name: 'Master Smith', kind: 'Economy', tech: 0.6, desc: 'Unit upgrades cost 40% less gold.' },
-  { id: 'twinshot', name: 'Twin Shot', kind: 'Combat', twin: 0.4, need: function (d, id) { return id === 'crossbowman' || id === 'marksman'; }, desc: 'Rangers and Marksmen fire an extra arrow with every shot. It deals 40% damage.' },
+  { id: 'twinshot', name: 'Twin Shot', kind: 'Combat', twin: 0.4, need: function (d, id) { return id === 'crossbowman' || id === 'marksman'; }, desc: 'Rangers and Marksmen fire an extra arrow at the nearest other enemy. It deals 40% damage.' },
   { id: 'tailwind', name: 'Tailwind', kind: 'Combat', speed: 1.3, hp: 1.35, need: function (d) { return !!d.flying; }, desc: 'Flying units move 30% faster and have 35% more HP.' },
   { id: 'bigblast', name: 'Big Blast', kind: 'Combat', splash: 1.4, need: function (d) { return !!d.splash; }, desc: 'Units with area damage hit a 40% larger radius.' },
   { id: 'battlefury', name: 'Battle Fury', kind: 'Combat', rapid: 1.35, need: MELEE, desc: 'Melee units attack 35% faster.' },
@@ -402,14 +402,11 @@ Battle.prototype.rankUps = function () {
 function d2(a, b) { var dx = a.x - b.x, dz = a.z - b.z; return dx * dx + dz * dz; }
 
 Battle.prototype.twinShot = function (e) {
-  var t = e.twinAt; e.twinAt = null;
-  if (!t || !t.alive) {
-    var bd = 1e9; t = null;
-    this.entities.forEach(function (o) {
-      if (!o.alive || o.side === e.side || o.stealthT > 0 || !canHit(e, o)) return;
-      var d = d2(e, o), r = e.range + o.radius + e.radius * 0.5; if (d < bd && d <= r * r) { bd = d; t = o; }
-    });
-  }
+  var main = e.twinAt, bd = 1e9, t = null; e.twinAt = null;
+  this.entities.forEach(function (o) {   // nærmeste andre fiende innen rekkevidde, aldri samme mål som den vanlige pilen (Aron 23.12)
+    if (o === main || !o.alive || o.side === e.side || o.stealthT > 0 || !canHit(e, o)) return;
+    var d = d2(e, o), r = e.range + o.radius + e.radius * 0.5; if (d < bd && d <= r * r) { bd = d; t = o; }
+  });
   if (!t) return;
   this.events.push({ k: 'shot', from: e, to: t, x: t.x, z: t.z, twin: true });
   this.damage(e, t, e.dmg * e.twin);
@@ -449,7 +446,7 @@ Battle.prototype.step = function (dt) {
     // Blood Hunt (Wolf Pack-tech): etter et drap hopper ulven til fienden med lavest HP innen rekkevidde. Dreper hoppet, hopper den videre.
     if (e.leap) { this.stepLeap(e, dt); continue; }
     if (e.wantLeap) { e.wantLeap = false; if (this.startLeap(e)) continue; }
-    // Twin Shot (kort): en ekstra pil like etter den vanlige. Er målet dødt, går den til nærmeste fiende innen rekkevidde.
+    // Twin Shot (kort): en ekstra pil like etter den vanlige. Den går til den nærmeste andre fienden innen rekkevidde.
     if (e.twinT > 0 && (e.twinT -= dt) <= 0) this.twinShot(e);
     // Sunder Armor (Cinder Knight-tech): fiender i nærheten får svakere armor
     if (e.tech.sunder) for (var sa = 0; sa < ents.length; sa++) { var so = ents[sa]; if (so.alive && so.side !== e.side && d2(so, e) <= e.tech.sunder * e.tech.sunder) so.sunderT = 0.25; }
@@ -606,7 +603,8 @@ Battle.prototype.step = function (dt) {
       if (e.def.burst) { e.shotN = (e.shotN || 0) + 1; if (e.shotN < e.def.burst) e.cdT = e.def.burstGap; else { e.shotN = 0; e.cdT -= e.def.burstGap * (e.def.burst - 1); } }
       if (t3.castle) {
         this.events.push({ k: 'shot', from: e, to: { castle: true, x: aimX, z: t3.z, flying: false }, x: aimX, z: t3.z, splash: e.def.splash });
-        this.hitCastle(e, t3, e.dmg * (e.def.castleMult || 1) * (1 + (e.twin || 0)));
+        this.hitCastle(e, t3, e.dmg * (e.def.castleMult || 1));
+        if (e.twin) { e.twinT = 0.12; e.twinAt = t3; }
         continue;
       }
       // Giant Slayer (Greatsword-tech): slagene (hvert maxHpEvery-te) gjør i tillegg en andel av målets maks-HP i skade

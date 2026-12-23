@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 23:24', title: 'Twin Shot hits a second enemy', items: [
+    ['Twin Shot', 'The extra arrow now goes to the nearest other enemy in range, never the same target.'],
+  ] },
   { v: '23.12 22:14', title: 'Cards', items: [
     ['Cards', 'In rounds 3, 6, 9 and 12 you choose one of three random cards. It lasts for the rest of the match.'],
     ['Economy', 'War Chest, Trade Route, Recruiter, Bulk Orders and Master Smith.'],
