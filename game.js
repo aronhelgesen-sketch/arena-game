@@ -2848,7 +2848,7 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bNetGo') netStart();
   else if (b.id === 'bGo') startMatch(parseInt($('seed').value, 10) || newSeed(), '1v1');
   else if (b.id === 'bGo2') startMatch(parseInt($('seed').value, 10) || newSeed(), '2v2');
-  else if (b.id === 'bSame') startMatch(G.seed, G.mode);
+  else if (b.id === 'bSame') startMatch(newSeed(), G.mode);
   else if (b.id === 'bRestart' || b.id === 'bQuit') {
     // to trykk: første trykk spør, andre trykk utfører (ingen popup-vindu)
     const label = b.id === 'bQuit' ? 'Quit' : 'Restart', reset = () => { b.classList.remove('confirm'); b.textContent = label; };

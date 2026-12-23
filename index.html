@@ -330,7 +330,8 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
         <button id="bGo2">2 vs 2 with AI teammate</button>
         <button id="bToNet">Play with friends</button>
       </div>
-      <div class="seed"><label for="seed">Match seed<input id="seed" inputmode="numeric" autocomplete="off"></label><button id="bRnd">New seed</button></div>
+      <!-- skjult for nå (Aron 23.12): fjern style for å vise feltet igjen -->
+      <div class="seed" style="display:none"><label for="seed">Match seed<input id="seed" inputmode="numeric" autocomplete="off"></label><button id="bRnd">New seed</button></div>
     </div>
     <h2>Units</h2>
     <div class="facs" id="facs"></div>
@@ -370,21 +371,21 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
     <p class="res" id="eRes"></p>
     <div class="grid" id="eGrid"></div>
     <div class="go">
-      <button id="bSame">Play again, same seed</button>
+      <button id="bSame">Play again</button>
       <button id="bNew" class="primary">New match</button>
     </div>
   </div>
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "23.12 03:26";</script>
-<script src="data.js?v=1797992789"></script>
-<script src="sim.js?v=1797992789"></script>
-<script src="battle.js?v=1797992789"></script>
+<script>var GAME_VERSION = "23.12 03:27";</script>
+<script src="data.js?v=1797992869"></script>
+<script src="sim.js?v=1797992869"></script>
+<script src="battle.js?v=1797992869"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1797992789"></script>
-<script src="models.js?v=1797992789"></script>
-<script src="game.js?v=1797992789"></script>
+<script src="net-web.js?v=1797992869"></script>
+<script src="models.js?v=1797992869"></script>
+<script src="game.js?v=1797992869"></script>
 </body>
 </html>
