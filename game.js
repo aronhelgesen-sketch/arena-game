@@ -1361,7 +1361,7 @@ function ambientFx(dt, t) {
     if (e.type === 'cinderknight') { embers(e.x, 0.75 * s, e.z, 0.9 * k, 0.3 * s, 0.13); if (Math.random() < 0.06 * k) smoke(e.x, 1.1 * s, e.z, 1, 0.35, 0x2e2826); }
     else if (e.type === 'pitfiend' && u.muzzle) { const c = firePal(e); embers(wp.x, wp.y, wp.z, 1.5 * k, 0.09, 0.22, c.hot, c.cool); embers(e.x, 1.0 * s, e.z, 0.25 * k, 0.4 * s, 0.1); }
     else if (e.type === 'infernal') { const q = Math.random() * 6.28, w = Math.sqrt(Math.random()) * e.burnR; embers(e.x, 0.9 * s, e.z, 1.6 * k, 0.32 * s, 0.24, FEL.hot, FEL.cool, 1.3); embers(e.x + Math.cos(q) * w, 0.1, e.z + Math.sin(q) * w, 1.8 * k, 0.12, 0.2, FEL.hot, FEL.cool, 0.9); if (Math.random() < 0.08 * k) smoke(e.x, 1.4 * s, e.z, 1, 0.4, 0x1e2a1c); }
-    else if (e.type === 'dragon' && u.muzzle) { const c = firePal(e); embers(wp.x, wp.y, wp.z, 0.5 * k, 0.08, 0.14, c.hot, c.cool); smoke(wp.x, wp.y + 0.1, wp.z, 0.08 * k, 0.3); }
+    else if (e.type === 'dragon' && u.muzzle) { smoke(wp.x, wp.y + 0.1, wp.z, 0.08 * k, 0.3); }   // ingen glør rundt hodet når den ikke angriper (Aron 23.12)
     else if (e.type === 'flamepriest' && u.muzzle) { if (e.tech.id) embers(wp.x, wp.y, wp.z, 1.6 * k, 0.24, 0.13, 0xffffff, 0xb08aff, 0.4); else embers(wp.x, wp.y, wp.z, 0.8 * k, 0.16, 0.12, 0xc08aff, 0x5a30ff, 0.4); }
     else if (e.type === 'gargoyle' && u.muzzle) { if (e.tech.id) embers(wp.x, wp.y, wp.z, 1.1 * k, 0.06, 0.13, 0x90ff70, 0x0c9a18, 0.3); else embers(wp.x, wp.y, wp.z, 0.4 * k, 0.05, 0.1, 0xff5a40, 0xc00808, 0.3); }
     else if (e.type === 'wolfpack' && e.tech.id && Math.random() < 0.35 * k) { const h = u.head; h.updateWorldMatrix(true, false); h.getWorldPosition(wp); embers(wp.x, wp.y, wp.z, 0.5, 0.05, 0.08, 0xff4030, 0x900808, 0.2); }
