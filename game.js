@@ -168,6 +168,7 @@ function wallTop(g, L, y, clear, rnd) {
 // Festning, bygd med innsiden mot -z. part velger hva som bygges:
 // 'keep' = borgen i midten (port, to tårn med spir i lagfarge og et høyere hovedtårn), 'wall' = muren på hver side av den med hjørnetårn, 'side' = muren langs banens langside, med fakler.
 // Rundt banen: 1 m steingulv, så to trappetrinn opp til muren. STAIR = der første trinn begynner, dybden på hvert trinn og høyden på dem.
+const SIDE_WALL = 1.0;        // høyden på langsidemurene (Aron 23.12: lavere, var 1.7). Porten i midten følger med.
 const WALL = 2.8, WZ = 3.6;   // hvor langt utenfor banen midten av langsidemurene og kortsidemurene (med borgene) står
 const STAIR = { at: 1, d: 0.5, h: 0.21 }, TOP = STAIR.h * 2;
 function stepY(x, z) { const d = Math.max(-x, x - W, -z, z - D) - STAIR.at, f = v => Math.min(1, Math.max(0, v / 0.2 + 0.5)); return STAIR.h * (f(d) + f(d - STAIR.d)); }   // høyden på underlaget, så figurer som angriper borgen går opp trinnene
@@ -192,7 +193,7 @@ function fortress(color, width, part) {
     for (const j of [-1, 1]) { box(0.12, 0.5, 0.05, dark, x, h * 0.62, z + j * (w / 2 + 0.01)); box(0.05, 0.5, 0.12, dark, x + j * (w / 2 + 0.01), h * 0.62, z); }
   }
   if (part !== 'keep') {
-    const L = part === 'side' ? width : width + WALL * 2 + 0.8, wallH = 1.7, gap = part === 'side' ? 0 : 1, clear = gap ? 3.3 : 2.5;   // clear = plass til borgen eller porten i midten
+    const L = part === 'side' ? width : width + WALL * 2 + 0.8, wallH = part === 'side' ? SIDE_WALL : 1.7, gap = part === 'side' ? 0 : 1, clear = gap ? 3.3 : 2.5;   // clear = plass til borgen eller porten i midten
     box(L, wallH, 0.9, stoneMat(L / 2, 1, 108), 0, wallH / 2, 0); box(L, 0.26, 1.1, capD, 0, 0.13, 0);
     // grunnmuren under trinnhøyden (synes bare fra utsiden), og et trinn ned fra porten
     box(L, 0.6, 1.14, capD, 0, -0.3, 0); if (part === 'side') { box(2.2, 0.2, 0.9, cap, 0, -0.24, 0.9); box(4.9, 0.6, 1.5, capD, 0, -0.3, 0); }
@@ -202,11 +203,12 @@ function fortress(color, width, part) {
     // få, brede støttepilarer, og bannere midt mellom dem
     for (const s of [-1, 1]) for (let x = gap ? 6 : 4.5; x < L / 2 - 1; x += 6) { box(0.7, wallH - 0.1, 0.34, stoneMat(0.4, 1, 100), s * x, wallH / 2, -0.58); box(0.8, 0.12, 0.44, capD, s * x, wallH - 0.08, -0.58).rotation.x = 0.2; }
     if (gap) for (const s of [-1, 1]) for (let x = 9; x < L / 2 - 2; x += 6) { box(0.62, 1.05, 0.04, cloth, s * x, 0.98, -0.49); box(0.78, 0.06, 0.09, wood, s * x, 1.52, -0.5); box(0.66, 0.05, 0.05, gold, s * x, 0.47, -0.49); emblem(s * x, 1.02, -0.53, 0.8); }
-    for (let k = 0; k < 13; k++) { const cx = (rnd() - 0.5) * L; if (Math.abs(cx) < clear) continue; for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07 + rnd() * 0.08, 0), ivy[i % 2]); o.position.set(cx + (rnd() - 0.5) * 0.7, rnd() * rnd() * 1.6, -0.47); o.scale.z = 0.5; o.rotation.z = rnd() * 3; g.add(o); } }
+    for (let k = 0; k < 13; k++) { const cx = (rnd() - 0.5) * L; if (Math.abs(cx) < clear) continue; for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07 + rnd() * 0.08, 0), ivy[i % 2]); o.position.set(cx + (rnd() - 0.5) * 0.7, rnd() * rnd() * (wallH - 0.1), -0.47); o.scale.z = 0.5; o.rotation.z = rnd() * 3; g.add(o); } }
     for (let k = 0; k < 12; k++) { const o = stoneMesh(new THREE.DodecahedronGeometry(0.09 + rnd() * 0.13, 0), stoneMat(0.3, 0.3, 108)); const cx = (rnd() - 0.5) * L; if (Math.abs(cx) < clear) continue; o.position.set(cx, 0.06, -0.85 - rnd() * 0.5); o.rotation.set(rnd() * 3, rnd() * 3, 0); g.add(o); }
     if (part === 'side') {
       const torch = (x, y, z, d) => { box(0.07, 0.42, 0.07, wood, x, y, z).rotation.x = -d * 0.35; box(0.16, 0.07, 0.16, iron, x, y + 0.2, z + d * 0.08); const fl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), fire); fl.position.set(x, y + 0.3, z + d * 0.08); g.add(fl); const glow = new THREE.Sprite(glowMat(0xff8a30, 0.7 * TORCH)); glow.scale.setScalar(1.1); glow.position.copy(fl.position); g.add(glow); (g.userData.torches = g.userData.torches || []).push(fl.position.clone()); };
-      for (const s of [-1, 1]) for (const x of [7.5, 13.5]) torch(s * x, 1.12, -0.56, -1);
+      for (const s of [-1, 1]) for (const x of [7.5, 13.5]) torch(s * x, wallH - 0.42, -0.56, -1);
+      const n0 = g.children.length, t0 = g.userData.torches.length, gs = new THREE.Vector3(0.78, SIDE_WALL / 1.7, 1);   // porten bygges i full størrelse og krympes sammen med muren
       // porten: to firkantede tårn med et portrom imellom, og store tredører med jernbeslag på begge sider
       for (const s of [-1, 1]) { squareTower(s * 1.75, 0, 1.25, 2.5); torch(s * 1.75, 1.35, -0.7, -1); }
       box(2.4, 2.35, 1.15, stoneMat(1.2, 1.3, 100), 0, 1.175, 0); box(2.4, 0.16, 1.3, cap, 0, 2.42, 0);
@@ -218,6 +220,7 @@ function fortress(color, width, part) {
         for (const y of [0.35, 1.05]) box(1.5, 0.09, 0.05, iron, 0, y, z + d * 0.05);
         for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.02, 5, 14), iron); o.position.set(s * 0.17, 0.72, z + d * 0.09); g.add(o); }
       }
+      const gate = new THREE.Group(); g.children.slice(n0).forEach(o => gate.add(o)); gate.scale.copy(gs); g.add(gate); g.userData.torches.slice(t0).forEach(v => v.multiply(gs));
     }
     // hjørnetårn ytterst på muren
     if (gap) for (const s of [-1, 1]) { squareTower(s * (L / 2 - 0.4), 0, 1.5, 2.3); box(1.74, 0.6, 1.74, capD, s * (L / 2 - 0.4), -0.3, 0); }
@@ -1450,9 +1453,11 @@ function syncMeshes(dt, t) {
       const slow = m.userData.model.userData.slow, flapT = t * 18 * (slow || 1) + (slow ? parseInt(e.pid) || 0 : 0) * 1.7;
       const fy = e.flying ? 1.2 + (slow ? Math.cos(flapT) * 0.13 : Math.sin(t * 4 + e.x) * 0.12) : stepY(e.x, e.z), gy = e.flying ? stepY(e.x, e.z) : fy;
       m.position.set(ox + e.x, fy, e.z);
-      m.userData.blob.position.y = 0.045 + gy - fy; m.userData.blob.material.opacity = 1; m.userData.blob.visible = e.alive;
+      m.userData.blob.position.y = 0.045 + gy - fy; m.userData.blob.material.opacity = 1; m.userData.blob.visible = e.alive || e.holdT > 0;
       const model = m.userData.model;
-      model.rotation.y = lerpAngle(model.rotation.y, e.face || 0, Math.min(1, dt * 10));
+      if (e.held) { const s = dt * playSpeed(); if (e.holdT > 0) e.holdT -= s; else e.fallT += s; }
+      const up = e.alive || e.holdT > 0, gone = up ? 0 : e.held ? e.fallT : e.deadT || 0;   // up: står fortsatt (også når et skudd som feller den, er på vei)
+      model.rotation.y = lerpAngle(model.rotation.y, e.face || 0, Math.min(1, dt * (e.type === 'marksman' ? 28 : 10)));   // Marksman snur seg raskt mot neste mål
       const gf = model.userData.gaitF || 1;   // hvor raskt beina går (Barkbear: halv fart)
       const bob = e.moving && e.alive ? Math.abs(Math.sin((t * 10 * (slow && !e.flying ? slow : 1) + (slow ? 0 : e.x * 3)) * gf)) * (slow ? 0.11 : 0.08) : 0;
       model.position.y = bob;
@@ -1509,15 +1514,15 @@ function syncMeshes(dt, t) {
       if (model.userData.load) model.userData.load.scale.setScalar(Math.max(0.001, Math.min(1, (e.cd * 0.62 - e.cdT) / 0.25)));
       if (model.userData.recoil) model.userData.recoil.scale.y = 1 - 0.25 * sw;
       const punch = e.atk > 0 && !model.userData.anim ? 1 + e.atk * 0.2 : 1;
-      model.scale.setScalar(VIS * (e.def ? e.def.size : e.merc ? e.size : e.boss ? 2.4 : e.small ? 0.68 : 1) * (e.alive ? punch : Math.max(0.01, 1 - (e.deadT || 0) * 1.6)));
+      model.scale.setScalar(VIS * (e.def ? e.def.size : e.merc ? e.size : e.boss ? 2.4 : e.small ? 0.68 : 1) * (up ? punch : Math.max(0.01, 1 - gone * 1.6)));
       if (model.children[0] && model.children[0]['wing1']) { const w = model.children[0]; const wp = model.userData.wingPose, wz = Math.sin(flapT) * 0.5 * (1 - (wp ? wp.w : 0)) + (wp ? wp.z * wp.w : 0); if (wp) { w['wing1'].rotation.y = wp.y; w['wing-1'].rotation.y = -wp.y; } w['wing1'].rotation.z = wz; w['wing-1'].rotation.z = -wz; }
       const hb = m.userData.hb;
       hb.quaternion.copy(camera.quaternion);
-      const f = Math.max(0, e.hp / e.maxHp);
+      const f = !e.alive && up ? m.userData.fSeen || 1 : Math.max(0, e.hp / e.maxHp); m.userData.fSeen = f;
       m.userData.fg.scale.x = f; m.userData.fg.position.x = -(1 - f) / 2;
       // HP-baren vises bare når figuren tar skade, og skjules 3 sekunder etter siste treff
       const ud = m.userData; if (e.hitT > 0 || e.hp < ud.hpSeen) ud.barT = 3; else ud.barT = Math.max(0, (ud.barT || 0) - dt); ud.hpSeen = e.hp;
-      hb.visible = e.alive && G.phase === 'battle' && ud.barT > 0;
+      hb.visible = up && G.phase === 'battle' && ud.barT > 0;
       m.userData.ring.material.color.setHex(e.charm > 0 ? COLORS.charm : mine(e) ? (own(e) && G.selPid === e.pid ? 0xf2c14e : own(e) ? COLORS.you : 0x7fd0c0) : COLORS.foe);
       m.userData.ring.visible = SHOW_RINGS || (own(e) && G.selPid === e.pid);   // uten ringer: bare squaden du har valgt er markert
       if (m.userData.bub) m.userData.bub.visible = e.shield > 0 && e.alive;
@@ -1537,7 +1542,7 @@ function syncMeshes(dt, t) {
         m.userData.op = op;
       }
       if (e.hitT > 0 && e.alive) model.position.y += 0.04;
-      m.visible = (e.alive || (e.deadT || 0) < 0.6) && !(G.phase === 'deploy' && !mine(e) && e.fresh === G.round);
+      m.visible = (up || gone < 0.6) && !(G.phase === 'deploy' && !mine(e) && e.fresh === G.round);
     }
   });
   for (const [k, m] of meshes) if (!seen.has(k)) { scene.remove(m); meshes.delete(k); }
@@ -2057,7 +2062,9 @@ function spawnFx(li, ev) {
       if (a.type === 'catapult') { throwBoulder(ev, sx, 1.7, sz); return; }
       scene.add(p);
       let trailT = 0;
-      fx.push({ o: p, t: 0, life: Math.max(0.08, d / (lob ? 15 : arc ? 9 : straight ? 14 : bolt ? 32 : 20)), upd: (f, q) => {
+      // Skaden regnes ut idet skuddet går. Felte skuddet målet, blir det stående til prosjektilet er framme, så det ikke ser ut som noen skyter på en død.
+      const v = ev.to; if (v && v.alive === false && !v.held && !(v.def && v.def.splits)) { v.held = true; v.holdT = Math.max(0.08, d / (lob ? 15 : arc ? 9 : straight ? 14 : bolt ? 55 : 20)); v.fallT = 0; }
+      fx.push({ o: p, t: 0, life: Math.max(0.08, d / (lob ? 15 : arc ? 9 : straight ? 14 : bolt ? 55 : 20)), upd: (f, q) => {
         f.o.position.set(sx + (tx - sx) * q, sy + (ty - sy) * q + Math.sin(q * Math.PI) * arc, sz + (tz - sz) * q);
         if (arrow) f.o.lookAt(tx + (tx - sx) * 0.001, f.o.position.y + ((ty - sy) + Math.cos(q * Math.PI) * Math.PI * arc) * (1.001 - q), tz + (tz - sz) * 0.001);   // spissen følger buen
         // spor bak magi, ild og tunge skudd
@@ -2133,6 +2140,7 @@ function spawnFx(li, ev) {
   } else if (ev.k === 'death') {
     // støv og gnister når en figur dør
     const e = ev.e, y = e.flying ? 1.2 : 0.3;
+    if (e.holdT > 0 && !ev.late) { const o = new THREE.Object3D(); scene.add(o); fx.push({ o, t: 0, life: e.holdT, upd: () => {}, end: () => spawnFx(li, { k: 'death', e, late: true }) }); return; }
     burst(ox + e.x, y, e.z, 0xa08a70, 12, 1.5, 1.1, 0.6, 0.6, false);
     burst(ox + e.x, y + 0.3, e.z, 0xffe6b0, 9, 2.6, 0.6, 0.16);
     if (FIRE[e.type]) { flash(ox + e.x, y + 0.4, e.z, 0xff7a20, 1.4, 1.5); embers(ox + e.x, y + 0.4, e.z, 26, 0.4, 0.2, 0xffc050, 0xe02a04, 1.7); }
