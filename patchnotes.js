@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 17:00', title: 'Easier to click flyers', items: [
+    ['Flying units', 'Click the figure itself to select it, not only the square below it.']
+  ] },
   { v: '23.12 16:57', title: 'White longbows', items: [
     ['Ranger', 'The upgraded bow is all white and a bit taller.'],
     ['Wolf Pack', 'Wolves without the upgrade no longer glow.']

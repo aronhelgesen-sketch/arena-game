@@ -3116,7 +3116,33 @@ for (const n of ['pointerup', 'pointercancel']) renderer.domElement.addEventList
   drag = null; if (!touch.delete(ev.pointerId)) return;
   if (tap && n === 'pointerup') press(ev); tap = null;
 });
+// Flygende units henger høyt over ruten sin, så de velges etter der figuren vises på skjermen (Aron 23.12).
+// near = false: musa er rett på figuren. near = true: musa er i nærheten av den, med ekstra slingringsmonn på berøringsskjerm.
+const flyBox = new THREE.Box3(), flyV = new THREE.Vector3();
+function pickFlyer(ev, near) {
+  if (!G.battle || !groundAt(ev)) return null;   // groundAt retter også strålen (ray) mot musa
+  const r = renderer.domElement.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, pad = ev.pointerType === 'touch' ? 16 : 8;
+  let best = null, bd = Infinity;
+  for (const e of G.battle.entities) {
+    if (!e.flying || !e.alive || !(own(e) || !mine(e)) || (!mine(e) && G.phase === 'deploy' && e.fresh === G.round)) continue;
+    const m = meshes.get(e.id + ':' + (e.level || 0) + ':' + (e.growth || 0)); if (!m) continue;
+    const model = m.userData.model;
+    if (!near) { const h = ray.intersectObject(model, true).find(q => q.object.isMesh); if (h && h.distance < bd) { bd = h.distance; best = e; } continue; }
+    flyBox.setFromObject(model); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (let k = 0; k < 8; k++) { flyV.set(k & 1 ? flyBox.max.x : flyBox.min.x, k & 2 ? flyBox.max.y : flyBox.min.y, k & 4 ? flyBox.max.z : flyBox.min.z).project(camera); const x = (flyV.x + 1) / 2 * r.width, y = (1 - flyV.y) / 2 * r.height; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const d = Math.hypot((mx - (x0 + x1) / 2) / ((x1 - x0) / 2 + pad), (my - (y0 + y1) / 2) / ((y1 - y0) / 2 + pad)); if (d < 1 && d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+function choose(e) {
+  if (!mine(e)) { G.foe = e; G.selPid = null; renderSel(); renderFoe(); return; }
+  if (G.foe) { G.foe = null; renderFoe(); }
+  G.selPid = e.pid; if (G.phase === 'deploy') { G.sel = null; hover.visible = false; refresh(); } else renderSel();
+}
 function press(ev) {
+  // står du med et kort klart til å plassere, gjelder ruten, ellers får du ikke satt noe under en drage
+  const placing = G.phase === 'deploy' && G.sel && cellAt(ev), open = (G.phase === 'deploy' && !G.ready) || G.phase === 'battle';
+  const fly = open && !placing ? pickFlyer(ev, false) : null; if (fly) { choose(fly); return; }
   const foe = pickFoe(ev);
   if (foe && !(G.phase === 'deploy' && G.sel && cellAt(ev))) { G.foe = foe; G.selPid = null; renderSel(); renderFoe(); return; }
   if (G.foe) { G.foe = null; renderFoe(); }
@@ -3124,11 +3150,13 @@ function press(ev) {
     const h = groundAt(ev); if (!h) return;
     let best = null, bd = 1.4;
     G.battle.entities.forEach(e => { if (own(e) && e.alive) { const d = Math.hypot(e.x - h.x, e.z - h.z); if (d < bd) { bd = d; best = e; } } });
+    if (!best) { const f = pickFlyer(ev, true); if (f) { choose(f); return; } }
     G.selPid = best ? best.pid : null; renderSel(); return;
   }
   if (G.phase !== 'deploy' || G.ready) return;
-  const c = cellAt(ev); if (!c) return;
-  const me = ME(), ex = me.squadAt(c.gx, c.gz);
+  const c = cellAt(ev), me = ME(), ex = c && me.squadAt(c.gx, c.gz);
+  if (!ex && !placing) { const f = pickFlyer(ev, true); if (f) { choose(f); return; } }
+  if (!c) return;
   if (ex) { G.selPid = ex.id; G.sel = null; hover.visible = false; refresh(); return; }
   if (G.sel) {
     if (me.supply < me.priceOf(G.sel)) { toast('Not enough gold'); return; }
