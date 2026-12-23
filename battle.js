@@ -303,6 +303,8 @@ Battle.prototype.landComet = function (c) {
 function figureValue(e) { return e.share ? squadCost(e.type) * e.level / figures(e.type) * e.share : 0; }
 
 // Bakkenære nærkampunits og units som bare skyter på bakken når ikke flygende units
+// Beleiringsunits (minRange) kan ikke treffe fiender som er for nære
+function tooClose(a, t) { return !!a.def.minRange && !t.castle && d2(a, t) < a.def.minRange * a.def.minRange; }
 function canHit(a, t) { return !t.flying || a.flying || (a.range >= 2 && !a.def.groundOnly); }   // flyvende kan treffes av ranged og av andre flyvende (f.eks. Great Owl i nærkamp)
 // XP: 50 % til den som drepte, 50 % delt på alle andre som skadet målet.
 // Drept av en effekt (eksplosjon eller thorns): XP deles likt på alle overlevende squads på drapssiden.
@@ -441,12 +443,12 @@ Battle.prototype.step = function (dt) {
     }
 
     // nærmeste fiende (eller bjørnen som har brølt)
-    if (e.tauntT > 0 && e.tauntBy.alive) e.target = e.tauntBy;
-    else if (!e.target || !e.target.alive || e.retarget <= 0) {
+    if (e.tauntT > 0 && e.tauntBy.alive && !tooClose(e, e.tauntBy)) e.target = e.tauntBy;
+    else if (!e.target || !e.target.alive || e.retarget <= 0 || tooClose(e, e.target)) {
       e.retarget = 0.4;
       var best = null, bd = 1e9, near = null, nd = 1e9, hit = null, hd = 1e9, fort = this.castles[1 - e.side];   // near = nærmeste på samme side av banen
       for (var j = 0; j < ents.length; j++) {
-        var t = ents[j]; if (!t.alive || t.side === e.side || t.stealthT > 0 || !canHit(e, t)) continue;
+        var t = ents[j]; if (!t.alive || t.side === e.side || t.stealthT > 0 || !canHit(e, t) || tooClose(e, t)) continue;
         var dd = d2(e, t); if (dd < bd) { bd = dd; best = t; }
         if (dd < nd && Math.abs(t.x - e.x) <= ARENA.castleLane) { nd = dd; near = t; }
         if (dd < hd) { var rh = e.range + t.radius + e.radius * 0.5; if (dd <= rh * rh) { hd = dd; hit = t; } }   // kan slås herfra, uten å gå
@@ -455,7 +457,7 @@ Battle.prototype.step = function (dt) {
       if (!fort.alive || e.speed <= 0) e.target = best;
       else if (e.target === fort) e.target = near && nd < ARENA.castleGuard * ARENA.castleGuard ? near : fort;
       else if (hit) { e.target = hit; e.path = null; }
-      else if (e.path && e.goal.alive && !(e.goal.stealthT > 0)) e.target = e.goal;   // på vei rundt en hindring: hold på målet
+      else if (e.path && e.goal.alive && !(e.goal.stealthT > 0) && !tooClose(e, e.goal)) e.target = e.goal;   // på vei rundt en hindring: hold på målet
       else { e.target = near || fort; e.path = null; }
     }
     // healer: helbreder egen side
@@ -515,9 +517,11 @@ Battle.prototype.step = function (dt) {
       var fr = 1;
       if (e.def.frenzy) { e.frenzyN = e.lastHit === t3 ? Math.min(Math.round(e.def.frenzyMax / e.def.frenzy), (e.frenzyN || 0) + 1) : 0; e.lastHit = t3; fr = 1 + e.frenzyN * e.def.frenzy; }
       e.cdT = e.cd / (e.hasteT > 0 ? 1 + e.haste : 1) / fr; e.atk = 0.25;
+      // Mortar: flere skudd tett etter hverandre i hvert angrep, så en lengre pause
+      if (e.def.burst) { e.shotN = (e.shotN || 0) + 1; if (e.shotN < e.def.burst) e.cdT = e.def.burstGap; else { e.shotN = 0; e.cdT -= e.def.burstGap * (e.def.burst - 1); } }
       if (t3.castle) {
         this.events.push({ k: 'shot', from: e, to: { castle: true, x: aimX, z: t3.z, flying: false }, x: aimX, z: t3.z, splash: e.def.splash });
-        this.hitCastle(e, t3, e.dmg);
+        this.hitCastle(e, t3, e.dmg * (e.def.castleMult || 1));
         continue;
       }
       // Giant Slayer (Greatsword-tech): hvert tredje slag gjør i tillegg en andel av målets maks-HP i skade
@@ -591,7 +595,7 @@ Battle.prototype.findWay = function (e) {
   var fort = this.castles[1 - e.side], goals = [], block = new Uint8Array(N);   // 1 = sperret, 2 = en av våre står der
   for (i = 0; i < ents.length; i++) {
     var o = ents[i]; if (!o.alive || o === e) continue;
-    if (o.side !== e.side && !(o.stealthT > 0) && canHit(e, o) && (!(e.tauntT > 0) || e.tauntBy === o)) goals.push(o);
+    if (o.side !== e.side && !(o.stealthT > 0) && canHit(e, o) && !tooClose(e, o) && (!(e.tauntT > 0) || e.tauntBy === o || tooClose(e, e.tauntBy))) goals.push(o);
     if (o.flying !== e.flying || o.leap || (o.moving && !(o.stuckN > 0))) continue;
     var min = Math.min(o.radius + e.radius - 0.03, Math.sqrt(d2(o, e)) - 0.01), m2 = min * min, v = o.side === e.side ? 2 : 1;
     var x0 = Math.max(0, Math.floor((o.x - min) / WAY)), x1 = Math.min(nx - 1, Math.floor((o.x + min) / WAY));
@@ -614,7 +618,7 @@ Battle.prototype.findWay = function (e) {
         var kx = k % nx, kz = (k - kx) / nx, wx = (kx + 0.5) * WAY, wz = (kz + 0.5) * WAY - 2;
         if (k !== s && !block[k]) for (j = 0; j < goals.length; j++) {
           var g = goals[j], hx = (g.castle ? Math.max(g.x - ARENA.castleHalf, Math.min(g.x + ARENA.castleHalf, wx)) : g.x) - wx, hz = g.z - wz, re = e.range + g.radius + e.radius * 0.5 - 0.03;
-          if (hx * hx + hz * hz <= re * re) { found = g; end = k; break; }
+          if (hx * hx + hz * hz <= re * re && (g.castle || !e.def.minRange || hx * hx + hz * hz > e.def.minRange * e.def.minRange)) { found = g; end = k; break; }
         }
         if (end >= 0) break;
         for (j = 0; j < 8; j++) {
