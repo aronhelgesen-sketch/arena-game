@@ -136,6 +136,7 @@ window.ArenaModels = (() => {
     on(name) { this.cur = name; return this; }
     // legg til en del: geometri, materialtype ('matte', 'metal', 'team' eller 'glow'), farge, plassering, rotasjon, skala
     add(geo, cls, hex, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, o = {}) {
+      if (cls === 'team' && this.cloth !== undefined) { cls = 'matte'; hex = this.cloth; }   // egen farge i stedet for det blå tøyet
       const j = this.joints[this.cur], k = cls === 'glow' ? 'glow:' + hex : cls;
       const b = j.b[k] || (j.b[k] = { pos: [], nor: [], uv: [], col: [] });
       _m.compose(new V3(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), new V3(sx, sy, sz));
@@ -380,9 +381,10 @@ window.ArenaModels = (() => {
   const DEF = {};
   DEF.shieldbearer = () => {
     const R = human({ legs: 'plate', torso: 'plate', arms: 'plate', face: false });
-    greatHelm(R, C.steel, C.gold, false); tabard(R); cape(R, 'matte', 0x7c8088, 0.54, 0.38); pauldron(R, 'armR', 1, C.steel, C.gold, 1.05); pauldron(R, 'armL', -1, C.steel, C.gold, 1.05);
+    greatHelm(R, C.steel, C.gold, false); R.cloth = 0x5c5852; tabard(R); cape(R, 'matte', 0x7f7d79, 0.54, 0.38);   // ingen blåfarger (Aron 23.12): grå kjortel, skjold i tre som på kortet
+    pauldron(R, 'armR', 1, C.steel, C.gold, 1.05); pauldron(R, 'armL', -1, C.steel, C.gold, 1.05);
     R.on('weapon'); sword(R); R.joints.weapon.r = [PI / 2.3, 0, 0];
-    R.joint('shield', 'body', -0.26, 0.45, 0.2, 0, -0.25, 0, 1.12); shieldPlate(R, C.steel, C.gold);
+    R.joint('shield', 'body', -0.26, 0.45, 0.2, 0, -0.25, 0, 1.12); R.cloth = 0x7d4f2a; shieldPlate(R, C.steel, C.gold);
     return { R, anim: 'sword' };
   };
   DEF.crossbowman = () => {
@@ -616,7 +618,7 @@ window.ArenaModels = (() => {
     R.on('body').add(ball(0.15, 14, 9), 'matte', f, 0, 0.65, -0.04, 0, 0, 0, 1.55, 0.75, 0.95); for (const [x, y, a, l] of [[0, 0.53, 0, 0.17], [0.05, 0.6, -0.9, 0.1], [-0.05, 0.6, 0.9, 0.1], [0.045, 0.49, 0.8, 0.08], [-0.045, 0.49, -0.8, 0.08], [0.11, 0.55, 0.2, 0.08], [-0.11, 0.55, -0.2, 0.08]]) R.add(box(0.014, l, 0.014, 0.004), 'glow', 0xff5a12, x, y, 0.15 - x * x * 3.2, 0.05, 0, a);
     for (let k = 0; k < 5; k++) R.add(cone(0.032 - k * 0.003, 0.13 - k * 0.012, 6), 'matte', d, 0, 0.75 - k * 0.085, -0.17 - (k < 2 ? k * 0.01 : 0), -1.15 - k * 0.1, 0, 0, 1, 1, 1, { tip: 0xff7a30 }); R.add(tube([[0, 0.38, -0.1], [0.05, 0.22, -0.28], [0.16, 0.12, -0.4], [0.27, 0.2, -0.44]], [0.065, 0.045, 0.028, 0.012], 8, 14), 'matte', f).add(plate(mirror([[0, 0], [0.05, 0.03], [0, 0.13]]), 0.014, 0.007), 'matte', d, 0.27, 0.19, -0.44, 0, 0, -0.9);
     // jernbelte med lagfarget klede
-    R.add(ring(0.185, 0.03, 7, 22), 'metal', C.black, 0, 0.365, 0, PI / 2, 0, 0, 1.04, 0.82, 1.3).add(ball(0.045, 10, 8), 'metal', C.bronze, 0, 0.365, 0.165); tabard(R, 0.27, 0.19, false);
+    R.add(ring(0.185, 0.03, 7, 22), 'metal', C.black, 0, 0.365, 0, PI / 2, 0, 0, 1.04, 0.82, 1.3).add(ball(0.045, 10, 8), 'metal', C.bronze, 0, 0.365, 0.165); R.cloth = 0x3a1a14; tabard(R, 0.27, 0.19, false);
     // hode: kraftig kjeve, glødende øyne og de store kroklete hornene fra kortet
     R.on('head').add(ball(0.105, 14, 11), 'matte', f, 0, 0.035, 0, 0, 0, 0, 0.98, 1.05, 1).add(box(0.13, 0.08, 0.1, 0.03), 'matte', f, 0, -0.025, 0.06).add(box(0.085, 0.022, 0.03, 0.006), 'glow', 0xff7a1a, 0, -0.012, 0.104).add(box(0.15, 0.03, 0.05, 0.012), 'matte', d, 0, 0.072, 0.082); for (let k = 0; k < 4; k++) R.add(cone(0.01, 0.034, 5), 'matte', C.bone, -0.033 + k * 0.022, -0.01, 0.12, k % 2 ? 0 : PI);
     S2(s => R.add(gem(0.021, 0.75), 'glow', 0xffc22a, s * 0.042, 0.045, 0.1).add(tube([[s * 0.07, 0.09, 0.02], [s * 0.18, 0.12, -0.01], [s * 0.255, 0.21, 0.01], [s * 0.24, 0.32, 0.05], [s * 0.15, 0.39, 0.09]], [0.052, 0.052, 0.044, 0.028, 0.003], 8, 18), 'matte', ho, 0, 0, 0, 0, 0, 0, 1, 1, 1, { tip: 0xff7a2a }).add(cone(0.022, 0.07, 5), 'matte', ho, s * 0.265, 0.13, 0, 0, 0, -s * 1.7).add(cone(0.02, 0.065, 5), 'matte', ho, s * 0.3, 0.235, 0.015, 0, 0, -s * 1.2).add(cone(0.02, 0.06, 5), 'matte', d, s * 0.05, -0.09, 0.07, PI));
