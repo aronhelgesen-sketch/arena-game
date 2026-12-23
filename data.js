@@ -47,12 +47,12 @@ var DATA = {
 
   units: {
     shieldbearer: { name: 'Shieldbearer', role: 'Tank', dmgType: 'Physical', armor: 'Heavy', cost: 100,
-      hp: 225, dmg: 7.5, cd: 1.0, range: 0.9, speed: 2.2, size: 1.1, model: 'shieldbearer', art: 'art/shieldbearer-steel.jpg',   // art = splash art på kortet (kvadratisk bilde i mappen art/)
+      hp: 203, dmg: 7.5, cd: 1.0, range: 0.9, speed: 2.2, size: 1.1, model: 'shieldbearer', art: 'art/shieldbearer-steel.jpg',   // art = splash art på kortet (kvadratisk bilde i mappen art/)
       // Oppgraderinger (tech) som kjøpes én gang og gjelder alle squads av denne typen. Prisen følger prisen på uniten, se techCost i battle.js. Legg gjerne til flere.
       techs: [{ id: 'shieldwall', name: 'Shield Wall', desc: '-35% damage from projectiles', projectileResist: 0.35 }] },
     crossbowman: { name: 'Ranger', role: 'Ranged DPS', dmgType: 'Physical', armor: 'Medium', cost: 100,
-      hp: 58, dmg: 8.82, cd: 1.0, range: 7.5, speed: 2.0, size: 0.85, model: 'crossbowman', art: 'art/ranger-bow2.jpg',
-      techs: [{ id: 'pierce', name: 'Piercing Arrows', desc: 'Every 3rd shot ignores all armor and bounces on to the nearest other enemy', pierceEvery: 3 }] },
+      hp: 58, dmg: 9.7, cd: 1.0, range: 7.5, speed: 2.0, size: 0.85, model: 'crossbowman', art: 'art/ranger-bow2.jpg',
+      techs: [{ id: 'pierce', name: 'Piercing Arrows', desc: 'Every 4th shot ignores all armor and bounces on to the nearest other enemy', pierceEvery: 4 }] },
     mortar: { name: 'Mortar Team', role: 'Ranged AoE DPS', dmgType: 'Physical', armor: 'Medium', cost: 200,
       hp: 180, dmg: 34, cd: 2.0, range: 9, speed: 1.6, size: 0.95, splash: 1.5, groundOnly: true, model: 'mortar', art: 'art/mortar-shell.jpg',
       techs: [{ id: 'airburst', name: 'Airburst', desc: 'Every 5 s each mortar also fires a powerful shell at one flying enemy (2x damage)', airburst: 2, airburstCd: 5 }] },

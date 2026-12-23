@@ -535,7 +535,7 @@ Battle.prototype.step = function (dt) {
         this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, splash: r });
         if (e.tech.bounce) this.bounce(e, t3);
       } else {
-        // Piercing Arrows (Ranger-tech): hvert tredje skudd ignorerer all armor og spretter videre
+        // Piercing Arrows (Ranger-tech): hvert fjerde skudd ignorerer all armor og spretter videre
         // Opening Shot (Marksman-tech): det første skuddet hver skytter gir en ny fiende, gjør ekstra skade
         var first = !!e.tech.firstShot && e.shotAt.indexOf(t3.id) < 0; if (first) e.shotAt.push(t3.id);
         e.pierce = !!e.tech.pierceEvery && ++e.swings % e.tech.pierceEvery === 0;
