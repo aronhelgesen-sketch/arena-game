@@ -25,7 +25,7 @@ view.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x7d96a6);
 scene.fog = new THREE.Fog(0x7d96a6, 95, 230);
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 260);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 260);
 // Lys: himmel/bakke-lys, varm sol med myke skygger, og et kjølig motlys som tegner kantene på figurene
 scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x4a3a28, 0.62));
 const sun = new THREE.DirectionalLight(0xffe6c4, 1.15);
@@ -297,7 +297,7 @@ function buildTerrain(grp) {
   // gjørmelaget: samme overflate som bakken, med et eget bilde lagt oppå
   const mud = mudTextures(), g2 = geo.clone(), uv = g2.attributes.uv; g2.deleteAttribute('color');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + W / 2 - mud.x0) / mud.w, 1 - (pos.getZ(i) + D / 2 - mud.z0) / mud.h);
-  const layer = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ map: mud.map, roughnessMap: mud.rough, bumpMap: mud.rough, bumpScale: 0.05, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  const layer = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ map: mud.map, roughnessMap: mud.rough, bumpMap: mud.rough, bumpScale: 0.05, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }));
   layer.position.copy(ground.position); layer.receiveShadow = true; grp.add(layer);
 }
 // Jord rundt muren, tegnet på canvas: søle, kjerrespor (to hjulspor med vollkanter og hovavtrykk imellom) og sølepytter.
@@ -2153,6 +2153,7 @@ function spawnFx(li, ev) {
       else if (magic) { flash(sx, sy, sz, glowC, 0.8, 0.9); burst(sx, sy, sz, glowC, 4, 1.4, 0.3, 0.16, 0); }
       else if (a.type === 'mortar') { flash(sx, sy + 0.3, sz, 0xffa040, 1, 1.4); burst(sx, sy + 0.3, sz, 0xff8a30, 6, 2.4, 0.3, 0.2, 0); smoke(sx, sy + 0.3, sz, 9, 0.6, 0x8a847c, 1.1); }
       if (a.type === 'catapult') { throwBoulder(ev, sx, a.tech && a.tech.id ? sy : 1.7, sz); return; }
+      if (ev.twin) p.scale.multiplyScalar(0.75);   // Twin Shot: ekstrapilen er litt mindre
       scene.add(p);
       let trailT = 0;
       // Skaden regnes ut idet skuddet går. Felte skuddet målet, blir det stående til prosjektilet er framme, så det ikke ser ut som noen skyter på en død.
@@ -2421,7 +2422,7 @@ function unitCard(id, me, key) {
   const d = DATA.units[id], open = me.unlocked.includes(id);
   const keyH = key ? `<span class="key">${key}</span>` : open ? '<span class="key">✓</span>' : '';
   const chipsH = `<span class="chips">${cardChips(d)}</span>${rangeBadge(d)}`;
-  const costH = me.offer ? '' : `<span class="cs">${open ? (me.free.includes(id) ? 'First squad free' : squadCost(id) + ' gold') : me.unlocked.length >= A.maxUnlocked ? 'Max 6 unlocked' : 'Unlock ' + A.unlockCost}</span>`;
+  const costH = me.offer ? '' : `<span class="cs">${open ? (me.free.includes(id) ? 'First squad free' : me.basePrice(id) + ' gold') : me.unlocked.length >= A.maxUnlocked ? 'Max 6 unlocked' : me.recruit ? 'Free' : 'Unlock ' + A.unlockCost}</span>`;
   // Kort med splash art: bildet fyller kortet, navnet står øverst på mørk toning, typer og pris nederst på en svart stripe
   if (d.art) return `<button class="card art${open ? '' : ' locked'}${G.sel === id ? ' on' : ''}" data-unit="${id}" title="${d.name}: ${d.role}" style="background-image:url('${d.art}')">
     ${keyH}<span class="top"><span class="nm">${uname(id)}</span><span class="rl">${d.role}</span></span><span class="bot">${chipsH}${costH}</span></button>`;
@@ -2433,20 +2434,38 @@ function renderShop() {
   const me = ME();
   if (!me) return;
   const head = `<div class="unl"><b>${me.unlocked.length} / ${A.maxUnlocked}</b><span>units unlocked</span></div>`;
-  const plus = me.unlocked.length < A.maxUnlocked ? `<button class="card plus" id="bPlus" title="Open the unit menu to unlock a new unit"><span class="pl">+</span><span class="rl">Unlock a unit<br>${A.unlockCost} gold</span></button>` : '';
+  const plus = me.unlocked.length < A.maxUnlocked ? `<button class="card plus" id="bPlus" title="Open the unit menu to unlock a new unit"><span class="pl">+</span><span class="rl">Unlock a unit<br>${me.recruit ? 'Free' : A.unlockCost + ' gold'}</span></button>` : '';
   $('shop').innerHTML = head + me.unlocked.map((id, i) => unitCard(id, me, i + 1)).join('') + plus;
   renderUnlock();
   updateShop();
 }
+// Kortene (runde 3, 6, 9 og 12): enkle strekikoner i samme stil som resten av menyen
+const CARD_ICON = {
+  warchest: 'M3 10h18v9H3zM3 10c0-4 2-5 4-5h10c2 0 4 1 4 5M10 9h4v5h-4z',
+  traderoute: 'M2 7h12v9H2zM14 10h4l4 3v3h-8M6 18.5a2 2 0 1 0 .1 0M17.500 18.500a2 2 0 1 0 .1 0',
+  recruiter: 'M9 11a4 4 0 1 0-.1 0M2 20c0-4 3-6 7-6s7 2 7 6M19 7v6M16 10h6',
+  bulkorders: 'M3 3h8l10 10-8 8L3 11zM7.500 6.500a1 1 0 1 0 .1 0',
+  mastersmith: 'M3 9h12c0 3 2 4 6 4-1 3-4 4-7 4v3H7v-3C5 16 3 13 3 9zM8 5h8',
+  twinshot: 'M3 15 15 3M10 3h5v5M9 21 21 9M16 9h5v5',
+  tailwind: 'M2 8h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M2 16h8a3 3 0 1 1-3 3',
+  bigblast: 'M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3M12 14a2 2 0 1 0-.1 0',
+  battlefury: 'M4 20 19 5V2h-3L4 14zM2 14l8 8M14 14l6 6',
+  irondiscipline: 'M12 2l8 3v6c0 6-4 9-8 11-4-2-8-5-8-11V5z'
+};
+const cardIcon = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${CARD_ICON[id]}"/></svg>`;
 function renderUnlock() {
   const me = ME(), box = $('unlock');
   if (!me || box.hidden) return;
-  box.classList.toggle('offer', !!me.offer);
+  box.classList.toggle('offer', !!me.offer); box.classList.toggle('pick', !me.offer && !!me.cardOffer);
+  if (!me.offer && me.cardOffer) {
+    box.innerHTML = `<div class="uh"><h3>Choose a card</h3></div><div class="bcs">${me.cardOffer.map(id => { const c = cardOf(id); return `<button class="bc" data-card="${id}">${cardIcon(id)}<b>${c.name}</b><small>${c.kind}</small><span>${c.desc}</span></button>`; }).join('')}</div>`;
+    return;
+  }
   if (me.offer) {
     box.innerHTML = `<div class="uh"><h3>Choose your starting units</h3></div><div class="packs">${me.offer.map(pack => `<div class="pack">${pack.map(id => unitCard(id, me)).join('')}</div>`).join('<span class="or">or</span>')}</div>`;
     updateShop(); return;
   }
-  box.innerHTML = `<div class="uh"><h3>All units</h3><span>${me.unlocked.length} / ${A.maxUnlocked} unlocked · unlock costs ${A.unlockCost} gold</span><button id="bClose" aria-label="Close">✕</button></div>
+  box.innerHTML = `<div class="uh"><h3>All units</h3><span>${me.unlocked.length} / ${A.maxUnlocked} unlocked · ${me.recruit ? 'choose one for free' : `unlock costs ${A.unlockCost} gold`}</span><button id="bClose" aria-label="Close">✕</button></div>
     <div class="ug">${menuUnits().map(id => unitCard(id, me)).join('')}</div>`;
   updateShop();
 }
@@ -2458,7 +2477,7 @@ function updateShop() {
     c.disabled = G.phase !== 'deploy' || G.ready || (inMenu ? !me.offer && (open || !me.canUnlock(id)) : me.priceOf(id) > me.supply);
     c.classList.toggle('on', !inMenu && G.sel === id);
   });
-  const p = $('bPlus'); if (p) p.disabled = G.phase !== 'deploy' || G.ready || me.supply < A.unlockCost;
+  const p = $('bPlus'); if (p) p.disabled = G.phase !== 'deploy' || G.ready || me.supply < me.unlockPrice();
 }
 const DEPLOY_WARN = 10;   // sekunder igjen av deploy når spilleren får varsel
 function renderHud() {
@@ -2468,7 +2487,7 @@ function renderHud() {
   $('hPhase').textContent = G.phase === 'deploy' ? (G.ready ? 'Waiting for the others' : 'Deploy · ' + Math.max(0, Math.ceil(G.timer)) + ' s') : G.phase === 'strike' ? 'Final strikes' : G.phase === 'battle' ? 'Battle · ' + Math.max(0, Math.ceil(G.battle.maxT - G.battle.t)) + ' s' + (lateBoost() > 1 ? ' · ⏩ ' + playSpeed() + '× speed' : '') : '';
   $('hPhase').classList.toggle('warn', G.phase === 'deploy' && !G.ready && G.timer <= DEPLOY_WARN);
   $('hSup').textContent = Math.floor(me.supply) + ' gold';
-  $('hud').classList.toggle('duo', G.mode === '2v2'); $('hInc').textContent = 'Next round +' + A.income(G.round);
+  $('hud').classList.toggle('duo', G.mode === '2v2'); $('hInc').textContent = 'Next round +' + me.income(G.round);
   $('hOppL').textContent = G.mode === '2v2' ? 'Enemy team' : G.online ? 'Friend' : 'AI';
   $('hMeL').textContent = G.mode === '2v2' ? 'Your team' : 'You';
   $('bStart').textContent = G.online ? (G.ready ? 'Waiting…' : 'Ready') : 'Start battle';
@@ -2488,8 +2507,11 @@ function renderDmg() {
     return Object.values(by).sort((a, b) => b.d - a.d);
   }), max = Math.max(1, ...sums.flat().map(o => o.d));
   box.hidden = !(fightTime() || (G.phase === 'deploy' && sums.flat().some(o => o.d > 0))); if (box.hidden) return;
+  // kortene hvert lag har. Det fienden valgte denne runden, er hemmelig til kampen starter
+  const cards = own => { const L = G.armies.filter(a => (a.side === SIDE()) === own).flatMap(a => a.cards.filter(id => own || fightTime() || !a.newCard || a.newCard.id !== id || a.newCard.round !== G.round));
+    return L.length ? `<div class="cds">${L.map(id => `<i data-tip="${cardOf(id).name}: ${cardOf(id).desc}">${cardIcon(id)}</i>`).join('')}</div>` : ''; };
   const rows = (L, cls) => L.map(o => { const d = DATA.units[o.id]; return `<div class="dr ${cls}" data-tip="${d.name}${o.n > 1 ? ' · ' + o.n + ' squads' : ''}: ${Math.round(o.d).toLocaleString('en-US')} damage"><i style="background-image:url(${d.art})"></i><span><b>${short(o.d)}</b><u><s style="width:${(o.d / max * 100).toFixed(1)}%"></s></u></span></div>`; }).join('');
-  box.innerHTML = `<h3>Damage</h3><small>${fightTime() ? 'This round' : 'Last round'}</small><h4>${G.mode === '2v2' ? 'Your team' : 'You'}</h4>${rows(sums[0], 'me')}<h4>${G.mode === '2v2' ? 'Enemies' : 'Enemy'}</h4>${rows(sums[1], 'foe')}`;
+  box.innerHTML = `<h3>Damage</h3><small>${fightTime() ? 'This round' : 'Last round'}</small><h4>${G.mode === '2v2' ? 'Your team' : 'You'}</h4>${rows(sums[0], 'me')}${cards(true)}<h4>${G.mode === '2v2' ? 'Enemies' : 'Enemy'}</h4>${rows(sums[1], 'foe')}${cards(false)}`;
 }
 // Boksen øverst til venstre i 2 mot 2: hva lagkameraten planlegger. Tallet er nye squads denne runden, gullramme er uniten hen har valgt nå.
 const nameOf = i => { const p = G.online && G.roster[i] && netPeer(G.roster[i]); return p && p.presence ? cleanName(p.presence.name) : ''; };
@@ -2552,7 +2574,7 @@ function renderSel() {
       : act(`data-tech="${t.id}" data-ttype="${p.type}"`, me.canBuyTech(p.type, t.id), 'Upgrade', me.supply < cost ? few(cost) : `All ${d.name} squads`, cost)) + '</div>'; }).join('');
   const rank = up === null ? '' : act('id="bUp"', ready && me.supply >= up, `Rank up to ${RANKS[p.level + 1]}`, !ready ? `Needs a full XP bar (${Math.floor((p.xp || 0) / xpNeed(p) * 100)}%)` : me.supply < up ? few(up) : '+100% HP and damage', up);
   box.innerHTML = head + (rank ? `<div class="acts">${rank}</div>` : '') + `<div class="chips">${unitChips(d)}</div>${stats}
-    <div class="st pf">Per figure: HP ${Math.round(s.hp / (d.pack || 1))} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type))}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>` + (fresh ? '<div class="row"><button id="bSell">Refund</button></div>' : '') +
+    <div class="st pf">Per figure: HP ${Math.round(s.hp / (d.pack || 1) * cardMods(me, p.type).hp)} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type))}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>` + (fresh ? '<div class="row"><button id="bSell">Refund</button></div>' : '') +
     (techs ? `<div class="acts up">${techs}</div>` : '');   // Upgrade nederst (Aron 23.12)
   const c = squadCenter(SIDE(), p, ME().slot);
   rangeRing.visible = true; sizeRings(p.type, rng); rangeRing.position.set(c.x, 0.05, c.z);
@@ -2639,15 +2661,16 @@ function clearMatch() {
 }
 function enterDeploy() {
   G.phase = 'deploy'; G.timer = A.deployTime; G.sel = null; G.ready = false;
+  if (cardRound(G.round)) G.armies.forEach(a => { a.cardOffer = drawCards(a, G.seed, G.round); });   // samme seed på alle maskiner
   // AI-spillere bygger (online regner alle maskiner ut det samme fordi tilfeldighetene har samme seed)
   G.armies.forEach((a, i) => { if (!G.human.includes(i)) arenaAI(a, G.armies.filter(o => o.side !== a.side), G.round, G.rng, G.armies.filter(o => o !== a && o.side === a.side)); });
   clearStrike(); G.battle.reset(); G.battle.events = [];
-  renderShop(); refresh();
+  renderShop(); if (ME().cardOffer) toggleUnlock(true); refresh();
 }
 function startBattle() {
   if (G.phase !== 'deploy') return;
   // Ikke valgt eller plassert den gratis squaden? Da gjøres det automatisk, så ingen starter uten den.
-  const me = ME(); if (!G.ready) { if (me.offer) me.giveStart(me.offer[0]); if (me.free.length) { aiPlaceFree(me, G.round); G.battle.reset(); renderShop(); } }
+  const me = ME(); if (!G.ready) { if (me.offer) me.giveStart(me.offer[0]); if (me.cardOffer) { me.giveCard(me.cardOffer[0], G.round); toggleUnlock(false); } if (me.free.length) { aiPlaceFree(me, G.round); G.battle.reset(); renderShop(); } }
   if (G.online && !G.ready) { G.ready = true; G.sel = null; hover.visible = false; netSendReady(); refresh(); return; }
   if (G.online) return;   // venter på vennen (netCheck starter kampen)
   beginBattle();
@@ -2726,8 +2749,8 @@ function endBattle() {
   G.armies.forEach(a => a.hp -= res.dmg[a.side]);
   const meS = SIDE(), opS = 1 - meS, won = res.winner === meS, lost = res.winner === opS;
   const foe = G.mode === '2v2' ? 'the enemy team' : G.online ? 'your friend' : 'the AI', us = G.mode === '2v2' ? 'Your team' : 'You';
-  const inc = A.income(G.round);
-  G.armies.forEach(a => a.supply += inc);
+  const inc = ME().income(G.round);
+  G.armies.forEach(a => a.supply += a.income(G.round));
   G.last = (won ? 'you won the battle. ' : lost ? foe + ' won the battle. ' : 'time ran out. ') + us + ' lost ' + res.dmg[meS] + ' HP, ' + foe + ' lost ' + res.dmg[opS] + ' HP.';
   if (res.winner >= 0) G.wins[res.winner]++;
   statBattle(res.winner);
@@ -2881,12 +2904,14 @@ const NET = { api: null, room: null, role: null, code: null, mode: '1v1', lostT:
   else netStatus('Online play is not available in this view. Reload the page and try again.');
 })();
 const UIDX = id => allUnits().indexOf(id), UID = i => allUnits()[i];
-function packArmy(a) { return { u: a.unlocked.map(UIDX), t: a.techs.map(s => { const [ty, id] = s.split(':'); return [UIDX(ty), id]; }), p: a.placed.map(p => [p.id, UIDX(p.type), p.gx, p.gz, p.level, p.round, p.growth || 0, Math.round((p.xp || 0) * 1000) / 1000, p.paid || 0]) }; }
+function packArmy(a) { return { u: a.unlocked.map(UIDX), c: a.cards.slice(), t: a.techs.map(s => { const [ty, id] = s.split(':'); return [UIDX(ty), id]; }), p: a.placed.map(p => [p.id, UIDX(p.type), p.gx, p.gz, p.level, p.round, p.growth || 0, Math.round((p.xp || 0) * 1000) / 1000, p.paid || 0]) }; }
 function unpackArmy(a, d) {
   if (!d || !Array.isArray(d.p) || !Array.isArray(d.u)) return;
   const ok = i => Number.isInteger(i) && UID(i);
   a.unlocked = d.u.filter(ok).map(UID).slice(0, A.maxUnlocked);
   a.techs = (Array.isArray(d.t) ? d.t : []).filter(q => Array.isArray(q) && ok(q[0]) && techsOf(UID(q[0])).some(t => t.id === q[1])).map(q => UID(q[0]) + ':' + q[1]);
+  const had = a.cards; a.cards = (Array.isArray(d.c) ? d.c : []).filter((id, i, L) => typeof id === 'string' && cardOf(id) && L.indexOf(id) === i).slice(0, Math.floor((G.round + 1) / 3));
+  a.cards.forEach(id => { if (!had.includes(id)) a.newCard = { id, round: G.round }; });
   const old = new Map(a.placed.map(p => [p.id, p]));   // skadetallene fra forrige runde sendes ikke, så de beholdes herfra
   a.placed = d.p.filter(q => Array.isArray(q) && ok(q[1])).slice(0, A.cols * A.rows).map(q => Object.assign({}, old.get(q[0] | 0), {
     id: q[0] | 0, type: UID(q[1]), gx: Math.max(0, Math.min(A.cols - 1, q[2] | 0)), gz: Math.max(0, Math.min(A.rows - 1, q[3] | 0)),
@@ -3171,11 +3196,15 @@ function press(ev) {
 }
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.card) {
+    const me = ME(), id = b.dataset.card; if (G.ready || !me.giveCard(id, G.round)) return;
+    G.battle.reset(); renderShop(); toggleUnlock(id === 'recruiter'); toast(id === 'recruiter' ? 'Choose a unit to unlock for free' : cardOf(id).name + ' chosen'); refresh(); return;
+  }
   if (b.dataset.unit) {
     if (G.ready) return;
     let id = b.dataset.unit; const me = ME();
     if (me.offer) { const pack = me.offer.find(q => q.includes(id)); if (pack) { me.giveStart(pack); G.sel = pack[0]; id = pack[0]; toggleUnlock(false); renderShop(); toast('Place your free ' + DATA.units[id].name + ' squad'); } }
-    else if (!me.unlocked.includes(id)) { if (me.unlock(id)) { G.sel = id; toggleUnlock(false); toast(DATA.units[id].name + ' unlocked (' + me.unlocked.length + '/' + A.maxUnlocked + ')'); renderShop(); } }
+    else if (!me.unlocked.includes(id)) { const rec = me.recruit; if (me.unlock(id)) { G.sel = id; toggleUnlock(false); toast(rec ? 'Place your free ' + DATA.units[id].name + ' squad' : DATA.units[id].name + ' unlocked (' + me.unlocked.length + '/' + A.maxUnlocked + ')'); renderShop(); } }
     else G.sel = G.sel === id ? null : id;
     G.selPid = null; refresh();
   }
@@ -3227,7 +3256,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key === '0') { resetZoom(); return; }
   const n = parseInt(ev.key, 10), un = G.armies.length ? ME().unlocked : [];
   if (n >= 1 && n <= un.length && G.phase === 'deploy') { G.sel = un[n - 1]; G.selPid = null; refresh(); }
-  else if (ev.key === 'Escape') { toggleUnlock(false); G.sel = null; G.selPid = null; hover.visible = false; refresh(); }
+  else if (ev.key === 'Escape') { if (!G.armies.length || !ME().cardOffer) toggleUnlock(false); G.sel = null; G.selPid = null; hover.visible = false; refresh(); }
   else if (ev.key === ' ' && G.phase === 'deploy') { ev.preventDefault(); startBattle(); }
 });
 

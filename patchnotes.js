@@ -1,6 +1,13 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 22:14', title: 'Cards', items: [
+    ['Cards', 'In rounds 3, 6, 9 and 12 you choose one of three random cards. It lasts for the rest of the match.'],
+    ['Economy', 'War Chest, Trade Route, Recruiter, Bulk Orders and Master Smith.'],
+    ['Combat', 'Twin Shot, Tailwind, Big Blast, Battle Fury and Iron Discipline.'],
+    ['Fixed', 'Mud no longer shows through the stone floor on small screens.'],
+    ['Your cards', 'Shown in the damage box. You see what the enemy chose when the battle starts.'],
+  ] },
   { v: '23.12 21:11', title: 'Back button in patch notes', items: [
     ['Patch notes', 'A Back button at the top right stays in view while you scroll.'],
   ] },
