@@ -1974,6 +1974,7 @@ function spawnFx(li, ev) {
       const arrow = a.type === 'crossbowman', p = new THREE.Mesh(arrow ? arrowGeo : projGeo, new THREE.MeshBasicMaterial({ color: arrow ? 0xe8d8b0 : col })); p.userData.keep = arrow;
       const fire = a.def && FIRE[a.type], glowC = fire ? 0xff7a20 : col.getHex();
       const halo = new THREE.Sprite(glowMat(glowC, a.dmgType === 'Spell' || fire ? 0.9 : 0.5)); halo.scale.setScalar(a.dmgType === 'Spell' || fire ? 1.1 : 0.4); p.add(halo);
+      if (ev.pierce) { p.scale.setScalar(1.5); p.material.color.setHex(0xffe08a); halo.material = glowMat(0xffb030, 0.7); halo.scale.setScalar(0.35); }   // Piercing Arrows: gyllen pil med lysende spor
       if (fire) p.material.color.setHex(0xffc060);
       // Dragon skyter fra munnen og Pit Fiend fra hånda: rett fram, ingen bue
       const straight = a.type === 'dragon' || a.type === 'pitfiend';
@@ -1986,7 +1987,7 @@ function spawnFx(li, ev) {
       const am = meshes.get(a.id + ':' + (a.level || 0) + ':' + (a.growth || 0)), mz = am && am.userData.model.userData.muzzle;
       if (mz) { const wp = new THREE.Vector3(); mz.updateWorldMatrix(true, false); mz.getWorldPosition(wp); sx = wp.x; sy = wp.y + 0.1; sz = wp.z; }
       const tx = ox + ev.x, tz = ev.z, ty = ev.to && ev.to.flying ? 1.5 : 0.5;
-      const d = Math.hypot(tx - sx, tz - sz), lob = arrow && a.tech && a.tech.rangeMult ? 0.6 + d * 0.24 : 0, arc = lob || (a.def && a.def.splash && !straight ? 2.5 : 0);   // lob: med Longbow går pila i en høy bue
+      const d = Math.hypot(tx - sx, tz - sz), lob = arrow && a.tech && a.tech.rangeMult ? 0.6 + d * 0.24 : 0, arc = lob || (a.def && a.def.splash && !straight ? 2.5 : 0);   // lob: oppgraderinger som gir lengre rekkevidde sender pila i en høy bue
       // munningsglimt
       const magic = a.dmgType === 'Spell' || fire;
       if (magic) { flash(sx, sy, sz, glowC, 0.8, 0.9); burst(sx, sy, sz, glowC, 4, 1.4, 0.3, 0.16, 0); }
@@ -1999,6 +2000,7 @@ function spawnFx(li, ev) {
         if (arrow) f.o.lookAt(tx + (tx - sx) * 0.001, f.o.position.y + ((ty - sy) + Math.cos(q * Math.PI) * Math.PI * arc) * (1.001 - q), tz + (tz - sz) * 0.001);   // spissen følger buen
         // spor bak magi, ild og tunge skudd
         const o = f.o.position; trailT++;
+        if (ev.pierce) for (let i = many(3); i > 0; i--) SPARKS.add(o.x, o.y, o.z, rnd(-0.2, 0.2), rnd(-0.1, 0.3), rnd(-0.2, 0.2), rnd(0.2, 0.4), rnd(0.1, 0.22), 0xffd870, 0xff8a20, 0, 0.9);
         if (magic) {
           for (let i = many(a.type === 'dragon' || a.type === 'pitfiend' ? 6 : 4); i > 0; i--) { const w = a.type === 'pitfiend' ? 0.2 : 0.1; SPARKS.add(o.x + rnd(-w, w), o.y + rnd(-w, w), o.z + rnd(-w, w), rnd(-0.5, 0.5), rnd(-0.2, 0.7), rnd(-0.5, 0.5), rnd(0.2, 0.55), rnd(0.12, 0.34) * (w > 0.1 ? 1.4 : 1), fire ? 0xffc060 : glowC, fire ? 0xe02a04 : coolOf(glowC), fire ? -1.2 : 0, 0.9); }
           if (fire && trailT % 3 === 0) smoke(o.x, o.y + 0.1, o.z, 1, 0.4, 0x3a3430, 0.5);
@@ -2193,7 +2195,7 @@ const chip = (label, key) => `<span class="chip">${chipIcon(key)}${label}</span>
 ICONS.Melee = c => `<path d="M4 3l3.5.5L18 14l-2 2L5.5 6.5z" fill="${c}"/><path d="M20 3l-3.5.5L6 14l2 2L18.5 6.5z" fill="${c}"/><path d="M3.5 17.5l3 3M17.5 20.5l3-3" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`;
 ICONS.Ranged = c => `<circle cx="11" cy="13" r="8" fill="none" stroke="${c}" stroke-width="2"/><circle cx="11" cy="13" r="4" fill="none" stroke="${c}" stroke-width="2"/><circle cx="11" cy="13" r="1.4" fill="${c}"/><path d="M11 13 21 3M17 3h4v4" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
 CSSC.Melee = '#e8dcc0'; CSSC.Ranged = '#e8dcc0';
-// rekkevidde med kjøpte oppgraderinger (Longbow)
+// rekkevidde med kjøpte oppgraderinger
 // rekkefølgen på kortene i menyen (Aron 23.12): plassen til venstre viser uniten til høyre. Bare visning, motoren bruker allUnits()
 const MENU_SWAP = { mortar: 'wolfpack', wolfpack: 'flamepriest', catapult: 'mortar', flamepriest: 'catapult' };
 const menuUnits = () => allUnits().map(id => MENU_SWAP[id] || id);
@@ -2243,7 +2245,7 @@ function unitCard(id, me, key) {
   const d = DATA.units[id], open = me.unlocked.includes(id);
   const keyH = key ? `<span class="key">${key}</span>` : open ? '<span class="key">✓</span>' : '';
   const chipsH = `<span class="chips">${cardChips(d)}</span>${rangeBadge(d)}`;
-  const offer = me.offer && me.offer.includes(id), costH = `<span class="cs">${offer ? `<s>${squadCost(id)}</s> Free` : open ? (me.free === id ? 'First squad free' : squadCost(id) + ' gold') : me.unlocked.length >= A.maxUnlocked ? 'Max 6 unlocked' : 'Unlock ' + A.unlockCost}</span>`;
+  const costH = me.offer ? '' : `<span class="cs">${open ? (me.free.includes(id) ? 'First squad free' : squadCost(id) + ' gold') : me.unlocked.length >= A.maxUnlocked ? 'Max 6 unlocked' : 'Unlock ' + A.unlockCost}</span>`;
   // Kort med splash art: bildet fyller kortet, navnet står øverst på mørk toning, typer og pris nederst på en svart stripe
   if (d.art) return `<button class="card art${open ? '' : ' locked'}${G.sel === id ? ' on' : ''}" data-unit="${id}" title="${d.name}: ${d.role}" style="background-image:url('${d.art}')">
     ${keyH}<span class="top"><span class="nm">${uname(id)}</span><span class="rl">${d.role}</span></span><span class="bot">${chipsH}${costH}</span></button>`;
@@ -2265,7 +2267,7 @@ function renderUnlock() {
   if (!me || box.hidden) return;
   box.classList.toggle('offer', !!me.offer);
   if (me.offer) {
-    box.innerHTML = `<div class="uh"><h3>Choose your starting unit</h3></div><p class="small">Free: the unit is unlocked and your first squad costs no gold.</p><div class="ug">${me.offer.map(id => unitCard(id, me)).join('')}</div>`;
+    box.innerHTML = `<div class="uh"><h3>Choose your starting units</h3></div><div class="packs">${me.offer.map(pack => `<div class="pack">${pack.map(id => unitCard(id, me)).join('')}</div>`).join('<span class="or">or</span>')}</div>`;
     updateShop(); return;
   }
   box.innerHTML = `<div class="uh"><h3>All units</h3><span>${me.unlocked.length} / ${A.maxUnlocked} unlocked · unlock costs ${A.unlockCost} gold</span><button id="bClose" aria-label="Close">✕</button></div>
@@ -2401,7 +2403,7 @@ function setupArmies(mode, starts) {
   setPlayersPerSide(n); buildWorld();
   const layout = n === 1 ? [[0, 0], [1, 0]] : [[0, 0], [1, 0], [0, 1], [1, 1]];
   G.armies = layout.map(([side, slot]) => new Army(side, null, slot));
-  G.armies.forEach((a, i) => { if (starts[i]) a.giveStart(starts[i]); else a.offer = startPair(G.seed); });   // AI-ene har alt valgt, spillere får valget
+  G.armies.forEach((a, i) => { const packs = startPacks(G.seed); if (starts[i] != null) a.giveStart(packs[starts[i]]); else a.offer = packs; });   // AI-ene har alt valgt, spillere får valget
   G.maxHp = n === 1 ? A.startHp : A.startHp * 1.5;
   G.armies.forEach(a => a.hp = G.maxHp);
   G.wins = [0, 0];
@@ -2412,13 +2414,24 @@ function setupArmies(mode, starts) {
 function startMatch(seed, mode) {
   G.online = false; G.me = 0; G.mode = mode || '1v1'; G.human = [0]; G.left = false; netLeave();
   G.seed = seed; G.round = 0; G.last = null; G.foe = null; G.rng = makeRng(seed);
-  const ch = startPair(seed), starts = [null];   // du velger selv; AI-ene velger tilfeldig mellom de samme to
-  for (let i = 1; i < (G.mode === '2v2' ? 4 : 2); i++) starts.push(ch[Math.floor(G.rng() * ch.length)]);
+  const starts = [null];   // du velger selv; AI-ene velger tilfeldig mellom de samme to parene (0 eller 1)
+  for (let i = 1; i < (G.mode === '2v2' ? 4 : 2); i++) starts.push(Math.floor(G.rng() * 2));
   setupArmies(G.mode, starts);
   $('start').hidden = true; $('end').hidden = true;
+  $('bRestart').hidden = G.online;   // online kan ikke én spiller starte på nytt alene, bare gå ut
   resetZoom(true); placeCamera(); colorForts(); renderShop(); enterDeploy();
-  toast('Choose your free starting unit.' + (G.mode === '2v2' ? ' Your AI teammate builds on the right.' : ''));
+  toast('Choose your starting units.' + (G.mode === '2v2' ? ' Your AI teammate builds on the right.' : ''));
   toggleUnlock(true);
+}
+// Avbryter kampen og går tilbake til startmenyen. Online forlates rommet, så de andre får beskjed om at en spiller har gått.
+function toMenu() {
+  netLeave(); G.online = false; G.left = false; G.ready = false;
+  clearStrike(); toggleUnlock(false);
+  G.phase = 'start'; G.sel = null; G.selPid = null; hover.visible = false; rangeRing.visible = false;
+  G.armies.forEach(a => { a.placed = []; }); G.last = null;
+  if (G.battle) { G.battle.reset(); G.battle.active = false; G.battle.events = []; }
+  $('end').hidden = true; $('start').hidden = false; netStatus(''); $('seed').value = newSeed();
+  refresh();
 }
 function enterDeploy() {
   G.phase = 'deploy'; G.timer = A.deployTime; G.sel = null; G.ready = false;
@@ -2430,7 +2443,7 @@ function enterDeploy() {
 function startBattle() {
   if (G.phase !== 'deploy') return;
   // Ikke valgt eller plassert den gratis squaden? Da gjøres det automatisk, så ingen starter uten den.
-  const me = ME(); if (!G.ready) { if (me.offer) me.giveStart(me.offer[0]); if (me.free) { aiPlace(me, me.free, G.round); G.battle.reset(); renderShop(); } }
+  const me = ME(); if (!G.ready) { if (me.offer) me.giveStart(me.offer[0]); if (me.free.length) { aiPlaceFree(me, G.round); G.battle.reset(); renderShop(); } }
   if (G.online && !G.ready) { G.ready = true; G.sel = null; hover.visible = false; netSendReady(); refresh(); return; }
   if (G.online) return;   // venter på vennen (netCheck starter kampen)
   beginBattle();
@@ -2588,10 +2601,10 @@ function netStart() {
   const me = netSelf(); if (!me || NET.role !== 'host') return;
   const n = NET.mode === '2v2' ? 4 : 2, order = NET.mode === '2v2' ? [2, 1, 3] : [1];
   const roster = Array(n).fill(null), starts = Array(n).fill(-1);
-  roster[0] = me.peer; starts[0] = -2;   // -2 = menneske uten startunit, -1 = AI-plass som får en tilfeldig unit
+  roster[0] = me.peer; starts[0] = -2;   // -2 = menneske uten startunit, -1 = AI-plass som får et tilfeldig startpar (0 eller 1)
   netGuests().slice(0, order.length).forEach((g, k) => { roster[order[k]] = g.peer; starts[order[k]] = -2; });
-  const seed = Math.floor(Math.random() * 1e9), rng = makeRng(seed), ch = startPair(seed);
-  for (let i = 0; i < n; i++) if (starts[i] === -1) starts[i] = UIDX(ch[Math.floor(rng() * ch.length)]);
+  const seed = Math.floor(Math.random() * 1e9), rng = makeRng(seed);
+  for (let i = 0; i < n; i++) if (starts[i] === -1) starts[i] = Math.floor(rng() * 2);
   const d = { go: true, mode: NET.mode, seed, roster, starts };
   NET.room.presence(d);
   startOnlineMatch(d);
@@ -2602,11 +2615,12 @@ function startOnlineMatch(d) {
   G.roster = d.roster; G.me = d.roster.indexOf(me.peer);
   G.human = d.roster.map((p, i) => p ? i : -1).filter(i => i >= 0);
   G.seed = d.seed; G.round = 0; G.last = null; G.rng = makeRng(d.seed + 1);
-  setupArmies(G.mode, d.starts.map(i => i >= 0 ? (UID(i) || 'shieldbearer') : null));
+  setupArmies(G.mode, d.starts.map(i => i >= 0 ? i : null));
   $('start').hidden = true; $('end').hidden = true;
+  $('bRestart').hidden = G.online;   // online kan ikke én spiller starte på nytt alene, bare gå ut
   resetZoom(true); placeCamera(); colorForts(); renderShop(); enterDeploy();
   const mate = G.mode === '2v2' ? G.armies.findIndex((a, i) => i !== G.me && a.side === SIDE()) : -1;
-  toast('Connected! ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? 'a friend' : 'the AI') + '.' : 'Good luck.') + ' Choose your free starting unit.');
+  toast('Connected! ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? 'a friend' : 'the AI') + '.' : 'Good luck.') + ' Choose your starting units.');
   toggleUnlock(true);
 }
 function netSendReady() {
@@ -2722,8 +2736,8 @@ function press(ev) {
   if (G.sel) {
     if (me.supply < me.priceOf(G.sel)) { toast('Not enough gold'); return; }
     const an = anchorFor(G.sel, c);
-    const free = me.free === G.sel;
-    if (me.buy(G.sel, an.gx, an.gz, G.round)) { G.battle.reset(); if (free) renderShop(); refresh(); }
+    const free = me.free.includes(G.sel);
+    if (me.buy(G.sel, an.gx, an.gz, G.round)) { G.battle.reset(); if (free) { if (me.free.length) { G.sel = me.free[0]; toast('Now place your free ' + DATA.units[G.sel].name + ' squad'); } renderShop(); } refresh(); }
     else toast('Not enough room here');
   } else { G.selPid = null; refresh(); }
 }
@@ -2731,8 +2745,8 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.unit) {
     if (G.ready) return;
-    const id = b.dataset.unit, me = ME();
-    if (me.offer) { if (me.offer.includes(id)) { me.giveStart(id); G.sel = id; toggleUnlock(false); renderShop(); toast('Place your free ' + DATA.units[id].name + ' squad'); } }
+    let id = b.dataset.unit; const me = ME();
+    if (me.offer) { const pack = me.offer.find(q => q.includes(id)); if (pack) { me.giveStart(pack); G.sel = pack[0]; id = pack[0]; toggleUnlock(false); renderShop(); toast('Place your free ' + DATA.units[id].name + ' squad'); } }
     else if (!me.unlocked.includes(id)) { if (me.unlock(id)) { G.sel = id; toggleUnlock(false); toast(DATA.units[id].name + ' unlocked (' + me.unlocked.length + '/' + A.maxUnlocked + ')'); renderShop(); } }
     else G.sel = G.sel === id ? null : id;
     G.selPid = null; refresh();
@@ -2753,18 +2767,18 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bGo') startMatch(parseInt($('seed').value, 10) || newSeed(), '1v1');
   else if (b.id === 'bGo2') startMatch(parseInt($('seed').value, 10) || newSeed(), '2v2');
   else if (b.id === 'bSame') startMatch(G.seed, G.mode);
-  else if (b.id === 'bRestart') {
-    // to trykk: første trykk spør, andre trykk starter på nytt (ingen popup-vindu)
-    if (!b.classList.contains('confirm')) { b.classList.add('confirm'); b.textContent = 'Sure? Click again'; setTimeout(() => { b.classList.remove('confirm'); b.textContent = 'Restart'; }, 3000); return; }
-    b.classList.remove('confirm'); b.textContent = 'Restart';
-    if (G.online) { netLeave(); G.online = false; $('end').hidden = true; $('start').hidden = false; netStatus(''); G.phase = 'start'; }
-    else startMatch(newSeed(), G.mode || '1v1');
+  else if (b.id === 'bRestart' || b.id === 'bQuit') {
+    // to trykk: første trykk spør, andre trykk utfører (ingen popup-vindu)
+    const label = b.id === 'bQuit' ? 'Quit' : 'Restart', reset = () => { b.classList.remove('confirm'); b.textContent = label; };
+    if (!b.classList.contains('confirm')) { b.classList.add('confirm'); b.textContent = 'Sure?'; clearTimeout(b.sureT); b.sureT = setTimeout(reset, 3000); return; }
+    clearTimeout(b.sureT); reset();
+    if (b.id === 'bQuit') toMenu(); else startMatch(newSeed(), G.mode || '1v1');
   }
-  else if (b.id === 'bNew') { $('end').hidden = true; $('start').hidden = false; netStatus(''); $('seed').value = newSeed(); }
+  else if (b.id === 'bNew') toMenu();
   else if ((b.id === 'bUp' || b.id === 'bSell' || b.dataset.tech) && G.ready) return;
   else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); G.battle.reset(); refresh(); } }
   else if (b.id === 'bUp') { if (ME().upgrade(G.selPid)) { G.battle.reset(); refresh(); } }
-  else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v || ME().free) { G.selPid = null; G.battle.reset(); toast(v ? 'Refunded ' + v + ' gold' : 'Taken back: place it again for free'); renderShop(); refresh(); } }
+  else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v || ME().free.length) { G.selPid = null; G.battle.reset(); toast(v ? 'Refunded ' + v + ' gold' : 'Taken back: place it again for free'); renderShop(); refresh(); } }
 });
 document.addEventListener('keydown', ev => {
   if (ev.target.tagName === 'INPUT') return;

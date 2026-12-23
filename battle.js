@@ -65,19 +65,27 @@ function Army(side, startUnit, slot) {
   this.supply = ARENA.startSupply;
   this.hp = ARENA.startHp;
   this.nextId = 1;
-  this.offer = null;                    // de to gratis startunitene spilleren kan velge mellom (bare runde 1)
-  this.free = null;                     // unit-typen der neste squad er gratis
+  this.offer = null;                    // de to startparene spilleren kan velge mellom (bare runde 1)
+  this.free = [];                       // unit-typer der neste squad er gratis
   this.wins = 0;
   if (startUnit) this.supply -= ARENA.unlockCost;   // en ferdig valgt startunit (AI) koster det samme som å låse den opp selv
 }
-// Runde 1 (Aron 23.12): spilleren velger mellom én 100- og én 200-unit. Den er låst opp gratis, og den første squaden koster ingenting.
-// Paret trekkes fra matchens seed, så alle spillere i samme match velger mellom de samme to.
-function startPair(seed) {
+// Runde 1 (Aron 23.12): spilleren velger mellom to par: Shieldbearer + en tilfeldig DPS-unit til 200, eller Barkbear + en tilfeldig DPS-unit til 100.
+// Begge i paret er låst opp gratis, og den første squaden av hver koster ingenting.
+// Parene trekkes fra matchens seed, så alle spillere i samme match velger mellom de samme.
+function startPacks(seed) {
   var rng = makeRng((seed * 31 + 77) >>> 0);
-  return [100, 200].map(function (c) { var L = startChoices().filter(function (id) { return squadCost(id) === c; }); return L[Math.floor(rng() * L.length)]; });
+  return [['shieldbearer', 200], ['barkbear', 100]].map(function (p) {
+    var L = startChoices().filter(function (id) { return squadCost(id) === p[1] && /DPS/.test(DATA.units[id].role); });
+    return [p[0], L[Math.floor(rng() * L.length)]];
+  });
 }
-Army.prototype.giveStart = function (type) { if (this.unlocked.indexOf(type) < 0) this.unlocked.push(type); this.free = type; this.offer = null; };
-Army.prototype.priceOf = function (type) { return this.free === type ? 0 : squadCost(type); };
+Army.prototype.giveStart = function (pack) {
+  var me = this;
+  pack.forEach(function (type) { if (me.unlocked.indexOf(type) < 0) me.unlocked.push(type); });
+  this.free = pack.slice(); this.offer = null;
+};
+Army.prototype.priceOf = function (type) { return this.free.indexOf(type) >= 0 ? 0 : squadCost(type); };
 Army.prototype.canUnlock = function (type) {
   return this.unlocked.indexOf(type) < 0 && this.unlocked.length < ARENA.maxUnlocked && this.supply >= ARENA.unlockCost;
 };
@@ -110,11 +118,11 @@ Army.prototype.canPlace = function (type, gx, gz) {
   return true;
 };
 Army.prototype.buy = function (type, gx, gz, round) {
-  var c = this.priceOf(type), free = this.free === type;
+  var c = this.priceOf(type), free = this.free.indexOf(type);
   if (this.unlocked.indexOf(type) < 0 || this.supply < c || !this.canPlace(type, gx, gz)) return null;
   this.supply -= c;
   var p = { id: this.nextId++, type: type, gx: gx, gz: gz, level: 1, round: round, growth: 0, xp: 0, paid: 0 };
-  if (free) { p.free = true; this.free = null; }
+  if (free >= 0) { p.free = true; this.free.splice(free, 1); }
   this.placed.push(p); return p;
 };
 Army.prototype.upgrade = function (id) {
@@ -126,7 +134,7 @@ Army.prototype.upgrade = function (id) {
 Army.prototype.refund = function (id, round) {
   var i = this.placed.findIndex(function (q) { return q.id === id; }); if (i < 0) return 0;
   var p = this.placed[i]; if (p.round !== round) return 0;
-  if (p.free) this.free = p.type;       // gratissquaden kan flyttes: den blir gratis igjen
+  if (p.free) this.free.push(p.type);       // gratissquaden kan flyttes: den blir gratis igjen
   var v = (p.free ? 0 : squadCost(p.type)) + (p.paid || 0) * Math.round(squadCost(p.type) * 0.5);
   this.supply += v; this.placed.splice(i, 1); return v;
 };
@@ -220,7 +228,7 @@ function bestDmgVs(placed) {
 }
 Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // bonus = ekstra skade som armor ikke demper
   if (!t.alive) return;
-  var a = raw ? amount : amount * dmgMult(src.dmgType, t.def, t.sunderT > 0, t.shattered);
+  var a = raw || src.pierce ? amount : amount * dmgMult(src.dmgType, t.def, t.sunderT > 0, t.shattered);
   if (!raw && src.def.vsFlying && t.flying) a *= src.def.vsFlying;
   if (bonus) a += bonus;
   if (!this.castles[src.side].alive) a *= ARENA.broken.dmg;     // eget lag har mistet borgen
@@ -276,7 +284,8 @@ function halfDef(d) { return d.half || (Object.defineProperty(d, 'half', { value
 Battle.prototype.birth = function (from, over, how) {
   var e = Object.assign({}, from, {
     id: from.id + '_b' + (this.bornN++), alive: true, deadT: 0, hitT: 0, hitBy: null, target: null, retarget: 0, stun: 0, charm: 0, curseT: 0, hasteT: 0, sunderT: 0, shattered: false,
-    tauntT: 0, tauntBy: null, guardT: 0, ward: 0, wardT: 0, stealthT: 0, faded: false, atk: 0, moving: false, leap: null, wantLeap: false, lastHit: null, by: null, imps: 0
+    tauntT: 0, tauntBy: null, guardT: 0, ward: 0, wardT: 0, stealthT: 0, faded: false, atk: 0, moving: false, leap: null, wantLeap: false, lastHit: null, by: null, imps: 0,
+    path: null, goal: null, ghostT: 0, stuckN: 0, wayT: 0, wayD: 0, wayX: undefined, wayZ: undefined
   }, over);
   e.maxHp = e.hp; this.born.push(e);
   this.events.push({ k: how, from: from, e: e, x: e.x, z: e.z });
@@ -334,7 +343,7 @@ Battle.prototype.step = function (dt) {
   for (var i = 0; i < ents.length; i++) {
     var e = ents[i];
     if (!e.alive) { e.deadT = (e.deadT || 0) + dt; continue; }
-    e.cdT -= dt; e.stun -= dt; e.atk -= dt; e.retarget -= dt; e.curseT -= dt; e.hasteT -= dt; e.sunderT -= dt; e.tauntT -= dt; e.roarT -= dt; e.guardT -= dt; e.stealthT -= dt; e.wardT -= dt; if (e.wardT <= 0) e.ward = 0;
+    e.cdT -= dt; e.stun -= dt; e.atk -= dt; e.retarget -= dt; e.curseT -= dt; e.hasteT -= dt; e.sunderT -= dt; e.tauntT -= dt; e.roarT -= dt; e.guardT -= dt; e.stealthT -= dt; e.wardT -= dt; if (e.wardT <= 0) e.ward = 0; if (e.ghostT > 0) e.ghostT -= dt;
     // Blood Singer: ofrer egen HP for raskere angrep hos naboer
     if (e.def.aura) {
       var gave = false, ar = e.def.aura;
@@ -435,16 +444,19 @@ Battle.prototype.step = function (dt) {
     if (e.tauntT > 0 && e.tauntBy.alive) e.target = e.tauntBy;
     else if (!e.target || !e.target.alive || e.retarget <= 0) {
       e.retarget = 0.4;
-      var best = null, bd = 1e9, near = null, nd = 1e9, fort = this.castles[1 - e.side];   // near = nærmeste på samme side av banen
+      var best = null, bd = 1e9, near = null, nd = 1e9, hit = null, hd = 1e9, fort = this.castles[1 - e.side];   // near = nærmeste på samme side av banen
       for (var j = 0; j < ents.length; j++) {
         var t = ents[j]; if (!t.alive || t.side === e.side || t.stealthT > 0 || !canHit(e, t)) continue;
         var dd = d2(e, t); if (dd < bd) { bd = dd; best = t; }
         if (dd < nd && Math.abs(t.x - e.x) <= ARENA.castleLane) { nd = dd; near = t; }
+        if (dd < hd) { var rh = e.range + t.radius + e.radius * 0.5; if (dd <= rh * rh) { hd = dd; hit = t; } }   // kan slås herfra, uten å gå
       }
       // siden er ryddet: gå løs på borgen. De som alt slår på den, snur bare for fiender som er helt inntil.
       if (!fort.alive || e.speed <= 0) e.target = best;
       else if (e.target === fort) e.target = near && nd < ARENA.castleGuard * ARENA.castleGuard ? near : fort;
-      else e.target = near || fort;
+      else if (hit) { e.target = hit; e.path = null; }
+      else if (e.path && e.goal.alive && !(e.goal.stealthT > 0)) e.target = e.goal;   // på vei rundt en hindring: hold på målet
+      else { e.target = near || fort; e.path = null; }
     }
     // healer: helbreder egen side
     if (e.heal) {
@@ -474,7 +486,7 @@ Battle.prototype.step = function (dt) {
     }
 
     var t3 = e.target; e.moving = false;
-    if (!t3) continue;
+    if (!t3) { e.path = null; continue; }
     var aimX = t3.castle ? Math.max(t3.x - ARENA.castleHalf, Math.min(t3.x + ARENA.castleHalf, e.x)) : t3.x;   // nærmeste punkt på borgen
     var dx = aimX - e.x, dz = t3.z - e.z, dist = Math.sqrt(dx * dx + dz * dz) || 0.001;
     var reach = e.range + t3.radius + e.radius * 0.5;
@@ -482,8 +494,22 @@ Battle.prototype.step = function (dt) {
     if (dist > reach) {
       if (e.speed > 0) {
         var mv = Math.min(e.speed * (this.castles[e.side].alive ? 1 : ARENA.broken.speed) * dt, dist - reach + 0.01);
+        // står den fast? Sjekk hvert 0,4 s om den faktisk kommer noen vei, og finn i så fall en vei rundt (eller et annet mål)
+        e.wayT = (e.wayT || 0) + dt; e.wayD = (e.wayD || 0) + mv;
+        if (e.wayX === undefined) { e.wayX = e.x; e.wayZ = e.z; }
+        if (e.wayT >= 0.4) {
+          var gx = e.x - e.wayX, gz = e.z - e.wayZ, free = Math.sqrt(gx * gx + gz * gz) > e.wayD * 0.4;
+          e.stuckN = free ? 0 : (e.stuckN || 0) + 1;
+          e.wayT = 0; e.wayD = 0; e.wayX = e.x; e.wayZ = e.z;
+          if (!free) this.findWay(e);
+        }
+        if (e.path) {
+          var wp = e.path[0], px = wp.x - e.x, pz = wp.z - e.z, pd = Math.sqrt(px * px + pz * pz);
+          if (pd <= mv + 0.05) { e.path.shift(); if (!e.path.length) e.path = null; }
+          if (pd > 0.001) { mv = Math.min(mv, pd); dx = px; dz = pz; dist = pd; e.face = Math.atan2(dx, dz); }
+        }
         e.x += dx / dist * mv; e.z += dz / dist * mv; e.moving = true;
-      } else e.target = null;   // står fast (tårn): vent på at noen kommer innenfor rekkevidde
+      } else e.target = null;   // står i ro (tårn): vent på at noen kommer innenfor rekkevidde
     } else if (e.cdT <= 0) {
       // Berserker-frenzy: +10 % angrepsfart per slag på samme fiende (maks +100 %), starter på nytt ved ny fiende
       var fr = 1;
@@ -509,8 +535,11 @@ Battle.prototype.step = function (dt) {
         this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, splash: r });
         if (e.tech.bounce) this.bounce(e, t3);
       } else {
-        this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z });
+        // Piercing Arrows (Ranger-tech): hvert tredje skudd ignorerer all armor
+        e.pierce = !!e.tech.pierceEvery && ++e.swings % e.tech.pierceEvery === 0;
+        this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, pierce: e.pierce });
         this.damage(e, t3, e.dmg, false, false, bonus);
+        e.pierce = false;
       }
     }
   }
@@ -532,6 +561,7 @@ Battle.prototype.step = function (dt) {
       var tot = push * 2 / (wa + wb);
       var side = (A.id < B.id) ? 1 : -1;               // fast retning, så simuleringen er lik på alle maskiner
       var tx = -nz * side * 0.5, tz = nx * side * 0.5;  // sidelengs glid
+      if (A.side === B.side && (A.ghostT > 0 || B.ghostT > 0)) continue;   // innesperret: får gå gjennom sine egne
       if (wa && !wb) { A.x -= (nx + tx) * tot; A.z -= (nz + tz) * tot; }
       else if (wb && !wa) { B.x += (nx - tx) * tot; B.z += (nz - tz) * tot; }
       else { A.x -= nx * tot * wa; A.z -= nz * tot * wa; B.x += nx * tot * wb; B.z += nz * tot * wb; }
@@ -542,6 +572,69 @@ Battle.prototype.step = function (dt) {
 
   var alive0 = live.some(function (e) { return e.side === 0; }), alive1 = live.some(function (e) { return e.side === 1; });
   if (!alive0 || !alive1 || this.t >= this.maxT) this.active = false;
+};
+
+// Veifinning for en figur som står fast. Banen deles i ruter på en halv meter, og søket går utover fra figuren
+// til første rute der den kan slå noe. Figurer som står stille (eller selv står fast) er hindringer.
+// Finnes ingen vei, får den gå gjennom sine egne til en ledig plass. Bare heltallskostnader og fast rekkefølge, så svaret er likt på alle maskiner.
+var WAY = 0.5, WAY_DIR = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]];
+Battle.prototype.findWay = function (e) {
+  var nx = Math.floor(ARENA.width / WAY), nz = Math.floor((ARENA.depth + 4) / WAY), N = nx * nz, ents = this.entities, i, j;
+  var fort = this.castles[1 - e.side], goals = [], block = new Uint8Array(N);   // 1 = sperret, 2 = en av våre står der
+  for (i = 0; i < ents.length; i++) {
+    var o = ents[i]; if (!o.alive || o === e) continue;
+    if (o.side !== e.side && !(o.stealthT > 0) && canHit(e, o) && (!(e.tauntT > 0) || e.tauntBy === o)) goals.push(o);
+    if (o.flying !== e.flying || o.leap || (o.moving && !(o.stuckN > 0))) continue;
+    var min = Math.min(o.radius + e.radius - 0.03, Math.sqrt(d2(o, e)) - 0.01), m2 = min * min, v = o.side === e.side ? 2 : 1;
+    var x0 = Math.max(0, Math.floor((o.x - min) / WAY)), x1 = Math.min(nx - 1, Math.floor((o.x + min) / WAY));
+    var z0 = Math.max(0, Math.floor((o.z + 2 - min) / WAY)), z1 = Math.min(nz - 1, Math.floor((o.z + 2 + min) / WAY));
+    for (var cz = z0; cz <= z1; cz++) for (var cx = x0; cx <= x1; cx++) {
+      var ax = (cx + 0.5) * WAY - o.x, az = (cz + 0.5) * WAY - 2 - o.z;
+      if (ax * ax + az * az < m2 && block[cz * nx + cx] !== 1) block[cz * nx + cx] = v;
+    }
+  }
+  if (e.target === fort) goals.push(fort);
+  if (!goals.length) return;
+  var s = Math.max(0, Math.min(nz - 1, Math.floor((e.z + 2) / WAY))) * nx + Math.max(0, Math.min(nx - 1, Math.floor(e.x / WAY)));
+  for (var pass = 0; pass < 2; pass++) {
+    var cost = new Int32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), q = [[s]], found = null, end = -1;
+    cost[s] = 0;
+    for (var c = 0; c < q.length && end < 0; c++) {
+      var b = q[c]; if (!b) continue;
+      for (i = 0; i < b.length && end < 0; i++) {
+        var k = b[i]; if (cost[k] !== c) continue;
+        var kx = k % nx, kz = (k - kx) / nx, wx = (kx + 0.5) * WAY, wz = (kz + 0.5) * WAY - 2;
+        if (k !== s && !block[k]) for (j = 0; j < goals.length; j++) {
+          var g = goals[j], hx = (g.castle ? Math.max(g.x - ARENA.castleHalf, Math.min(g.x + ARENA.castleHalf, wx)) : g.x) - wx, hz = g.z - wz, re = e.range + g.radius + e.radius * 0.5 - 0.03;
+          if (hx * hx + hz * hz <= re * re) { found = g; end = k; break; }
+        }
+        if (end >= 0) break;
+        for (j = 0; j < 8; j++) {
+          var D = WAY_DIR[j], tx = kx + D[0], tz = kz + D[1]; if (tx < 0 || tz < 0 || tx >= nx || tz >= nz) continue;
+          var n = tz * nx + tx, bl = block[n]; if (bl === 1 || (bl === 2 && !pass)) continue;
+          var nc = c + D[2] + (bl ? 20 : 0);
+          if (nc < cost[n]) { cost[n] = nc; from[n] = k; (q[nc] || (q[nc] = [])).push(n); }
+        }
+      }
+    }
+    if (end < 0) continue;
+    var way = [];
+    for (k = end; k !== s && k >= 0; k = from[k]) { kx = k % nx; way.unshift({ x: (kx + 0.5) * WAY, z: ((k - kx) / nx + 0.5) * WAY - 2 }); }
+    // rett ut svinger: hopp over punkter som kan nås i rett linje
+    var out = [], cur = e, a = 0;
+    while (a < way.length) {
+      var far = a;
+      if (!pass) for (j = a + 1; j < way.length; j++) {
+        var lx = way[j].x - cur.x, lz = way[j].z - cur.z, st = Math.ceil(Math.sqrt(lx * lx + lz * lz) / (WAY * 0.5)), ok = true;
+        for (i = 1; i < st && ok; i++) if (block[Math.min(nz - 1, Math.max(0, Math.floor((cur.z + lz * i / st + 2) / WAY))) * nx + Math.min(nx - 1, Math.max(0, Math.floor((cur.x + lx * i / st) / WAY)))]) ok = false;
+        if (!ok) break; far = j;
+      }
+      out.push(way[far]); cur = way[far]; a = far + 1;
+    }
+    e.path = out; e.goal = found; e.target = found;
+    if (pass) e.ghostT = 1.2;
+    return;
+  }
 };
 
 // Dragonfire (Dragon-tech): ildkula deler seg i tre når den treffer. Hver kule spretter til hver sin nærmeste fiende, 4 til 10 ruter fra den første.
@@ -695,6 +788,8 @@ function aiScore(me, allies, opps) {
 // Teller hvor mye regning prøvekampene har brukt. Et fast tak gjør at AI-en ikke fryser spillet i store kamper (lik på alle maskiner, i motsetning til en klokke).
 aiScore.work = 0; ARENA.aiBudget = 5e6;
 // Hvor en ny squad skal stå: tanks og nærkamp foran, skyttere bak, fra midten og utover
+// Setter ut squads som er gratis fra starten
+function aiPlaceFree(me, round) { me.free.slice().forEach(function (type) { aiPlace(me, type, round); }); }
 function aiPlace(me, type, round, flank) {
   var U = DATA.units[type];
   var rows = U.role === 'Tank' ? [0, 1, 2, 3, 4, 5, 6] : U.range >= 2 ? [5, 6, 4, 7, 3, 8, 2, 9, 1, 0] : [1, 2, 0, 3, 4, 5, 6];
@@ -703,7 +798,7 @@ function aiPlace(me, type, round, flank) {
   return false;
 }
 function arenaAI(me, opps, round, rng, allies) {
-  if (me.free) aiPlace(me, me.free, round);   // den gratis startsquaden først
+  aiPlaceFree(me, round);   // de gratis startsquadene først
   opps = [].concat(opps); allies = allies || [];
   var seen = opps.map(function (o) { return seenArmy(o, round); });
   var known = seen.some(function (o) { return o.placed.length > 0; });

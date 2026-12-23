@@ -164,7 +164,7 @@ table.mx td,table.mx th{border:1px solid var(--line);padding:3px 4px;text-align:
 .card.art .key{color:#fff;text-shadow:0 1px 2px #000;z-index:1}
 .card.art.locked:disabled{filter:brightness(.7)}
 .card.art.on{box-shadow:inset 0 0 0 2px var(--gold)}
-#bRestart.confirm{background:#a8352c;color:#fff;border-color:#e0453a}
+#bRestart.confirm,#bQuit.confirm{background:#a8352c;color:#fff;border-color:#e0453a}
 .card.art .chips{flex-wrap:nowrap}.card.art .chip{font-size:12px;padding:1px 6px}
 #shop .card{flex:0 0 162px}
 #shop .card .chips{flex-wrap:wrap;row-gap:3px}#shop .card .chip{font-size:11px;padding:1px 5px;gap:3px}#shop .card .chips{gap:3px}#shop .chip .ic{width:13px;height:13px}.card .chip.only,#shop .card .chip.only{padding:3px 6px}.card .chip.only .ic,#shop .chip.only .ic{width:18px;height:18px}
@@ -186,7 +186,7 @@ button.primary:not(.card):not(.fac){border-image-source:var(--pri);color:#fff4dc
 button.primary:not(.card):not(.fac):hover:not(:disabled){border-image-source:var(--prih);color:#fff;filter:drop-shadow(0 0 10px rgba(255,110,50,.6))}
 button:not(.card):not(.fac):disabled{opacity:1;filter:saturate(.25) brightness(.62)}
 #hud .sp button.on,#hud .sp button.on:hover{border-image-source:var(--btnon);background:none;color:#ffeab4}
-#bRestart.confirm{border-image-source:var(--pri);background:none;border-color:transparent}
+#bRestart.confirm,#bQuit.confirm{border-image-source:var(--pri);background:none;border-color:transparent}
 #bStart::before,#bGo::before,#bRestart::before,#dmgT::before,#bNetGo::before{content:"";display:inline-block;width:1.1em;height:1.1em;margin-right:.45em;vertical-align:-.18em;background:currentColor;-webkit-mask:var(--i-swords) center/contain no-repeat;mask:var(--i-swords) center/contain no-repeat}
 #bRestart::before{-webkit-mask-image:var(--i-again);mask-image:var(--i-again)}#dmgT::before{-webkit-mask-image:var(--i-shield);mask-image:var(--i-shield)}
 
@@ -215,8 +215,8 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 #dmg h4{margin:9px 0 5px;font-size:14px;font-weight:700;line-height:1;color:#7db2ff}#dmg h4~h4{color:#ff8a7a;border-top:1px solid #33373e;padding-top:9px}
 .dr{display:flex;align-items:center;gap:7px;margin-bottom:5px}.dr i{flex:none;width:32px;height:32px;background:#2a2f3a center 54%/175%;border:1px solid #3d8bfd}.dr.foe i{border-color:#e0453a}
 .dr span{flex:1}.dr b{display:block;font-size:15px;line-height:1.1}.dr u{display:block;height:6px;margin-top:3px;background:#0a0b0c;text-decoration:none}.dr s{display:block;height:100%;background:#3d8bfd}.dr.foe s{background:#e0453a}
-#unlock.offer{width:min(470px,calc(100% - 20px));bottom:auto;top:50%;transform:translate(-50%,-50%);text-align:center}#unlock.offer .uh{justify-content:center;margin-bottom:4px}#unlock.offer .small{margin:0 0 12px}
-#unlock.offer .ug{grid-template-columns:1fr 1fr;gap:12px}#unlock.offer .card{min-height:230px}.cs s{color:#8d929b;font-weight:500;margin-right:3px}
+#unlock.offer{width:min(880px,calc(100% - 20px));bottom:auto;top:50%;transform:translate(-50%,-50%);text-align:center}#unlock.offer .uh{justify-content:center;margin-bottom:12px}
+#unlock.offer .packs{display:flex;align-items:center;gap:12px}#unlock.offer .pack{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;border:1px solid #33373e;border-radius:3px;background:#0c0d0f}#unlock.offer .pack:hover{border-color:#f2c14e;background:#1b1e23}#unlock.offer .or{color:#8d929b;font-weight:600}#unlock.offer .card{min-height:230px}
 /* avslutningen etter slaget: kuler som flyr til HP-baren, og liste over skaden fra hver squad */
 #strike{position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden}
 .orb{position:absolute;left:0;top:0;width:1em;height:1em;border-radius:50%;background:#fff;box-shadow:0 0 .33em .17em var(--c),0 0 1.1em .45em var(--c);will-change:transform}
@@ -242,7 +242,7 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 #hud .dmgt{border:1px solid transparent;border-image:var(--btn) 14 fill/12px;border-radius:0;padding:9px 16px;color:#f3e6c8;text-shadow:0 1px 2px #000}
 #hud .dmgt:hover{border-image-source:var(--btnh)}#hud .dmgt .tip{text-shadow:none}
 #zoom button{background:none}#zoom button:hover:not(:disabled){background:none}
-#hud .sp{gap:4px}#hud .sp button{padding:0 11px}#hud .sp #bStart{padding:0 15px;font-size:17px;min-height:48px}#hud .sp #bRestart{margin:0 3px}
+#hud .sp{gap:4px}#hud .sp button{padding:0 11px}#hud .sp #bStart{padding:0 15px;font-size:17px;min-height:48px}#hud .sp #bRestart{margin:0 0 0 3px}#hud .sp #bQuit{margin:0 3px 0 0}
 .unl b{font-family:var(--title);font-size:30px;font-weight:700;color:#f3d793;line-height:1}
 .card.plus{border:1px solid transparent;border-image:var(--btn) 14 fill/14px;background:none;border-radius:0}
 .card.plus:hover:not(:disabled){border-image-source:var(--btnh);background:none;filter:drop-shadow(0 0 8px rgba(242,193,78,.45))}
@@ -273,10 +273,12 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 @media(max-height:780px) and (min-width:701px){#sel .st:last-child{display:none}#sel .kills small{display:none}#sel .row{margin-top:7px}}
 @media(max-width:1330px) and (min-width:701px){.cmd .bar{width:58px}#hud .dmgt{padding:9px 11px}#hud .sp button{padding:0 9px;min-width:40px}}
 @media(max-width:1640px) and (min-width:701px){#hud.duo .inc{display:none}#hud.duo .cmd .bar{width:56px}}
-@media(max-width:1420px) and (min-width:701px){#hud .inc{display:none}}
+@media(max-width:1500px) and (min-width:701px){#hud .inc{display:none}}
+@media(max-width:1420px) and (min-width:701px){#hud .sp #bRestart::before{display:none}#hud .sp button{padding:0 8px;min-width:36px}#hud .sp #bStart{padding:0 12px}}
 @media(max-width:700px){
+ #unlock.offer .packs{flex-direction:column;gap:6px}#unlock.offer .pack{width:100%;box-sizing:border-box}#unlock.offer .card{min-height:190px}#hud .sp #bRestart::before,#hud .sp #bStart::before{display:none}
  #facs{grid-template-columns:repeat(2,minmax(0,1fr))}#facs .fac{min-height:200px}#unlock .uh h3{white-space:nowrap;font-size:26px}
- #hud .wave{font-size:24px}#hud .sp button,#hud .sp #bStart{padding:0 9px;font-size:15px;min-height:44px}#hud .sp #bStart{flex:1}#hud .sp #bRestart{margin:0}.cmd .bar{width:62px}#hud .phase{min-width:0}
+ #hud .wave{font-size:24px}#hud .sp button,#hud .sp #bStart{padding:0 9px;font-size:15px;min-height:44px}#hud .sp #bStart{flex:1}#hud .sp #bRestart,#hud .sp #bQuit{margin:0}.cmd .bar{width:62px}#hud .phase{min-width:0}
  #dmg{width:96px;padding:6px 7px;top:8px}#dmg h3{font-size:16.5px}.dr{gap:5px;margin-bottom:4px}.dr i{width:26px;height:26px}.dr b{font-size:13px}.dr u{height:4px}
  #view:has(#sel[style*=block]) #dmg{visibility:hidden}
  #info{padding:8px 12px}#info h2{font-size:24px}#sel,#unlock{padding:10px}
@@ -301,6 +303,7 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
     <span class="sp">
       <button data-speed="1" class="on">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button>
       <button id="bRestart" title="Start a new match">Restart</button>
+      <button id="bQuit" title="Leave the match and go back to the menu">Quit</button>
       <button id="bStart" class="primary">Start battle</button>
     </span>
   </div>
@@ -374,14 +377,14 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "23.12 02:05";</script>
-<script src="data.js?v=1797987933"></script>
-<script src="sim.js?v=1797987933"></script>
-<script src="battle.js?v=1797987933"></script>
+<script>var GAME_VERSION = "23.12 02:25";</script>
+<script src="data.js?v=1797989123"></script>
+<script src="sim.js?v=1797989123"></script>
+<script src="battle.js?v=1797989123"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1797987933"></script>
-<script src="models.js?v=1797987933"></script>
-<script src="game.js?v=1797987933"></script>
+<script src="net-web.js?v=1797989123"></script>
+<script src="models.js?v=1797989123"></script>
+<script src="game.js?v=1797989123"></script>
 </body>
 </html>
