@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 00:11', title: 'New Gargoyle picture', items: [
+    ['Gargoyle', 'Another new picture on the unit card, lighter and easier to see.'],
+  ] },
   { v: '24.12 00:08', title: 'New unit pictures', items: [
     ['Gargoyle, Great Eagle', 'New pictures on the unit cards.'],
     ['Gargoyle', 'Gargoyles is now called Gargoyle.'],
