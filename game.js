@@ -2400,7 +2400,7 @@ document.addEventListener('pointerover', ev => {
 });
 // armor-chip, pluss en Magic-chip for units med magic armor
 const armorChips = (d, suffix = '') => chip(d.armor + suffix, d.armor) + (d.magicArmor ? chip('Magic' + suffix, 'Magic') : '');
-function toast(t) { const m = $('msg'); m.textContent = t; m.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => m.classList.remove('show'), 2200); }
+function toast(t, warn) { const m = $('msg'); m.textContent = t; m.classList.toggle('warn', !!warn); m.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => m.classList.remove('show'), warn ? 3500 : 2200); }
 const figs = id => squadSize(id) * (DATA.units[id].pack || 1);
 const uname = id => DATA.units[id].name + (figs(id) > 1 ? ' ×' + figs(id) : '');
 
@@ -2460,11 +2460,13 @@ function updateShop() {
   });
   const p = $('bPlus'); if (p) p.disabled = G.phase !== 'deploy' || G.ready || me.supply < A.unlockCost;
 }
+const DEPLOY_WARN = 10;   // sekunder igjen av deploy når spilleren får varsel
 function renderHud() {
   const me = ME(), ai = OPP(), K = G.maxHp || A.startHp;
   if (!me) return;
   $('hRound').textContent = 'Round ' + (G.round + 1);
   $('hPhase').textContent = G.phase === 'deploy' ? (G.ready ? 'Waiting for the others' : 'Deploy · ' + Math.max(0, Math.ceil(G.timer)) + ' s') : G.phase === 'strike' ? 'Final strikes' : G.phase === 'battle' ? 'Battle · ' + Math.max(0, Math.ceil(G.battle.maxT - G.battle.t)) + ' s' + (lateBoost() > 1 ? ' · ⏩ ' + playSpeed() + '× speed' : '') : '';
+  $('hPhase').classList.toggle('warn', G.phase === 'deploy' && !G.ready && G.timer <= DEPLOY_WARN);
   $('hSup').textContent = Math.floor(me.supply) + ' gold';
   $('hud').classList.toggle('duo', G.mode === '2v2'); $('hInc').textContent = 'Next round +' + A.income(G.round);
   $('hOppL').textContent = G.mode === '2v2' ? 'Enemy team' : G.online ? 'Friend' : 'AI';
@@ -3259,7 +3261,8 @@ function frame(now) {
     if (gone) { NET.lostT += dt; if (NET.lostT > 15) { G.left = true; endMatch(); } } else NET.lostT = 0;
   }
   if (G.phase === 'deploy') {
-    G.timer -= dt;
+    const was = G.timer; G.timer -= dt;
+    if (was > DEPLOY_WARN && G.timer <= DEPLOY_WARN && !G.ready) toast(DEPLOY_WARN + ' seconds left!', true);   // varsel før tiden går ut
     if (G.timer <= 0 && !G.ready) startBattle();
   } else if (G.phase === 'battle') {
     // de siste sekundene av kampen (LATE) går i minst 4x (bare avspillingen, selve kampen regnes likt)

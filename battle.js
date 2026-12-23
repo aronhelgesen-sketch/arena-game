@@ -15,7 +15,7 @@ var ARENA = {
   startHp2v2: 300,                      // HP per lag i 2 mot 2, delt av de to på laget (Aron 23.12)
   startSupply: 375,                     // Aron 21.12
   income: function (round) { return 200 + 40 * round; },   // supply etter hver runde (priser 100/200/300/400 siden 22.12)
-  deployTime: 45, battleTime: function (round) { return 60 + 10 * round; }, maxRounds: 12,
+  deployTime: 55, battleTime: function (round) { return 60 + 10 * round; }, maxRounds: 12,
   techCost: function (type, owned) { return squadCost(type) + 100 * owned; },   // pris på oppgraderinger (Aron 22.12): det samme som uniten koster, og 100 mer for hver oppgradering du allerede har
   maxUnlocked: 6, unlockCost: 75,       // alle units i én pool: start med én type, lås opp flere (maks 6)
   // hvor mange figurer en kjøpt squad har. Prisen (cost i data.js) gjelder hele squaden, og stats (hp, dmg) gjelder hver figur.

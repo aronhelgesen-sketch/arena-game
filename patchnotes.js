@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 19:56', title: 'More time to deploy', items: [
+    ['Deploy', 'You get 55 seconds to deploy instead of 45.'],
+    ['Deploy', 'A warning shows when 10 seconds are left, and the clock turns red.'],
+  ] },
   { v: '23.12 17:15', title: 'Black horns, less glow', items: [
     ['Fixed', 'Units no longer keep flashing gold after you upgrade them, or during battle.'],
     ['Dragon', 'Black horns, tail spikes and wing claws. No glow on the head.'],
