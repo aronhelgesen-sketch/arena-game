@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 00:08', title: 'New unit pictures', items: [
+    ['Gargoyle, Great Eagle', 'New pictures on the unit cards.'],
+    ['Gargoyle', 'Gargoyles is now called Gargoyle.'],
+  ] },
   { v: '24.12 00:00', title: 'Find a match', items: [
     ['Queue', 'Find 1 vs 1 match and Find 2 vs 2 match in the main menu put you together with others who are waiting.'],
     ['Play again', 'After an online match, Play again takes everyone back to the same lobby, already set to ready.'],

@@ -75,15 +75,15 @@ var DATA = {
       hp: 800, dmg: 75, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 6, model: 'wolf', art: 'art/wolfpack-fangs.jpg',
       techs: [{ id: 'hunt', name: 'Blood Hunt', desc: '+50% damage. After a kill, a wolf leaps to the enemy with the lowest HP within 10 squares. The leap deals up to 4x damage the lower the HP, and a kill triggers a new leap', leap: 10, leapBonus: 3, dmgMult: 1.5 }] },
     // Gargoyle: tre flygende steinfigurer som skyter rød laser fra øynene (Aron 22.12, erstatter Grove)
-    gargoyle: { name: 'Gargoyles', role: 'Flying ranged DPS', dmgType: 'Spell', armor: 'Medium', cost: 200, flying: true,
-      hp: 137, dmg: 18, cd: 1.2, range: 5.25, speed: 2.4, size: 0.8, splits: true, model: 'gargoyle', art: 'art/gargoyle-wings.jpg',
+    gargoyle: { name: 'Gargoyle', role: 'Flying ranged DPS', dmgType: 'Spell', armor: 'Medium', cost: 200, flying: true,
+      hp: 137, dmg: 18, cd: 1.2, range: 5.25, speed: 2.4, size: 0.8, splits: true, model: 'gargoyle', art: 'art/gargoyle-face.jpg',
       techs: [{ id: 'gaze', name: 'Burning Gaze', desc: '+50% attack speed', rapid: 1.5 }] },
     // Marksman: to armbrøstskyttere som skyter sakte, langt og hardt (Aron 23.12, erstatter Berserker). cd 4 = 75 % tregere enn Ranger, range = det dobbelte.
     marksman: { name: 'Marksman', role: 'Long range DPS', dmgType: 'Physical', armor: 'Medium', cost: 300,
       hp: 300, dmg: 245, cd: 4.21, range: 15, speed: 1.8, size: 1.0, model: 'marksman', art: 'art/marksman-crossbow2.jpg',
       techs: [{ id: 'opening', name: 'Opening Shot', desc: 'The first shot each Marksman fires at a new target deals +100% damage', firstShot: 1 }] },
     owl: { name: 'Great Eagle', role: 'Flying melee DPS (attacks flying units first, +50% damage vs flying)', dmgType: 'Physical', armor: 'Light', cost: 300, flying: true,
-      hp: 525, dmg: 54, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, huntsFlying: true, model: 'owl', art: 'art/greateagle-wings.jpg',
+      hp: 525, dmg: 54, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, huntsFlying: true, model: 'owl', art: 'art/greateagle-grip.jpg',
       techs: [{ id: 'vanish', name: 'Vanish', desc: 'At 25% HP the eagle fades and regains 60% of its HP: all enemies lose it as a target and cannot pick it for 5 s. Once per battle', vanish: 0.25, vanishDur: 5, vanishHeal: 0.6 }] },
 
     // ---- Ash Order ----
