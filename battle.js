@@ -91,7 +91,7 @@ function drawCards(army, seed, round) {
   for (var i = L.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)), t = L[i]; L[i] = L[j]; L[j] = t; }
   L = L.filter(function (c) {
     if (army.cards.indexOf(c.id) >= 0 || c.id === 'recruiter' && (army.recruit || army.unlocked.length >= ARENA.maxUnlocked)) return false;
-    return !(c.id === 'traderoute' && round >= ARENA.maxRounds - 1);   // ingen inntekt etter siste runde
+    return !(c.id === 'traderoute' && round > 2);   // bare i runde 3 (Aron 23.12): senere er det for lite igjen av matchen
   });
   var fits = function (c) { return !c.need || army.unlocked.some(function (id) { return c.need(DATA.units[id], id); }); };
   return L.filter(fits).concat(L.filter(function (c) { return !fits(c); })).slice(0, 3).map(function (c) { return c.id; });

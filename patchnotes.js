@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 23:46', title: 'Trade Route only in round 3', items: [
+    ['Trade Route', 'Can only show up in round 3, when it still has time to pay off.'],
+  ] },
   { v: '23.12 23:45', title: 'New card: Titan Contract', items: [
     ['Titan Contract', 'Units that cost 400 gold cost 300 instead. Replaces War Chest.'],
   ] },
