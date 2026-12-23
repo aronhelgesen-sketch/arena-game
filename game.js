@@ -622,6 +622,7 @@ const minRing = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 48), new THREE.Me
 function sizeRings(type, rng) { const m = DATA.units[type].minRange || 0; rangeRing.scale.setScalar(rng + 0.3); minRing.visible = m > 0; if (m) minRing.scale.setScalar(m / (rng + 0.3)); }
 
 // ---------- Ikoner for damage type (tegnet på canvas) ----------
+const SHOW_TYPE_ICONS = false;   // små ikoner for damage-type over figurene (fjernet av Aron 23.12)
 const iconTex = {};
 function makeIcon(type) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -1379,7 +1380,7 @@ function createMesh(e) {
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.055; ring.scale.setScalar(scale); root.add(ring); root.userData.ring = ring;
   const top = (e.type === 'watchtower' ? 2.4 : e.type === 'catapult' ? 1.5 : 1.45) * scale + 0.35 + (e.flying ? 1.2 : 0);   // HP-baren godt over hodet (Aron: mer synlig)
   const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTex[e.dmgType], depthWrite: false }));
-  icon.scale.setScalar(0.34); icon.position.y = top + 0.22; if (!e.by) root.add(icon);   // Imps er mange: bare en liten HP-bar over dem
+  icon.scale.setScalar(0.34); icon.position.y = top + 0.22; if (SHOW_TYPE_ICONS && !e.by) root.add(icon);
   const hb = new THREE.Group(); hb.position.y = top;
   // HP-bar med høy kontrast: svart kant rundt, mørk bakgrunn og sterke farger
   const edge = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: 0x000000, depthWrite: false })); edge.scale.set(1.08, 1.7, 1); edge.position.z = -0.001; hb.add(edge);

@@ -384,7 +384,7 @@ Battle.prototype.step = function (dt) {
     if (e.tech.airburst) {
       e.airT -= dt;
       if (e.airT <= 0) {
-        var ab = null, abd = e.range * e.range;
+        var ab = null, abd = Math.pow(e.range * (e.tech.airburstRange || 1), 2);
         for (var ai2 = 0; ai2 < ents.length; ai2++) { var ao = ents[ai2]; if (ao.alive && ao.side !== e.side && ao.flying && !(ao.stealthT > 0) && d2(ao, e) <= abd) { abd = d2(ao, e); ab = ao; } }
         if (ab) { e.airT = e.tech.airburstCd; e.atk = 0.25; this.events.push({ k: 'airburst', from: e, to: ab, x: ab.x, z: ab.z }); this.damage(e, ab, e.dmg * e.tech.airburst); }
       }
