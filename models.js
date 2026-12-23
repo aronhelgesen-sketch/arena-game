@@ -578,9 +578,17 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     R.add(box(0.36, 0.09, 0.09, 0.015), 'matte', C.woodD, 0, 0.16, -0.27).add(box(0.36, 0.09, 0.09, 0.015), 'matte', C.woodD, 0, 0.16, 0.2).add(box(0.28, 0.06, 0.02, 0.006), 'team', C.W, 0, 0.165, 0.26);
     R.joint('barrel', 'gun', 0, up ? 0.4 : 0.36, 0, 0.62);
     if (up) {
-      // enkelt, grått løp: en kjegle med rette kanter som smalner mot munningen (Aron 23.12)
-      R.add(lathe([[0, -0.25], [0.18, -0.25], [0.188, -0.235], [0.188, -0.17], [0.09, 0.6], [0.064, 0.6], [0.062, 0.2]], 24), 'metal', 0xa9aeb6).add(cyl(0.196, 0.199, 0.045, 24), 'metal', 0x7a7f87, 0, -0.19, 0).add(cyl(0.101, 0.105, 0.04, 24), 'metal', 0x7a7f87, 0, 0.575, 0);
-      R.add(cyl(0.064, 0.064, 0.01, 14), 'matte', 0x0a0808, 0, 0.602, 0).add(cyl(0.05, 0.05, 0.42, 10), 'metal', C.steelD, 0, 0.02, 0, 0, 0, PI / 2);
+      // grått løp som smalner svakt mot en kraftig munning, med bånd, nagler, håndtak og fenghull (Aron 23.12)
+      const K = 0xa9aeb6, K2 = 0x7a7f87, K3 = 0x5b6069, rad = y => 0.182 - (y + 0.17) * 0.078;
+      R.add(lathe([[0, -0.29], [0.05, -0.285], [0.06, -0.265], [0.15, -0.25], [0.186, -0.225], [0.186, -0.17], [rad(0.48), 0.48], [0.158, 0.5], [0.166, 0.52], [0.166, 0.6], [0.15, 0.625], [0.112, 0.625], [0.102, 0.6], [0.1, 0.2]], 26), 'metal', K).add(ball(0.045, 10, 8), 'metal', K2, 0, -0.31, 0);
+      R.add(cyl(0.194, 0.197, 0.04, 26), 'metal', K2, 0, -0.19, 0); for (const y of [0.05, 0.27, 0.45]) R.add(cyl(rad(y) + 0.01, rad(y) + 0.012, 0.034, 26), 'metal', K2, 0, y, 0).add(ring(rad(y) + 0.012, 0.0055, 5, 26), 'metal', K3, 0, y + 0.02, 0, PI / 2).add(ring(rad(y) + 0.013, 0.0055, 5, 26), 'metal', K3, 0, y - 0.02, 0, PI / 2);
+      R.add(ring(0.168, 0.009, 6, 26), 'metal', K2, 0, 0.53, 0, PI / 2).add(ring(0.168, 0.009, 6, 26), 'metal', K2, 0, 0.592, 0, PI / 2).add(cyl(0.101, 0.101, 0.01, 18), 'matte', 0x0a0808, 0, 0.6, 0);
+      for (let k = 0; k < 10; k++) { const q = k * PI / 5; for (const y of [0.05, 0.27]) R.add(ball(0.0105, 6, 5), 'metal', 0xd5dae1, Math.cos(q) * (rad(y) + 0.013), y, Math.sin(q) * (rad(y) + 0.013)); R.add(ball(0.011, 6, 5), 'metal', 0xd5dae1, Math.cos(q) * 0.168, 0.561, Math.sin(q) * 0.168); }
+      // langsgående skinner, to buede håndtak oppå og et fenghull med lunte
+      for (let k = 0; k < 4; k++) { const q = k * PI / 2 + PI / 4, y = 0.36; R.add(box(0.03, 0.14, 0.014, 0.004), 'metal', K3, Math.cos(q) * rad(y), y, Math.sin(q) * rad(y), 0, PI / 2 - q, 0); }
+      S2(s => R.add(tube([[s * 0.05, 0.09, rad(0.09) - 0.008], [s * 0.055, 0.12, rad(0.12) + 0.05], [s * 0.055, 0.2, rad(0.2) + 0.05], [s * 0.05, 0.23, rad(0.23) - 0.008]], [0.011, 0.011], 6, 12), 'metal', K3));
+      R.add(cyl(0.02, 0.024, 0.03, 8), 'metal', K3, 0, -0.11, rad(-0.11) + 0.006, PI / 2).add(tube([[0, -0.11, rad(-0.11) + 0.015], [0.015, -0.12, rad(-0.11) + 0.06], [0.045, -0.15, rad(-0.11) + 0.08]], [0.006, 0.005], 5, 8), 'matte', C.cream).add(ball(0.011, 6, 5), 'glow', 0xff8a2a, 0.045, -0.15, rad(-0.11) + 0.082);
+      R.add(cyl(0.05, 0.05, 0.42, 10), 'metal', C.steelD, 0, 0.02, 0, 0, 0, PI / 2);
     } else {
       R.add(lathe([[0, -0.2], [0.09, -0.19], [0.135, -0.12], [0.135, 0.05], [0.12, 0.2], [0.13, 0.27], [0.165, 0.3], [0.165, 0.37], [0.11, 0.375], [0.095, 0.3], [0.09, 0.0]], 20), 'metal', C.iron);
       for (const y of [-0.08, 0.06, 0.2]) R.add(cyl(0.147, 0.147, 0.036, 20), 'metal', C.steelD, 0, y, 0); for (let k = 0; k < 8; k++) R.add(ball(0.014, 6, 5), 'metal', C.steel, Math.cos(k * PI / 4) * 0.149, 0.06, Math.sin(k * PI / 4) * 0.149);

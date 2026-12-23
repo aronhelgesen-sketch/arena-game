@@ -644,7 +644,7 @@ function rankCanvas(level) {
     star(64, 58, 34);
     for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const a = Math.PI / 2 - s * (0.28 + i * 0.36), e = new Path2D(); e.ellipse(0, 0, 13, 6, 0, 0, 7); P.addPath(e, new DOMMatrix().translate(64 + Math.cos(a) * 51, 62 + Math.sin(a) * 51).rotate(a * 180 / Math.PI - s * 62)); }
   }
-  x.translate(5, 5); x.scale(0.92, 0.92); x.lineJoin = 'round'; x.lineWidth = 13; x.strokeStyle = '#17120a'; x.stroke(P);
+  x.translate(5, 5); x.scale(0.92, 0.92); 
   x.fillStyle = '#f6c945'; x.fill(P);
   return rankArt[level] = c;
 }
@@ -1412,7 +1412,8 @@ function createMesh(e) {
   root.add(hb);
   root.userData.hb = hb; root.userData.fg = fg;
   // Militært rank-merke rett over HP-baren
-  if (e.level > 1) { const rs = new THREE.Sprite(rankMat(e.level)); const q = figures(e.type) > 1 ? 0.76 : 1.1; rs.scale.setScalar(q); rs.position.y = top + 0.12 + q / 2; rs.renderOrder = 10; root.add(rs); }
+  if (e.level > 1) { const rs = new THREE.Sprite(rankMat(e.level)); const q = figures(e.type) > 1 ? 0.54 : 0.78;   // mindre og uten svart omriss (Aron 23.12)
+    rs.scale.setScalar(q); rs.position.y = top + 0.12 + q / 2; rs.renderOrder = 10; root.add(rs); }
   if (e.shield > 0) {
     const bub = new THREE.Mesh(bubbleGeo, new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.28, depthWrite: false }));
     bub.position.y = 0.45; bub.scale.setScalar(scale); root.add(bub); root.userData.bub = bub;
