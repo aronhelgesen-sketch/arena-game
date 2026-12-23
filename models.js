@@ -534,11 +534,16 @@ window.ArenaModels = (() => {
   DEF.flamepriest = () => {
     const pu = 0x4a2f96, R = human({ torso: 'cloth', cloth: pu, arms: 'sleeve', sleeve: pu, brow: 0xd8d4e0 });
     robe(R, 'matte', pu, C.gold);
-    // stjernebord, stola i lagfarge, langt hvitt skjegg og spisshatt med bøyd topp
+    // stjernebord, stola i lagfarge, langt hvitt skjegg
     R.on('body').add(plate([[-0.06, 0], [0.06, 0], [0.085, -0.5], [0, -0.55], [-0.085, -0.5]].reverse(), 0.012, 0.007), 'team', C.W, 0, 0.625, 0.148, -0.15); for (const y of [0.17, 0.27]) R.add(gem(0.024, 1.6), 'metal', C.gold, 0, y, 0.232 - (y - 0.17) * 0.14, 0, 0, 0, 1, 1, 0.4);
     R.add(lathe([[0.24, 0], [0.2, 0.055], [0.11, 0.13]], 20), 'matte', 0x33207a, 0, 0.575, 0, 0, 0, 0, 1.08, 1, 0.82).add(ring(0.236, 0.013, 5, 24), 'metal', C.gold, 0, 0.58, 0, PI / 2, 0, 0, 1.08, 0.82, 1).add(gem(0.03, 1.2), 'glow', 0x58b8ff, 0, 0.64, 0.165);
     R.on('head').add(tube([[0, -0.02, 0.07], [0, -0.13, 0.12], [0.01, -0.28, 0.11]], [0.068, 0.07, 0.006], 8, 10), 'matte', 0xe6e2ea); S2(s => R.add(tube([[0, 0.0, 0.105], [s * 0.05, -0.03, 0.11], [s * 0.085, -0.09, 0.1]], [0.018, 0.016, 0.003], 6, 6), 'matte', 0xf2eff4).add(ball(0.05, 8, 6), 'matte', 0xe6e2ea, s * 0.075, 0.0, -0.02, 0, 0, 0, 0.7, 1.3, 1));
-    R.add(lathe([[0.235, 0], [0.225, 0.012], [0.13, 0.03], [0.115, 0.05]], 24), 'matte', pu, 0, 0.075, 0, -0.08).add(ring(0.23, 0.01, 5, 26), 'metal', C.gold, 0, 0.082, 0, PI / 2 - 0.08).add(tube([[0, 0.1, 0], [0, 0.21, -0.01], [0.015, 0.32, -0.05], [0.05, 0.38, -0.13]], [0.118, 0.085, 0.045, 0.008], 12, 14), 'matte', pu).add(cyl(0.114, 0.12, 0.04, 16), 'metal', C.gold, 0, 0.12, 0, -0.05).add(gem(0.03, 1.2), 'glow', 0x58b8ff, 0, 0.125, 0.122);
+    // langt hvitt hår (Aron 23.12, erstatter hatten): skill i midten, lokker nedover ryggen og foran skuldrene, og en smal gullring med blå stein
+    const hw = 0xf1eef5, hs = 0xcfcad8, lock = (pts, r, c) => R.add(tube(pts, r, 7, 12), 'matte', c, 0, 0, 0, 0, 0, 0, 1, 1, 1, { tip: hs });
+    R.add(dome(0.142, 0.56, 18, 9), 'matte', hw, 0, 0.055, -0.018, -0.32, 0, 0, 1.02, 0.98, 1.04);
+    for (let k = 0; k < 9; k++) { const a = (k - 4) / 4, x = Math.sin(a * 1.45), z = -Math.cos(a * 1.45); lock([[x * 0.05, 0.155, z * 0.05 - 0.02], [x * 0.118, 0.07, z * 0.11 - 0.025], [x * 0.135, -0.08, z * 0.15 - 0.035], [x * 0.165, -0.24, z * 0.185 - 0.05], [x * 0.14 + (k % 2 - 0.5) * 0.03, -0.44 + Math.abs(a) * 0.07 - (k % 2) * 0.03, z * 0.2 - 0.05]], [0.03, 0.042, 0.046, 0.038, 0.004], k % 2 ? hs : hw); }
+    S2(s => { lock([[s * 0.016, 0.168, 0.035], [s * 0.088, 0.13, 0.07], [s * 0.132, 0.03, 0.04], [s * 0.148, -0.1, 0.07], [s * 0.155, -0.22, 0.13], [s * 0.135, -0.34, 0.155]], [0.016, 0.024, 0.027, 0.028, 0.024, 0.003], hw); });
+    R.add(ring(0.143, 0.009, 5, 26), 'metal', C.gold, 0, 0.105, -0.002, PI / 2 - 0.1, 0, 0, 1, 1.03, 1).add(gem(0.02, 1.3), 'glow', 0x58b8ff, 0, 0.12, 0.146);
     R.on('weapon'); arcaneStaff(R); R.joint('muzzle', 'weapon', 0, 0.75, 0).add(gem(0.058, 1.55), 'glow', 0x58b8ff);
     return { R, anim: 'cast', muzzle: 'muzzle', spin: 'muzzle' };
   };
