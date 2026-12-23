@@ -12,8 +12,8 @@ var ARENA = {
   castleHalf: 3,                        // borgen er 6 m bred, midt på muren. Bare den kan angripes, ikke muren ved siden av
   broken: { speed: 0.2, dmg: 0.1, taken: 1.5 },   // borgen ødelagt: -80 % fart, -90 % skade, tar 50 % mer skade resten av kampen
   startHp: 100,                         // Commander HP
-  startSupply: 350,                     // Aron 21.12
-  income: function (round) { return 150 + 40 * round; },   // supply etter hver runde (priser 100/200/300/400 siden 22.12)
+  startSupply: 375,                     // Aron 21.12
+  income: function (round) { return 200 + 40 * round; },   // supply etter hver runde (priser 100/200/300/400 siden 22.12)
   deployTime: 45, battleTime: function (round) { return 60 + 10 * round; }, maxRounds: 12,
   techCost: function (type, owned) { return squadCost(type) + 100 * owned; },   // pris på oppgraderinger (Aron 22.12): det samme som uniten koster, og 100 mer for hver oppgradering du allerede har
   maxUnlocked: 6, unlockCost: 75,       // alle units i én pool: start med én type, lås opp flere (maks 6)
