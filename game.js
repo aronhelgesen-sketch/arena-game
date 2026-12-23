@@ -1740,8 +1740,8 @@ function bowAnim(model, e, dt) {
 // ---------- Marksman: armbrøst ----------
 // Én runde følger nedtellingen: skudd med rekyl, senker armbrøsten, drar strengen bakover, henter en bolt i beltet, løfter og sikter.
 // g = hvor høyre hånd holder grepet (sett fra føttene), p = hvor mye armbrøsten peker ned, tw = vri i kroppen, ln = lene
-const XBOW = { kick: 0.02, down: 0.07, pull: 0.2, back: 0.5, fetch: 0.58, bolt: 0.68, up: 0.72, aim: 0.86, idle: 0.79, rest: 0.17, drawn: -0.01 };
-const XAIM = { g: new THREE.Vector3(0.06, 0.66, 0.1), p: 0, tw: 0.6, ln: 0.03 }, XLOW = { g: new THREE.Vector3(0.09, 0.47, 0.1), p: 0.85, tw: 0.2, ln: 0.2 };
+const XBOW = { kick: 0.012, down: 0.1, pull: 0.2, back: 0.5, fetch: 0.58, bolt: 0.68, up: 0.72, aim: 0.86, idle: 0.79, rest: 0.17, drawn: -0.01 };
+const XAIM = { g: new THREE.Vector3(0.1, 0.735, 0.12), p: 0, tw: 0.6, ln: 0.03 }, XLOW = { g: new THREE.Vector3(0.09, 0.47, 0.1), p: 0.85, tw: 0.2, ln: 0.2 };
 const xG = new THREE.Vector3(), xF = new THREE.Vector3(), xH = new THREE.Vector3(), xI = new THREE.Quaternion(), xP = new THREE.Quaternion(), xE = new THREE.Euler();
 function xbowAnim(model, e, dt) {
   const ud = model.userData, B = XBOW, on = fightTime() && e.alive;
@@ -1752,9 +1752,10 @@ function xbowAnim(model, e, dt) {
   const q = ud.q, seg = (a, b) => ease(Math.max(0, Math.min(1, (q - a) / (b - a))));
   const low = q < B.up ? seg(B.down, B.pull) : 1 - seg(B.up, B.aim), kick = q < B.kick ? q / B.kick : 1 - seg(B.kick, B.down), drawn = q < B.kick * 0.5 ? 0 : seg(B.pull, B.back);
   const tug = q > B.pull && q < B.back ? Math.sin((q - B.pull) / (B.back - B.pull) * Math.PI) : 0, k = q < B.down ? kick : 0;
-  xG.lerpVectors(XAIM.g, XLOW.g, low); xG.z -= k * 0.06; const p = XLOW.p * low - k * 0.2;
-  ud.body.rotation.set(XAIM.ln + (XLOW.ln - XAIM.ln) * low - tug * 0.12 - k * 0.1, XAIM.tw + (XLOW.tw - XAIM.tw) * low, 0);
-  if (ud.head) ud.head.rotation.set(low * 0.25, -ud.body.rotation.y * 0.95, (1 - low) * -0.1);
+  xG.lerpVectors(XAIM.g, XLOW.g, low); xG.z -= k * 0.14; xG.y += k * 0.05; const p = XLOW.p * low - k * 0.55;   // tydelig rekyl: armbrøsten slår opp og bakover, og hele kroppen får et dytt (Aron 23.12)
+  ud.body.rotation.set(XAIM.ln + (XLOW.ln - XAIM.ln) * low - tug * 0.12 - k * 0.3, XAIM.tw + (XLOW.tw - XAIM.tw) * low, 0);
+  const fc = e.face || 0; model.position.x = -Math.sin(fc) * k * 0.2; model.position.z = -Math.cos(fc) * k * 0.2;
+  if (ud.head) ud.head.rotation.set(low * 0.25 + k * 0.18, -ud.body.rotation.y * 0.95, (1 - low) * -0.1);
   xI.copy(ud.body.quaternion).invert(); xP.setFromEuler(xE.set(p, 0, 0));
   // høyre arm holder grepet, og armbrøsten peker dit den skal uansett hvordan kroppen er vridd
   const S = ud.swing, L = ud.armL; bA.copy(xG).applyQuaternion(xI).sub(S.position); S.quaternion.setFromUnitVectors(ud.handDir, bA.normalize());

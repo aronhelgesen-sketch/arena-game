@@ -1,6 +1,17 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 16:19', title: 'Unit and upgrade looks', items: [
+    ['Pit Fiend', 'Cracked lava horns like on its card, and slightly lighter red skin. With Infernal Comet the horns are smaller and black.'],
+    ['Dragon', 'Even slimmer body.'],
+    ['Marksman', 'Shoots from the shoulder with much more recoil. The upgraded crossbow is 15% smaller, with grey details.'],
+    ['Shieldbearer', 'Shield Wall gives a rectangular steel shield, the same size as the normal one.'],
+    ['Wolf Pack', 'Blood Hunt makes the claws glow red too.'],
+    ['Ranger', 'The upgraded longbow is 15% larger.'],
+    ['Mortar Team', 'The upgraded cannon is a simple grey cone.'],
+    ['Great Eagle', 'Fewer gold details when upgraded.'],
+    ['Ogre', 'The upgraded club is the same size as the normal one.']
+  ] },
   { v: '23.12 16:06', title: 'Clearer healing and Slayer thrusts', items: [
     ['Slayer', 'With Giant Slayer, every attack is now a thrust.'],
     ['Healing', 'A green beam from the Field Priest, a stronger light and green crosses on the healed unit.'],

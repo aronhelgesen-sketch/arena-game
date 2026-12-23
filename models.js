@@ -332,14 +332,14 @@ window.ArenaModels = (() => {
     R.add(plate([[0.02, -0.045], [0.1, -0.09], [0.15, -0.15], [0.205, -0.03], [0.205, 0.05], [0.16, 0.15], [0.09, 0.07], [0.02, 0.045]], 0.014, 0.014), 'metal', C.steel, 0, 0.39, 0, 0, -PI / 2);
   }
   // up: stor hvit langbue med gull og blader (Piercing Arrows). K = hvor mye lengre buen er; bowAnim i game.js bruker samme tall (userData.bowK)
-  const LONGBOW = 1.5;
+  const LONGBOW = 1.725;
   function bow(R, up) {
     // buen står på tvers av siktelinjen, strengen inn mot kroppen
-    const K = up ? LONGBOW : 1, w = up ? 1.25 : 1;
+    const K = up ? LONGBOW : 1, w = up ? 1.44 : 1;
     const arc = s => tube([[0, 0, 0.05], [0, s * 0.13 * K, 0.065 * w], [0, s * 0.27 * K, 0.01], [0, s * 0.34 * K, -0.05], [0, s * 0.39 * K, up ? 0.0 : -0.03]], [0.021 * w, 0.021 * w, 0.017 * w, 0.009], 7, 14);
     S2(s => R.add(arc(s), 'matte', up ? 0xf6f3ea : C.wood, 0, 0, 0, 0, 0, 0, 1, 1, 1, up ? { grad: 0.12 } : {}).add(box(0.036 * w, 0.05 * w, 0.045 * w, 0.01), 'metal', up ? C.gold : C.steelD, 0, s * 0.16 * K, 0.062, -s * 0.15).add(cone(0.014 * w, 0.05 * w, 6), 'metal', up ? C.gold : C.steel, 0, s * 0.39 * K, up ? 0.01 : -0.03, s > 0 ? 0.5 : PI - 0.5));
     if (up) S2(s => { // gullringer langs buen
-for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005, 0.026], [0.52, -0.045, 0.021]]) R.add(ring(r, 0.0065, 4, 10), 'metal', C.gold, 0, s * y, z, PI / 2);
+for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005, 0.026], [0.52, -0.045, 0.021]]) R.add(ring(r * 1.15, 0.0065, 4, 10), 'metal', C.gold, 0, s * y * 1.15, z, PI / 2);
     });
     for (let k = 0; k < 5; k++) R.add(ring(0.022 * w, 0.007, 4, 8), 'matte', up ? 0x2c5a34 : C.red, 0, -0.045 + k * 0.022, 0.053, PI / 2);
     // strengen er to løse biter (øvre og nedre), og pila er et eget ledd, så bowAnim i game.js kan spenne buen
@@ -361,7 +361,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
   // Marksman med Opening Shot: tung arbalest i svart stål og gull med doble buearmer, kikkert og grove bolter. Strengen har samme mål som på den vanlige.
   function arbalest(R) {
     const K = 0x33363e;
-    R.add(box(0.062, 0.075, 0.56, 0.016), 'matte', 0x3b2416, 0, 0.012, 0.1).add(box(0.06, 0.13, 0.2, 0.022, 0.85), 'matte', 0x3b2416, 0, -0.012, -0.22, 0.12).add(box(0.066, 0.15, 0.026, 0.006), 'metal', C.gold, 0, -0.02, -0.32, 0.12)
+    R.add(box(0.062, 0.075, 0.56, 0.016), 'matte', 0x3b2416, 0, 0.012, 0.1).add(box(0.06, 0.12, 0.13, 0.022, 0.85), 'matte', 0x3b2416, 0, -0.008, -0.165, 0.1).add(box(0.066, 0.135, 0.024, 0.006), 'metal', C.gold, 0, -0.014, -0.235, 0.1)
       .add(box(0.032, 0.014, 0.44, 0.004), 'metal', C.steel, 0, 0.055, 0.15).add(tube([[0, -0.01, -0.02], [0, -0.075, 0.0], [0, -0.062, 0.08]], [0.01, 0.01, 0.007], 5, 8), 'metal', C.gold)
       .add(cyl(0.028, 0.028, 0.08, 10), 'metal', C.gold, 0, 0.045, -0.02, 0, 0, PI / 2).add(box(0.09, 0.1, 0.085, 0.016), 'metal', K, 0, 0.02, 0.35);
     for (const z of [0.05, 0.15, 0.25]) R.add(box(0.07, 0.082, 0.022, 0.005), 'metal', C.gold, 0, 0.012, z);
@@ -383,6 +383,18 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     R.add(plate(mirror([[0, 0], [0.066, 0], [0.066, 0.62], [0.05, 0.75], [0, 0.88]]), 0.014, 0.018), 'metal', 0xc3cad4, 0, 0.12, 0).add(box(0.022, 0.55, 0.05, 0.006), 'metal', C.steelD, 0, 0.4, 0);
   }
   // Mange tynne ringer langs en kurve: riller på horn, viklinger på skaft
+  // Pit Fiend-horn som på kortet: en C av kantete, mørkerød stein med lava i sprekkene og tagger på yttersiden
+  function lavaHorn(R, s) {
+    const pts = [[0.075, 0.075, 0.02], [0.185, 0.05, 0.0], [0.285, 0.115, -0.01], [0.315, 0.235, 0.0], [0.265, 0.34, 0.035], [0.2, 0.425, 0.075]].map(q => [q[0] * s, q[1], q[2]]), rad = [0.05, 0.058, 0.06, 0.05, 0.034, 0.004];
+    const cv = new T.CatmullRomCurve3(pts.map(q => new V3(...q))), Y = new V3(0, 1, 0), mid = new V3(0.12 * s, 0.24, 0.02), N = 10;
+    R.add(tube(pts, rad.map(q => q * 0.93), 8, 24), 'glow', 0xff5a14);
+    for (let k = 0; k < N; k++) {
+      const f = (k + 0.5) / N, c = cv.getPointAt(f), t = cv.getTangentAt(f), q = f * (rad.length - 1), i = Math.min(rad.length - 2, Math.floor(q)), rr = rad[i] + (rad[i + 1] - rad[i]) * (q - i), e = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(Y, t));
+      R.add(cyl(rr * (k ? 1.0 : 0.9), rr * 1.2, 0.041, 6), 'matte', k % 2 ? 0x34120f : 0x451a14, c.x, c.y, c.z, e.x, e.y, e.z, 1, 1, 1, { tip: 0x7a2a1c });
+      if (k < N - 1) { const out = c.clone().sub(mid).setZ(0).normalize().addScaledVector(t, 0.55).normalize(), b = c.clone().addScaledVector(out, rr * 1.15), o = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(Y, out)); R.add(cone(rr * 0.5, rr * (k % 2 ? 1.3 : 2.0), 4), 'matte', 0x4a1a15, b.x, b.y, b.z, o.x, o.y, o.z, 1, 1, 1, { tip: 0xff7a2a }); }
+    }
+    const tp = cv.getPointAt(0.985), tt = cv.getTangentAt(0.98), te = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(Y, tt)); R.add(cone(0.022, 0.1, 5), 'matte', 0x34120f, tp.x, tp.y, tp.z, te.x, te.y, te.z, 1, 1, 1, { tip: 0xff7a2a });
+  }
   function ridges(R, points, radii, cls, hex, n, t = 0.006, from = 0.06, to = 0.8) {
     const cv = new T.CatmullRomCurve3(points.map(p => new V3(...p))), up = new V3(0, 0, 1);
     for (let k = 0; k < n; k++) { const f = from + (to - from) * k / (n - 1), c = cv.getPointAt(f), e = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(up, cv.getTangentAt(f))), q = f * (radii.length - 1), i = Math.min(radii.length - 2, Math.floor(q)), rr = radii[i] + (radii[i + 1] - radii[i]) * (q - i); R.add(ring(rr, t, 5, 12), cls, hex, c.x, c.y, c.z, e.x, e.y, e.z); }
@@ -455,14 +467,15 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     // hodeskalle bundet fast under piggene
     R.add(ball(0.056, 10, 8), 'matte', C.bone, 0, 0.35, 0.145, 0, 0, 0, 1, 1.05, 0.8).add(box(0.055, 0.035, 0.035, 0.01), 'matte', C.bone, 0, 0.3, 0.155); S2(s => R.add(ball(0.015, 6, 5), 'matte', 0x120c08, s * 0.021, 0.352, 0.182));
   }
-  // Shieldbearer med Shield Wall: stort tårnskjold i helt stål, med gullkant, kors, nagler og pigg
-  function towerShield(R) {
-    const o = mirror([[0, -0.31], [0.1, -0.235], [0.18, -0.08], [0.205, 0.12], [0.2, 0.235], [0.1, 0.25], [0, 0.285]]), z = x => -x * x * 1.1;
-    R.add(plate(o, 0.034, 0.02, 1.1), 'metal', 0x7d8692).add(plate(o.map(p => [p[0] * 0.84, p[1] * 0.86]), 0.056, 0.012, 1.1), 'metal', 0xc6ced9, 0, 0, 0.008);
-    const rim = o.concat([o[0]]); for (let k = 0; k < rim.length - 1; k++) { const a = rim[k], b = rim[k + 1]; R.add(tube([[a[0], a[1], z(a[0]) + 0.024], [b[0], b[1], z(b[0]) + 0.024]], [0.013, 0.013], 5, 3), 'metal', C.gold); }
-    R.add(box(0.034, 0.47, 0.024, 0.006), 'metal', 0x6b7480, 0, -0.01, 0.045).add(tube([[-0.165, 0.055, z(0.165) + 0.04], [0, 0.055, 0.046], [0.165, 0.055, z(0.165) + 0.04]], [0.018, 0.018], 6, 10), 'metal', 0x6b7480);
-    R.add(dome(0.075, 0.5, 16, 6), 'metal', 0xe4eaf2, 0, 0.055, 0.04, PI / 2, 0, 0, 1, 0.75, 1).add(ring(0.076, 0.012, 5, 20), 'metal', C.gold, 0, 0.055, 0.045).add(cone(0.026, 0.12, 8), 'metal', 0xe4eaf2, 0, 0.055, 0.14, PI / 2);
-    for (const [x, y] of [[0.075, 0.2], [0.155, 0.185], [0.165, -0.04], [0.115, -0.165], [0.04, -0.235]]) S2(s => R.add(ball(0.014, 6, 5), 'metal', C.gold, s * x, y, 0.046 + z(x)));
+  // Shieldbearer med Shield Wall
+  function towerShield(R) {   // rektangulært, i rent stål, like stort som det vanlige skjoldet (Aron 23.12)
+    const w = 0.172, h = 0.26, z = x => -x * x * 1.1, o = mirror([[0, -h], [w * 0.5, -h], [w - 0.012, -h], [w, -h + 0.012], [w, 0], [w, h - 0.012], [w - 0.012, h], [w * 0.5, h], [0, h]]);
+    R.add(plate(o, 0.034, 0.016, 1.1), 'metal', 0x7d8692).add(plate(o.map(p => [p[0] * 0.84, p[1] * 0.88]), 0.054, 0.01, 1.1), 'metal', 0xc3cbd6, 0, 0, 0.008);
+    for (const y of [-h, h]) R.add(tube([[-w, y, z(w) + 0.022], [-w / 2, y, z(w / 2) + 0.022], [0, y, 0.022], [w / 2, y, z(w / 2) + 0.022], [w, y, z(w) + 0.022]], [0.013, 0.013], 5, 12), 'metal', 0x6b7480);
+    S2(s => R.add(cyl(0.013, 0.013, h * 2, 6), 'metal', 0x6b7480, s * w, 0, z(w) + 0.022));
+    R.add(box(0.03, h * 1.75, 0.022, 0.006), 'metal', 0x6b7480, 0, 0, 0.042); for (const y of [-0.125, 0.125]) R.add(tube([[-w * 0.84, y, z(w * 0.84) + 0.036], [0, y, 0.042], [w * 0.84, y, z(w * 0.84) + 0.036]], [0.012, 0.012], 5, 10), 'metal', 0x6b7480);
+    R.add(dome(0.06, 0.5, 16, 6), 'metal', 0xe4eaf2, 0, 0, 0.04, PI / 2, 0, 0, 1, 0.75, 1).add(ring(0.061, 0.01, 5, 20), 'metal', 0x59616c, 0, 0, 0.044);
+    for (const [x, y] of [[0.155, 0.235], [0.155, 0], [0.155, -0.235], [0.075, 0.235], [0.075, -0.235]]) S2(s => R.add(ball(0.0115, 6, 5), 'metal', 0xe4eaf2, s * x, y, 0.04 + z(x)));
   }
   // Skjold i lagfarge med tykk stålkant, nagler og midtbule. Tegnes i leddet 'shield'.
   function shieldPlate(R, m, trim, emblem) {
@@ -489,7 +502,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     greatHelm(R, C.steel, C.gold, false); R.cloth = 0x5c5852; tabard(R); cape(R, 'matte', 0x7f7d79, 0.54, 0.38);   // ingen blåfarger (Aron 23.12): grå kjortel, skjold i tre som på kortet
     pauldron(R, 'armR', 1, C.steel, C.gold, 1.05); pauldron(R, 'armL', -1, C.steel, C.gold, 1.05);
     R.on('weapon'); sword(R); R.joints.weapon.r = [PI / 2.3, 0, 0];
-    if (up) { R.joint('shield', 'body', -0.23, 0.47, 0.235, 0, -0.2, 0, 1.5); towerShield(R); }
+    if (up) { R.joint('shield', 'body', -0.26, 0.45, 0.2, 0, -0.25, 0, 1.12); towerShield(R); }
     else { R.joint('shield', 'body', -0.26, 0.45, 0.2, 0, -0.25, 0, 1.12); R.cloth = 0x7d4f2a; shieldPlate(R, C.steel, C.gold); }
     return { R, anim: 'sword' };
   };
@@ -531,9 +544,9 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     for (let k = 0; k < 6; k++) R.add(cyl(0.007, 0.007, 0.1, 5), 'matte', C.cream, -0.235 + (k % 3) * 0.024, 0.42, 0.045 + (k > 2 ? 0.026 : 0), 0.1, 0, 0.1).add(box(0.018, 0.035, 0.004, 0.001), 'matte', C.red, -0.24 + (k % 3) * 0.024, 0.45, 0.045 + (k > 2 ? 0.026 : 0), 0.1, 0, 0.1);
     R.add(box(0.08, 0.08, 0.05, 0.015), 'matte', C.leather, 0.17, 0.32, 0.08, 0, 0.7);
     for (const n of ['armL', 'armR']) { R.on(n); for (let k = 0; k < 2; k++) R.add(ring(0.066 - k * 0.006, 0.01, 5, 14), 'matte', V2, 0, -0.03 - k * 0.05, 0, PI / 2); }   // reimer rundt overarmen
-    R.map = null; R.on('weapon'); if (up) { arbalest(R); R.joints.weapon.s = 1.3; } else crossbow(R); R.joints.weapon.r = [0, 0, 0]; R.joints.armR.r = [-1.0, 0, -0.5]; R.joints.hand.r = [1.0, 0, 0.5]; R.joints.armL.r = [-1.2, 0, 0.6];
+    R.map = null; R.on('weapon'); if (up) { R.map = { [C.gold]: 0x7d848e }; arbalest(R); R.map = null; R.joints.weapon.s = 1.105; } else crossbow(R); R.joints.weapon.r = [0, 0, 0]; R.joints.armR.r = [-1.0, 0, -0.5]; R.joints.hand.r = [1.0, 0, 0.5]; R.joints.armL.r = [-1.2, 0, 0.6];
     R.joint('muzzle', 'weapon', 0, 0.07, 0.42);
-    return { R, anim: 'xbow', muzzle: 'muzzle', bowK: up ? 1.3 : 1 };
+    return { R, anim: 'xbow', muzzle: 'muzzle', bowK: up ? 1.105 : 1 };
   };
   DEF.priest = up => {
     const R = human({ torso: 'cloth', cloth: C.white, arms: 'sleeve', sleeve: C.white, boots: C.leather });
@@ -565,12 +578,9 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     R.add(box(0.36, 0.09, 0.09, 0.015), 'matte', C.woodD, 0, 0.16, -0.27).add(box(0.36, 0.09, 0.09, 0.015), 'matte', C.woodD, 0, 0.16, 0.2).add(box(0.28, 0.06, 0.02, 0.006), 'team', C.W, 0, 0.165, 0.26);
     R.joint('barrel', 'gun', 0, up ? 0.4 : 0.36, 0, 0.62);
     if (up) {
-      // lengre løp i svart stål med gullbånd, flammemunning, glo i mellomrommene og to dragehoder langs siden
-      const K = 0x34363d; R.add(lathe([[0, -0.24], [0.1, -0.225], [0.155, -0.14], [0.155, 0.04], [0.128, 0.18], [0.12, 0.42], [0.135, 0.5], [0.19, 0.56], [0.2, 0.62], [0.165, 0.64], [0.125, 0.62], [0.1, 0.5], [0.095, 0.0]], 22), 'metal', K).add(ball(0.05, 10, 8), 'metal', C.gold, 0, -0.26, 0);
-      for (const [y, q] of [[-0.12, 0.166], [0.05, 0.164], [0.22, 0.138], [0.4, 0.134]]) R.add(cyl(q, q, 0.034, 22), 'metal', C.gold, 0, y, 0);
-      R.add(ring(0.195, 0.016, 6, 24), 'metal', C.gold, 0, 0.6, 0, PI / 2).add(cyl(0.098, 0.098, 0.01, 14), 'glow', 0xff5a14, 0, 0.5, 0).add(cyl(0.05, 0.05, 0.42, 10), 'metal', C.steelD, 0, 0.02, 0, 0, 0, PI / 2);
-      for (let k = 0; k < 8; k++) { const q = k * PI / 4; R.add(cone(0.026, 0.12, 5), 'metal', C.gold, Math.cos(q) * 0.205, 0.64, Math.sin(q) * 0.205, Math.sin(q) * 0.5, 0, -Math.cos(q) * 0.5).add(ball(0.015, 6, 5), 'metal', C.steel, Math.cos(q) * 0.166, 0.05, Math.sin(q) * 0.166); }
-      for (let k = 0; k < 4; k++) { const q = k * PI / 2 + PI / 4; R.add(box(0.014, 0.12, 0.014, 0.003), 'glow', 0xff5a14, Math.cos(q) * 0.129, 0.31, Math.sin(q) * 0.129).add(plate([[0, 0], [0.07, 0.05], [0.09, 0.17], [0.03, 0.12], [0, 0.2]], 0.02, 0.009), 'metal', C.gold, Math.cos(q) * 0.12, 0.44, Math.sin(q) * 0.12, 0, -q, 0); }
+      // enkelt, grått løp: en kjegle med rette kanter som smalner mot munningen (Aron 23.12)
+      R.add(lathe([[0, -0.25], [0.18, -0.25], [0.188, -0.235], [0.188, -0.17], [0.09, 0.6], [0.064, 0.6], [0.062, 0.2]], 24), 'metal', 0xa9aeb6).add(cyl(0.196, 0.199, 0.045, 24), 'metal', 0x7a7f87, 0, -0.19, 0).add(cyl(0.101, 0.105, 0.04, 24), 'metal', 0x7a7f87, 0, 0.575, 0);
+      R.add(cyl(0.064, 0.064, 0.01, 14), 'matte', 0x0a0808, 0, 0.602, 0).add(cyl(0.05, 0.05, 0.42, 10), 'metal', C.steelD, 0, 0.02, 0, 0, 0, PI / 2);
     } else {
       R.add(lathe([[0, -0.2], [0.09, -0.19], [0.135, -0.12], [0.135, 0.05], [0.12, 0.2], [0.13, 0.27], [0.165, 0.3], [0.165, 0.37], [0.11, 0.375], [0.095, 0.3], [0.09, 0.0]], 20), 'metal', C.iron);
       for (const y of [-0.08, 0.06, 0.2]) R.add(cyl(0.147, 0.147, 0.036, 20), 'metal', C.steelD, 0, y, 0); for (let k = 0; k < 8; k++) R.add(ball(0.014, 6, 5), 'metal', C.steel, Math.cos(k * PI / 4) * 0.149, 0.06, Math.sin(k * PI / 4) * 0.149);
@@ -678,7 +688,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     }
     // leggene er surret med skinn og pels
     for (const n of ['legL', 'legR']) { R.on(n); for (let k = 0; k < 3; k++) R.add(ring(0.066 - k * 0.003, 0.01, 5, 14), 'matte', k % 2 ? 0x8a6a45 : C.leather, 0, -0.17 - k * 0.028, 0.006, PI / 2 + (k % 2 ? 0.2 : -0.2)); for (let k = 0; k < 8; k++) { const a = k * PI / 4; R.add(cone(0.026, 0.07, 5), 'matte', k % 2 ? F1 : F2, Math.sin(a) * 0.062, -0.265, Math.cos(a) * 0.062, PI - Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35, 1.1, 1, 0.7); } }
-    R.on('weapon'); if (up) warClub(R); else club(R); R.joints.weapon.r = [PI / 2.3, 0, 0]; R.joints.weapon.s = up ? 1.28 : 1.15;
+    R.on('weapon'); if (up) warClub(R); else club(R); R.joints.weapon.r = [PI / 2.3, 0, 0]; R.joints.weapon.s = up ? 0.8 : 1.15;
     return { R, anim: 'sword' };
   };
   DEF.flamepriest = up => {
@@ -747,7 +757,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
       else R.add(tube([[-sx * 0.015, 0.09, 0.03], [sx * 0.012, -0.05, 0.055], [sx * 0.012, -0.17, -0.055], [sx * 0.01, -0.22, -0.075], [sx * 0.01, -H - 0.01, -0.01]], [0.08, 0.082, 0.036, 0.03, 0.03], 8, 12), 'matte', f);
       furSpike(R, sx * 0.02, sz > 0 ? -0.1 : -0.02, sz > 0 ? -0.06 : -0.03, sx * 0.5, 2.3, 0.1, 0.022, d, f);
       R.add(box(0.088, 0.045, 0.12, 0.018), 'matte', d, sx * 0.01, -H - 0.015, 0.03);
-      if (up) for (let k = -1; k < 2; k++) R.add(tube([[0, 0, 0], [0, 0.028, 0.055], [0, 0.0, 0.115], [0, -0.03, 0.14]], [0.019, 0.018, 0.011, 0.001], 6, 8), 'matte', 0xf3e8c8, sx * 0.01 + k * 0.034, -H - 0.012, 0.075, 0, k * 0.22, 0);
+      if (up) for (let k = -1; k < 2; k++) R.add(tube([[0, 0, 0], [0, 0.028, 0.055], [0, 0.0, 0.115], [0, -0.03, 0.14]], [0.019, 0.018, 0.011, 0.001], 6, 8), 'glow', 0xff2c16, sx * 0.01 + k * 0.034, -H - 0.012, 0.075, 0, k * 0.22, 0);
       else for (let k = -1; k < 2; k++) R.add(cone(0.011, 0.05, 5), 'matte', C.bone, sx * 0.01 + k * 0.028, -H - 0.02, 0.105, PI / 2 + 0.35);
     });
     // kropp: dyp brystkasse, smal midje og høye skuldre
@@ -804,11 +814,10 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     for (let k = 0; k < 8; k++) { const f = k / 7; R.add(plate(featherShape(0.076, 0.17), 0.01, 0.006), 'matte', cov[k % 2], s * len * (0.08 + f * 0.8), 0.045, 0.045 - f * 0.02, -PI / 2 + 0.1, 0, -s * (0.05 + f * 0.7), 1, 1, 1, { grad: 0.2 }); }
   }
   DEF.owl = up => {
-    const f = up ? 0xf4f0e6 : 0x67401f, d = up ? 0xd99a26 : 0x2e1b10, G = C.gold, R = new Rig(); R.joint('body', 'root', 0, 0, 0, 0, 0, 0, 1.25);
+    const f = up ? 0xf4f0e6 : 0x67401f, d = up ? 0xcbbf9f : 0x2e1b10, G = C.gold, R = new Rig(); R.joint('body', 'root', 0, 0, 0, 0, 0, 0, 1.25);
     R.add(tube([[0, 0.2, -0.27], [0, 0.23, -0.1], [0, 0.27, 0.08], [0, 0.39, 0.17]], [0.06, 0.15, 0.17, 0.09], 14, 14), 'matte', f);
     for (let k = 0; k < 20; k++) { const row = k / 5 | 0, a = (k % 5 - 2) * 0.42 + (row % 2) * 0.2; R.add(plate(featherShape(0.075, 0.13), 0.01, 0.006), 'matte', up ? (row % 2 ? 0xffffff : 0xe9dfc8) : row % 2 ? 0x8a5a34 : 0x9c6a3e, Math.sin(a) * 0.155, 0.17 + row * 0.055, 0.12 + Math.cos(a) * 0.05 + row * 0.012, PI + 0.35, a * 0.8, 0, 0.95); }
     for (let k = 0; k < 7; k++) R.add(plate(featherShape(0.08, 0.3 - Math.abs(k - 3) * 0.02), 0.01, 0.006), 'matte', C.white, (k - 3) * 0.022, 0.2 - Math.abs(k - 3) * 0.006, -0.23, -PI / 2 - 0.18, 0, -(k - 3) * 0.16, 1, 1, 1, { tip: up ? d : 0xffffff });
-    if (up) R.add(ring(0.105, 0.025, 6, 18), 'metal', G, 0, 0.365, 0.145, PI / 2 + 0.9);
     // beina er et eget ledd, så klørne kan strekkes fram i angrepet
     R.joint('claws', 'body', 0, 0.14, -0.02);
     S2(s => { R.add(ball(0.066, 10, 8), 'matte', f, s * 0.08, -0.01, 0, 0, 0, 0, 0.9, 1.3, 1).add(tube([[s * 0.08, 0.09, -0.02], [s * 0.085, 0.0, 0.03]], [0.026, 0.022], 7, 4), 'matte', C.gold, 0, -0.14, 0.02); for (let k = -1; k < 3; k++) { const a = k < 2 ? k * 0.55 : PI; R.add(tube([[s * 0.085, 0, 0.03], [s * 0.085 + Math.sin(a) * 0.05, 0.005, 0.03 + Math.cos(a) * 0.06], [s * 0.085 + Math.sin(a) * 0.07, -0.05, 0.03 + Math.cos(a) * 0.085]], [0.019, 0.02, 0.004], 6, 6), 'matte', C.gold, 0, -0.14, 0.02).add(cone(0.014, 0.065, 6), 'matte', 0x3a3336, s * 0.085 + Math.sin(a) * 0.073, -0.195, 0.05 + Math.cos(a) * 0.09, PI); } });
@@ -816,11 +825,10 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     for (let k = 0; k < 3; k++) R.add(plate(featherShape(0.045, 0.11), 0.01, 0.006), 'matte', C.white, (k - 1) * 0.035, 0.07, -0.07, -1.2, 0, -(k - 1) * 0.3);
     R.add(tube([[0, 0.0, 0.09], [0, 0.012, 0.17], [0, -0.03, 0.225], [0, -0.085, 0.225]], [0.046, 0.042, 0.026, 0.003], 8, 12), 'matte', 0xf2ab1c).add(box(0.05, 0.02, 0.09, 0.008), 'matte', 0xc47e12, 0, -0.045, 0.14, 0.15);
     S2(s => R.add(gem(0.019, 0.8), 'glow', 0xffb81f, s * 0.064, 0.022, 0.085).add(box(0.07, 0.02, 0.04, 0.008), 'matte', C.cream, s * 0.062, 0.05, 0.085, 0.1, s * 0.5, s * 0.32));
-    S2(s => { R.joint('wing' + s, 'body', s * 0.12, 0.36, 0.04); featherWing(R, s, f, d, 0.78, up ? [0xe2b04a, 0xfffaf0] : undefined); if (up) R.add(tube([[s * 0.02, 0.05, 0.06], [s * 0.3, 0.105, 0.1], [s * 0.6, 0.08, 0.075], [s * 0.8, 0.02, -0.02]], [0.02, 0.03, 0.022, 0.004], 7, 12), 'metal', G).add(gem(0.032, 1.4), 'glow', 0xffe08a, s * 0.3, 0.125, 0.115, PI / 2); });
-    if (up) {   // gullplate på brystet, gullkrone av fjær og gullringer rundt beina
+    S2(s => { R.joint('wing' + s, 'body', s * 0.12, 0.36, 0.04); featherWing(R, s, f, d, 0.78, up ? [0xe4d9bd, 0xfffaf0] : undefined); });
+    if (up) {   // liten gullplate på brystet og en smal gullring rundt hodet, hvit fjærkrone (Aron 23.12: mindre gull)
       R.on('body').add(plate(mirror([[0, -0.13], [0.06, -0.06], [0.105, 0.03], [0.07, 0.07], [0, 0.05]]), 0.016, 0.01, 2), 'metal', G, 0, 0.3, 0.232, -0.35).add(gem(0.03, 1.5), 'glow', 0xffe08a, 0, 0.31, 0.25);
-      R.on('head').add(ring(0.106, 0.011, 5, 20), 'metal', G, 0, 0.045, -0.005, PI / 2 - 0.25); for (let k = 0; k < 5; k++) R.add(plate(featherShape(0.045, 0.2 - Math.abs(k - 2) * 0.03), 0.01, 0.006), 'metal', G, (k - 2) * 0.03, 0.085 - Math.abs(k - 2) * 0.008, -0.04, -0.85, 0, -(k - 2) * 0.28);
-      R.on('claws'); S2(s => R.add(ring(0.032, 0.012, 5, 12), 'metal', G, s * 0.083, -0.09, 0.02, PI / 2));
+      R.on('head').add(ring(0.106, 0.011, 5, 20), 'metal', G, 0, 0.045, -0.005, PI / 2 - 0.25); for (let k = 0; k < 5; k++) R.add(plate(featherShape(0.045, 0.2 - Math.abs(k - 2) * 0.03), 0.01, 0.006), 'matte', C.white, (k - 2) * 0.03, 0.085 - Math.abs(k - 2) * 0.008, -0.04, -0.85, 0, -(k - 2) * 0.28);
     }
     return { R, swing: 'head', anim: 'talon', wings: true, slow: 0.25 };
   };
@@ -840,7 +848,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     const f = up ? 0x26242b : 0xa92c1c, d = up ? 0x0e0d11 : 0x4b120e, be = up ? 0x4d4650 : 0xe0a350, ho = up ? 0x17151a : C.bone, fi = up ? 0xff1a0a : 0xff6a14, ti = up ? 0xc01810 : 0xe07a30, R = new Rig(); R.joint('body', 'root', 0, 0, 0, 0, 0, 0, 1.4);
     // Slankere (Aron 23.12): kroppen klemmes sammen mot ryggraden, beina og hodet bare i bredden
     const SP = [[-1.08, 0.4], [-0.88, 0.31], [-0.64, 0.29], [-0.38, 0.35], [-0.1, 0.44], [0.16, 0.5], [0.36, 0.53], [0.6, 0.53]], mid = z => { let k = 0; while (k < SP.length - 2 && z > SP[k + 1][0]) k++; const [a, b] = [SP[k], SP[k + 1]], t = Math.max(0, Math.min(1, (z - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * t; };
-    const slim = (x, y, z) => [x * 0.68, mid(z) + (y - mid(z)) * 0.78, z]; R.warp = slim;
+    const slim = (x, y, z) => [x * 0.55, mid(z) + (y - mid(z)) * 0.68, z]; R.warp = slim;
     // Bygd som en proto-drake (Aron 23.12): framoverlent kropp, kort nakke, enormt underbitt, to kraftige bein, vinger som armer og piggklubbe på halen
     R.add(tube([[0, 0.4, -1.08], [0.04, 0.31, -0.88], [0, 0.29, -0.64], [0, 0.35, -0.38], [0, 0.44, -0.1], [0, 0.5, 0.16], [0, 0.53, 0.36], [0, 0.53, 0.52]], [0.06, 0.058, 0.09, 0.165, 0.245, 0.27, 0.215, 0.165], 14, 34), 'matte', f);
     R.add(ball(0.2, 14, 10), 'matte', f, 0, 0.62, 0.1, 0, 0, 0, 1.35, 0.75, 1.15);   // pukkel av skuldermuskler
@@ -852,7 +860,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     // halen ender i en klubbe med pigger
     R.add(rock(0.095, 4, 1), 'matte', d, 0, 0.42, -1.12); for (const [x, y, rx, rz] of [[1, 0, 0, -1.57], [-1, 0, 0, 1.57], [0, 1, 0, 0], [0.7, 0.7, -0.5, -0.8], [-0.7, 0.7, -0.5, 0.8], [0, 0, -1.57, 0]]) R.add(cone(0.032, 0.17, 6), 'matte', ho, x * 0.13, 0.42 + y * 0.13, -1.12 - (x || y ? 0 : 0.15), rx, 0, rz, 1, 1, 1, { tip: ti });
     // to kraftige bakbein med grove klør
-    R.warp = (x, y, z) => [x * 0.76, y, z];
+    R.warp = (x, y, z) => [x * 0.68, y, z];
     S2(s => { const z = -0.12; R.add(tube([[s * 0.17, 0.38, z], [s * 0.27, 0.25, z + 0.08], [s * 0.24, 0.12, z - 0.05], [s * 0.24, 0.04, z + 0.02]], [0.12, 0.1, 0.05, 0.05], 9, 12), 'matte', f).add(box(0.12, 0.05, 0.15, 0.02), 'matte', d, s * 0.24, 0.02, z + 0.06); for (let k = -1; k < 2; k++) R.add(tube([[s * 0.24 + k * 0.042, 0.03, z + 0.11], [s * 0.24 + k * 0.055, 0.04, z + 0.18], [s * 0.24 + k * 0.058, -0.03, z + 0.225]], [0.026, 0.022, 0.002], 6, 7), 'matte', ho); R.add(cone(0.022, 0.09, 5), 'matte', ho, s * 0.24, 0.02, z - 0.06, -PI / 2 - 0.4); });
     // hode: bredt og flatt med tung panne, kort butt snute og en kjeve som stikker lenger fram enn overmunnen
     R.joint('head', 'body', 0, 0.55, 0.62, 0.05); R.warp = (x, y, z) => [x * 0.84, y * 0.92, z];
@@ -869,12 +877,12 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     });
     for (let k = -1; k < 2; k++) R.add(cone(0.03, 0.17 - Math.abs(k) * 0.04, 5), 'matte', d, k * 0.055, 0.17, -0.08, -0.75, 0, -k * 0.3, 1, 1, 1, { tip: ti });
     R.joint('muzzle', 'head', 0, -0.04, 0.34);
-    S2(s => { R.warp = slim; R.on('body').add(ball(0.12, 10, 8), 'matte', f, s * 0.2, 0.6, 0.12, 0, 0, 0, 1.1, 0.9, 1.1); R.warp = null; R.joint('wing' + s, 'body', s * 0.14, 0.6, 0.12); skinWing(R, s, 0.98, d, up ? 0x351417 : 0xc4562a, up ? 0x8a8290 : C.bone); R.add(tube([[0, 0, 0], [s * 0.2, 0.035, 0.08], [s * 0.42, 0.09, 0.1]], [0.08, 0.062, 0.042], 8, 10), 'matte', f); });
+    S2(s => { R.warp = slim; R.on('body').add(ball(0.12, 10, 8), 'matte', f, s * 0.2, 0.6, 0.12, 0, 0, 0, 1.1, 0.9, 1.1); R.warp = null; R.joint('wing' + s, 'body', s * 0.115, 0.585, 0.12); skinWing(R, s, 0.98, d, up ? 0x351417 : 0xc4562a, up ? 0x8a8290 : C.bone); R.add(tube([[0, 0, 0], [s * 0.2, 0.035, 0.08], [s * 0.42, 0.09, 0.1]], [0.08, 0.062, 0.042], 8, 10), 'matte', f); });
     if (up) { R.warp = slim; R.on('body'); for (const [x, y, z, a] of [[0.235, 0.55, 0.26, 0.5], [0.26, 0.45, 0.02, -0.4], [0.2, 0.4, -0.25, 0.4]]) S2(s => R.add(box(0.014, 0.12, 0.014, 0.003), 'glow', 0xff1a0a, s * x, y, z, a, 0, s * 0.35)); }   // glo i sprekkene langs siden
     return { R, swing: 'head', swingAmt: 0.3, muzzle: 'muzzle', wings: true, slow: 0.25 };
   };
   DEF.pitfiend = up => {
-    const f = 0x84200f, d = 0x2c0e0b, ho = 0x3a1a18, R = human({ skin: f, torso: 'bare', arms: 'bare', legs: 'bare', arm: 1.1, wide: 0.98, scale: 1.46, glove: f, face: false, belt: false });
+    const f = 0xa5382a, d = 0x351310, R = human({ skin: f, torso: 'bare', arms: 'bare', legs: 'bare', arm: 1.1, wide: 0.98, scale: 1.46, glove: f, face: false, belt: false });
     R.joints.head.p = [0, 0.73, 0.1];
     // bryst med glosprekker, ryggpigger, hale
     R.on('body').add(ball(0.14, 14, 9), 'matte', f, 0, 0.65, -0.03, 0, 0, 0, 1.2, 0.68, 0.82); for (const [x, y, a, l] of [[0, 0.53, 0, 0.17], [0.05, 0.6, -0.9, 0.1], [-0.05, 0.6, 0.9, 0.1], [0.045, 0.49, 0.8, 0.08], [-0.045, 0.49, -0.8, 0.08], [0.11, 0.55, 0.2, 0.08], [-0.11, 0.55, -0.2, 0.08]]) R.add(box(0.014, l, 0.014, 0.004), 'glow', 0xff5a12, x, y, 0.15 - x * x * 3.2, 0.05, 0, a);
@@ -885,14 +893,13 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     R.on('head').add(ball(0.105, 14, 11), 'matte', f, 0, 0.035, 0, 0, 0, 0, 0.98, 1.05, 1).add(box(0.13, 0.08, 0.1, 0.03), 'matte', f, 0, -0.025, 0.06).add(box(0.085, 0.022, 0.03, 0.006), 'glow', 0xff7a1a, 0, -0.012, 0.104).add(box(0.15, 0.03, 0.05, 0.012), 'matte', d, 0, 0.072, 0.082); for (let k = 0; k < 4; k++) R.add(cone(0.01, 0.034, 5), 'matte', C.bone, -0.033 + k * 0.022, -0.01, 0.12, k % 2 ? 0 : PI);
     S2(s => {
       R.add(gem(0.021, 0.75), 'glow', 0xffc22a, s * 0.042, 0.045, 0.1).add(cone(0.02, 0.06, 5), 'matte', d, s * 0.05, -0.09, 0.07, PI);
-      if (!up) { R.add(tube([[s * 0.07, 0.09, 0.02], [s * 0.18, 0.12, -0.01], [s * 0.255, 0.21, 0.01], [s * 0.24, 0.32, 0.05], [s * 0.15, 0.39, 0.09]], [0.052, 0.052, 0.044, 0.028, 0.003], 8, 18), 'matte', ho, 0, 0, 0, 0, 0, 0, 1, 1, 1, { tip: 0xff7a2a }).add(cone(0.022, 0.07, 5), 'matte', ho, s * 0.265, 0.13, 0, 0, 0, -s * 1.7).add(cone(0.02, 0.065, 5), 'matte', ho, s * 0.3, 0.235, 0.015, 0, 0, -s * 1.2); return; }
-      // Infernal Comet: store, riflete horn som svinger ut, opp og fram, med tagger, og et mindre par under
-      const M1 = [[0.07, 0.085, 0.01], [0.2, 0.1, -0.05], [0.34, 0.18, -0.05], [0.41, 0.34, 0.0], [0.36, 0.5, 0.09], [0.24, 0.6, 0.17]].map(q => [q[0] * s, q[1], q[2]]), R1 = [0.06, 0.066, 0.06, 0.046, 0.028, 0.002];
-      R.add(tube(M1, R1, 9, 28), 'matte', 0x2a1614, 0, 0, 0, 0, 0, 0, 1, 1, 1, { tip: 0xffa050 }); ridges(R, M1, R1, 'matte', 0x4a2a24, 13, 0.0085);
-      for (const [x, y, z, l, a] of [[0.27, 0.1, -0.06, 0.1, 2.5], [0.4, 0.2, -0.04, 0.12, 1.9], [0.465, 0.34, 0.0, 0.11, 1.45], [0.42, 0.48, 0.07, 0.08, 1.0]]) R.add(cone(0.026, l, 6), 'matte', 0x17100f, s * x, y, z, 0, 0, -s * a, 1, 1, 1, { tip: 0xe8a060 });
-      const M2 = [[0.085, 0.03, -0.02], [0.17, 0.0, -0.04], [0.2, -0.08, 0.02], [0.16, -0.13, 0.11]].map(q => [q[0] * s, q[1], q[2]]), R2 = [0.034, 0.034, 0.024, 0.002];
-      R.add(tube(M2, R2, 7, 14), 'matte', 0x2a1614, 0, 0, 0, 0, 0, 0, 1, 1, 1, { tip: 0xe8a060 }); ridges(R, M2, R2, 'matte', 0x4a2a24, 6, 0.006);
-      R.add(ring(0.066, 0.013, 5, 14), 'metal', C.gold, s * 0.12, 0.09, -0.015, 0, PI / 2, 0);
+      if (!up) { lavaHorn(R, s); return; }
+      // Infernal Comet: riflete, sorte horn som svinger ut, opp og fram, med tagger, og et mindre par under (Aron 23.12: mindre, sorte, uten gull)
+      const HS = 0.82, BK = 0x141216, BR = 0x2b282e, M1 = [[0.07, 0.085, 0.01], [0.2, 0.1, -0.05], [0.34, 0.18, -0.05], [0.41, 0.34, 0.0], [0.36, 0.5, 0.09], [0.24, 0.6, 0.17]].map(q => [(0.07 + (q[0] - 0.07) * HS) * s, 0.085 + (q[1] - 0.085) * HS, q[2] * HS]), R1 = [0.054, 0.058, 0.052, 0.04, 0.024, 0.002];
+      R.add(tube(M1, R1, 9, 28), 'matte', BK); ridges(R, M1, R1, 'matte', BR, 13, 0.0075);
+      for (const [x, y, z, l, a] of [[0.27, 0.1, -0.06, 0.1, 2.5], [0.4, 0.2, -0.04, 0.12, 1.9], [0.465, 0.34, 0.0, 0.11, 1.45], [0.42, 0.48, 0.07, 0.08, 1.0]]) R.add(cone(0.022, l * HS, 6), 'matte', BK, s * (0.07 + (x - 0.07) * HS), 0.085 + (y - 0.085) * HS, z * HS, 0, 0, -s * a);
+      const M2 = [[0.085, 0.03, -0.02], [0.155, 0.005, -0.035], [0.18, -0.06, 0.015], [0.15, -0.105, 0.09]].map(q => [q[0] * s, q[1], q[2]]), R2 = [0.03, 0.029, 0.02, 0.002];
+      R.add(tube(M2, R2, 7, 14), 'matte', BK); ridges(R, M2, R2, 'matte', BR, 6, 0.005);
     });
     for (const n of ['armL', 'armR']) { const s = n === 'armL' ? -1 : 1; R.on(n); for (let k = 0; k < 3; k++) R.add(cone(0.028, 0.12 - k * 0.02, 6), 'matte', d, s * (0.05 + k * 0.03), 0.07 - k * 0.045, 0, 0, 0, -s * (0.5 + k * 0.45), 1, 1, 1, { tip: 0xff7a30 }); for (let k = -1; k < 2; k++) R.add(cone(0.014, 0.07, 5), 'matte', 0x1d1210, k * 0.032, -0.33, 0.055, PI - 0.2); R.add(ring(0.082, 0.014, 5, 14), 'metal', C.black, 0, -0.18, 0.018, PI / 2); }
     if (up) {
@@ -903,7 +910,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     } else {
       R.joint('muzzle', 'armR', 0, -0.36, 0.13).add(ball(0.062, 12, 9), 'glow', 0xff6a14).add(cone(0.05, 0.13, 7), 'glow', 0xffa52a, 0, 0.07, 0).add(cone(0.026, 0.09, 6), 'glow', 0xffa52a, 0.04, 0.05, 0.01, 0, 0, -0.4).add(cone(0.026, 0.09, 6), 'glow', 0xffa52a, -0.04, 0.05, 0.01, 0, 0, 0.4);
     }
-    S2(s => { R.joint('wing' + s, 'body', s * 0.1, 0.7, -0.15); R.joint('wingIn' + s, 'wing' + s, 0, 0, 0, 0.55, s * 0.35, s * 0.35); skinWing(R, s, 0.72, d, 0x6a1a12, C.bone); });
+    S2(s => { R.joint('wing' + s, 'body', s * 0.1, 0.7, -0.15); R.joint('wingIn' + s, 'wing' + s, 0, 0, 0, 0.55, s * 0.35, s * 0.35); skinWing(R, s, 0.72, d, 0x82281e, C.bone); });
     return { R, anim: 'cast', muzzle: 'muzzle', wings: true, swingBase: -0.35, slow: 0.25, glowA: up ? 0.34 : undefined }   // slow: farten på vinger og bein, 0.25 = 75 % roligere;
   };
   // Gargoyle: levende steinstatue. Lutende kropp, flaggermusvinger, horn, hale og glødende røde øyne (muzzle = mellom øynene, laseren kommer derfra)
