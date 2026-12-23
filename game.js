@@ -2976,7 +2976,8 @@ document.addEventListener('keydown', ev => {
 const STEP = 1 / 30;
 // Avslutningen etter slaget (phase 'strike') spilles av i samme fart som kampen
 const fightTime = () => G.phase === 'battle' || G.phase === 'strike', playSpeed = () => fightTime() ? G.speed * lateBoost() : 1;
-const lateBoost = () => G.phase === 'battle' && G.battle && G.battle.maxT - G.battle.t <= 15 ? 2 : 1;
+// Dobbel fart mot slutten av slaget: de siste LATE sekundene på klokka (Aron 23.12: 35, før 15). Bare avspillingen går fortere, utfallet er det samme.
+const LATE = 35, lateBoost = () => G.phase === 'battle' && G.battle && G.battle.maxT - G.battle.t <= LATE ? 2 : 1;
 let last = performance.now(), clock = 0, hudT = 0;
 // Går spillet tregt i tre sekunder på rad, skrus kvaliteten ned ett hakk: først lavere oppløsning, så uten skygger
 const QUAL = { step: 0, from: 0, n: 0, prev: 0 };
@@ -3003,7 +3004,7 @@ function frame(now) {
     G.timer -= dt;
     if (G.timer <= 0 && !G.ready) startBattle();
   } else if (G.phase === 'battle') {
-    // de siste 15 sekundene av kampen går dobbelt så fort (bare avspillingen, selve kampen regnes likt)
+    // de siste sekundene av kampen (LATE) går dobbelt så fort (bare avspillingen, selve kampen regnes likt)
     G.acc += dt * G.speed * lateBoost();
     let n = 0;
     while (G.acc >= STEP && n++ < 20) { G.acc -= STEP; G.battle.step(STEP); }
