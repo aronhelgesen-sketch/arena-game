@@ -452,15 +452,18 @@ Battle.prototype.step = function (dt) {
     if (e.tauntT > 0 && e.tauntBy.alive && !tooClose(e, e.tauntBy)) e.target = e.tauntBy;
     else if (!e.target || !e.target.alive || e.retarget <= 0 || tooClose(e, e.target)) {
       e.retarget = 0.4;
-      var best = null, bd = 1e9, near = null, nd = 1e9, hit = null, hd = 1e9, fort = this.castles[1 - e.side];   // near = nærmeste på samme side av banen
+      var best = null, bd = 1e9, near = null, nd = 1e9, hit = null, hd = 1e9, air = null, ad = 1e9, fort = this.castles[1 - e.side];   // near = nærmeste på samme side av banen
       for (var j = 0; j < ents.length; j++) {
         var t = ents[j]; if (!t.alive || t.side === e.side || t.stealthT > 0 || !canHit(e, t) || tooClose(e, t)) continue;
         var dd = d2(e, t); if (dd < bd) { bd = dd; best = t; }
+        if (e.def.huntsFlying && t.flying && dd < ad) { ad = dd; air = t; }
         if (dd < nd && Math.abs(t.x - e.x) <= ARENA.castleLane) { nd = dd; near = t; }
         if (dd < hd) { var rh = e.range + t.radius + e.radius * 0.5; if (dd <= rh * rh) { hd = dd; hit = t; } }   // kan slås herfra, uten å gå
       }
       // siden er ryddet: gå løs på borgen. De som alt slår på den, snur bare for fiender som er helt inntil.
-      if (!fort.alive || e.speed <= 0) e.target = best;
+      // Great Eagle (Aron 23.12): flygende fiender først, uansett hvor på banen de er
+      if (air) { if (e.path && e.goal.alive && e.goal.flying && !(e.goal.stealthT > 0) && d2(e, air) > 9) e.target = e.goal; else { e.target = air; e.path = null; } }
+      else if (!fort.alive || e.speed <= 0) e.target = best;
       else if (e.target === fort) e.target = near && nd < ARENA.castleGuard * ARENA.castleGuard ? near : fort;
       else if (hit) { e.target = hit; e.path = null; }
       else if (e.path && e.goal.alive && !(e.goal.stealthT > 0) && !tooClose(e, e.goal)) e.target = e.goal;   // på vei rundt en hindring: hold på målet
@@ -611,6 +614,7 @@ Battle.prototype.findWay = function (e) {
       if (ax * ax + az * az < m2 && block[cz * nx + cx] !== 1) block[cz * nx + cx] = v;
     }
   }
+  if (e.def.huntsFlying && goals.some(function (o) { return o.flying; })) goals = goals.filter(function (o) { return o.flying; });
   if (e.target === fort) goals.push(fort);
   if (!goals.length) return;
   var s = Math.max(0, Math.min(nz - 1, Math.floor((e.z + 2) / WAY))) * nx + Math.max(0, Math.min(nx - 1, Math.floor(e.x / WAY)));

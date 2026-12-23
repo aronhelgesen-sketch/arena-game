@@ -57,7 +57,7 @@ var DATA = {
       hp: 180, dmg: 17, cd: 3.0, burst: 3, burstGap: 0.25, range: 9, speed: 1.6, size: 0.95, splash: 1.5, groundOnly: true, model: 'mortar', art: 'art/mortar-shell.jpg',
       techs: [{ id: 'airburst', name: 'Airburst', desc: 'Every 5 s each mortar also fires a powerful shell at a flying enemy (4x the damage of a normal shell). It hits all flying enemies within 3 squares and has double range', airburst: 4, airburstR: 3, airburstRange: 2, airburstCd: 5 }] },
     priest: { name: 'Field Priest', role: 'Healer', dmgType: 'Spell', armor: 'Light', cost: 100,
-      hp: 150, dmg: 25, cd: 1.33, range: 6, speed: 2.0, size: 0.75, heal: 44.4, healCd: 2.5, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg',
+      hp: 150, dmg: 25, cd: 1.33, range: 6, speed: 2.0, size: 0.75, heal: 44.4, healCd: 2.08, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg',
       techs: [{ id: 'ward', name: 'Holy Ward', desc: 'Healed units get a magic shield for 5 s that absorbs damage equal to the heal', ward: 1, wardDur: 5 }] },
     greatsword: { name: 'Slayer', role: 'Melee DPS', dmgType: 'Physical', armor: 'Light', cost: 200,
       hp: 525, dmg: 157, cd: 2.14, range: 1.1, speed: 2.0, size: 1.1, model: 'greatsword', art: 'art/greatsword-blade.jpg',
@@ -82,8 +82,8 @@ var DATA = {
     marksman: { name: 'Marksman', role: 'Long range DPS', dmgType: 'Physical', armor: 'Medium', cost: 300,
       hp: 300, dmg: 245, cd: 4.21, range: 15, speed: 1.8, size: 1.0, model: 'marksman', art: 'art/marksman-crossbow2.jpg',
       techs: [{ id: 'opening', name: 'Opening Shot', desc: 'The first shot each Marksman fires at a new target deals +100% damage', firstShot: 1 }] },
-    owl: { name: 'Great Eagle', role: 'Flying melee DPS (+50% damage vs flying)', dmgType: 'Physical', armor: 'Light', cost: 300, flying: true,
-      hp: 525, dmg: 54, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, model: 'owl', art: 'art/greateagle-wings.jpg',
+    owl: { name: 'Great Eagle', role: 'Flying melee DPS (attacks flying units first, +50% damage vs flying)', dmgType: 'Physical', armor: 'Light', cost: 300, flying: true,
+      hp: 525, dmg: 54, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, huntsFlying: true, model: 'owl', art: 'art/greateagle-wings.jpg',
       techs: [{ id: 'vanish', name: 'Vanish', desc: 'At 25% HP the eagle fades and regains 60% of its HP: all enemies lose it as a target and cannot pick it for 5 s. Once per battle', vanish: 0.25, vanishDur: 5, vanishHeal: 0.6 }] },
 
     // ---- Ash Order ----
