@@ -273,6 +273,15 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 #lMsg{margin:12px 0 0;min-height:1.4em;color:var(--gold);font-weight:700;font-size:16px}
 @media(max-width:560px){#lTeams{gap:8px}#lTeams .seat{flex-direction:column;align-items:flex-start;gap:4px;padding:8px 10px}#lobby .code b{font-size:32px}}
 
+/* winrates */
+#rates button.on{border-image-source:var(--btnon);color:#ffeab4}#rates h1{text-align:center}#rates .go{justify-content:center}
+#rates .lrow{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:14px}#rSum{text-align:center;margin:6px 0 0}
+#rTable{width:100%;border-collapse:collapse;margin:16px 0 14px;font-variant-numeric:tabular-nums}#rTable th,#rTable td{padding:5px 8px;border-top:1px solid #33373e;text-align:right}#rTable th:first-child{text-align:left;font-weight:700}#rTable thead th{border-top:0;color:var(--dim);font-size:14px}
+#rTable tbody th div{display:flex;align-items:center;gap:10px;font-size:17px}#rTable i{flex:none;width:36px;height:36px;background:center/cover;border-radius:3px}
+#rTable td b{display:inline-block;min-width:3.1em;font-size:18px}#rTable td small{display:inline-block;min-width:2.6em;margin-left:6px;font-size:13px;color:var(--dim)}#rTable td.by b{color:#f3d793}#rTable tr.none{opacity:.5}
+#rTable thead button{min-height:44px;padding:0 8px;margin-right:-8px;background:none;border:0;box-shadow:none;clip-path:none;color:var(--dim);font-size:14px;font-weight:700}#rTable thead th.by button{color:#f3d793}#rTable thead th.by button::after{content:"\25BE";margin-left:5px}
+@media(max-width:560px){#rTable th,#rTable td{padding:5px 3px}#rTable tbody th div{font-size:14px;gap:6px;line-height:1.15}#rTable i{width:28px;height:28px}#rTable td b{font-size:16px;min-width:0}#rTable td small{display:block;margin:0;font-size:12px}#rTable thead button{font-size:12.5px;padding:0 3px;margin-right:-3px;white-space:normal}}
+
 /* patch notes */
 #bPatch.new::after{content:"New";margin-left:9px;padding:1px 7px;font-size:12px;background:#b3261e;color:#fff;text-shadow:none}
 #pList{text-align:left;margin:14px 0 18px}#pList section{border-top:1px solid #33373e;padding:14px 2px 10px}#pList h2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 8px;font-size:22px;text-align:left}#pList h2::before,#pList h2::after{display:none}
@@ -367,6 +376,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
         <button id="bGo" class="primary">Play 1 vs 1</button>
         <button id="bGo2">2 vs 2 with AI teammate</button>
         <button id="bToNet">Play with friends</button>
+        <button id="bRates">Win rates</button>
         <button id="bPatch">Patch notes</button>
       </div>
       <!-- skjult for nå (Aron 23.12): fjern style for å vise feltet igjen -->
@@ -412,6 +422,17 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
   </div>
 </div>
 
+<div class="ov" id="rates" hidden>
+  <div class="box">
+    <h1>Win rates</h1>
+    <p id="rSum"></p>
+    <div class="lrow"><button data-rmode="all" class="on">All</button><button data-rmode="1v1">1 vs 1</button><button data-rmode="2v2">2 vs 2</button></div>
+    <table id="rTable"></table>
+    <p class="small">Used: share of players who had the unit on the field. Small numbers: how many players, matches and battles the percentages are based on. Only online matches between real players count. You and your friends share results when you are in the same lobby.</p>
+    <div class="go"><button id="bRatesX" class="primary">Back</button></div>
+  </div>
+</div>
+
 <div class="ov" id="lobby" hidden>
   <div class="box">
     <h1>Lobby</h1>
@@ -440,15 +461,16 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "23.12 15:12";</script>
-<script src="data.js?v=1798035136"></script>
-<script src="sim.js?v=1798035136"></script>
-<script src="battle.js?v=1798035136"></script>
+<script>var GAME_VERSION = "23.12 15:29";</script>
+<script src="data.js?v=1798036170"></script>
+<script src="sim.js?v=1798036170"></script>
+<script src="battle.js?v=1798036170"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1798035136"></script>
-<script src="patchnotes.js?v=1798035136"></script>
-<script src="models.js?v=1798035136"></script>
-<script src="game.js?v=1798035136"></script>
+<script src="net-web.js?v=1798036170"></script>
+<script src="patchnotes.js?v=1798036170"></script>
+<script src="stats.js?v=1798036170"></script>
+<script src="models.js?v=1798036170"></script>
+<script src="game.js?v=1798036170"></script>
 </body>
 </html>

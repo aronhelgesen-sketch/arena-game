@@ -2542,7 +2542,7 @@ function startMatch(seed, mode) {
 // Går ut midt i en online-kamp: det er et tap, og de andre får beskjed med en gang
 function quitOnline() {
   if (!G.online || G.phase === 'end' || !NET.room) return false;
-  endElo(0); NET.room.presence({ quit: G.seed }); return true;
+  endElo(0); statEnd(1 - SIDE()); NET.room.presence({ quit: G.seed }); return true;
 }
 window.addEventListener('pagehide', quitOnline);
 function toMenu() { netLeave(quitOnline() ? 700 : 0); clearMatch(); }
@@ -2655,6 +2655,7 @@ function endBattle() {
   G.armies.forEach(a => a.supply += inc);
   G.last = (won ? 'you won the battle. ' : lost ? foe + ' won the battle. ' : 'time ran out. ') + us + ' lost ' + res.dmg[meS] + ' HP, ' + foe + ' lost ' + res.dmg[opS] + ' HP.';
   if (res.winner >= 0) G.wins[res.winner]++;
+  statBattle(res.winner);
   G.round++;
   if (G.armies.some(a => a.hp <= 0) || G.round >= A.maxRounds) return endMatch();
   toast((won ? 'Battle won! ' : lost ? 'Battle lost. ' : 'Draw. ') + '+' + inc + ' gold' + (ups.length ? ' · Ready to rank up: ' + ups.map(u => DATA.units[u.p.type].name).join(', ') : ''));
@@ -2667,6 +2668,7 @@ function endMatch() {
   // Går en motstander ut med vilje, vinner du. Går lagkameraten ut, eller ryker forbindelsen, teller kampen ikke for deg.
   const quit = G.left && Number.isInteger(G.quitter) ? G.armies[G.quitter] : null, foeQuit = !!quit && quit.side !== SIDE();
   const score = foeQuit ? 1 : G.left ? null : me.hp > ai.hp ? 1 : me.hp < ai.hp ? 0 : 0.5;
+  statEnd(quit ? 1 - quit.side : G.left ? 'x' : me.hp === ai.hp ? 'd' : me.hp > ai.hp ? SIDE() : 1 - SIDE());
   $('eTitle').textContent = score === null ? 'Match over' : score === 1 ? 'Victory' : score ? 'Draw' : 'Defeat';
   const elo = endElo(score), who = quit ? nameOf(G.quitter) || (foeQuit ? 'An opponent' : 'Your teammate') : '';
   $('eElo').hidden = !G.online;
@@ -2696,6 +2698,53 @@ function openPatch() {
   $('start').hidden = true; $('patch').hidden = false; $('patch').scrollTop = 0;
   if (PATCH[0]) store.set('arenaPatch', PATCH[0].v); $('bPatch').classList.remove('new');
 }
+// ---------- Winrates ----------
+// Hver online-kamp lagres i nettleseren (stats.js). Det finnes ingen server, så spillere i samme lobby bytter kamper de mangler med hverandre.
+// Bare ekte spilleres hærer telles, og bare kamper med minst én ekte spiller på hvert lag. Kamper mot AI ville gjort tallene skjeve.
+const STATS = window.ArenaStats, STAT = { mode: 'all', sort: 'match', i: 0, sent: '', heard: {} };
+let statLog = null;
+const statList = () => statLog || (statLog = STATS.merge(store.get('arenaMatches'), []));
+function statAdd(L) {
+  const old = statList(), now = STATS.merge(old, L); if (STATS.hash(now) === STATS.hash(old)) return;
+  statLog = now; store.set('arenaMatches', now); if (!$('rates').hidden) renderRates();
+}
+function statStart(d) {
+  G.stat = [0, 1].every(s => G.human.some(i => i % 2 === s)) ? { t: Number.isFinite(d.t) ? Math.floor(d.t) : Date.now(), seats: d.roster.map(p => p ? {} : null), n: 0 } : null;
+}
+function statBattle(winner) {   // kalles etter hvert slag: hvilke units hver spiller hadde på banen, og om laget vant
+  if (!G.stat) return; G.stat.n++;
+  G.armies.forEach((a, i) => { const o = G.stat.seats[i]; if (o) new Set(a.placed.map(p => p.type)).forEach(id => { const q = o[id] || (o[id] = [0, 0]); q[0]++; q[1] += winner < 0 ? 1 : winner === a.side ? 2 : 0; }); });
+}
+function statEnd(win) {   // win: 0 eller 1 = laget som vant, 'd' = uavgjort, 'x' = forbindelsen røk
+  const q = G.stat; G.stat = null; if (!q || !q.n) return;
+  statAdd([STATS.pack(G.seed.toString(36) + q.t.toString(36), q.t, G.mode, win, q.seats)]);
+}
+// Deling: alle viser et fingeravtrykk av lista si. Er noen ulike, sendes kampene i små biter til alle har det samme. Aldri midt i en kamp.
+function statSync() {
+  if (!NET.room || (G.online && G.phase !== 'end')) return;
+  const L = statList(), all = NET.room.peers().filter(p => !p.sameTab && p.kind !== 'agent' && p.presence && typeof p.presence.lh === 'string');
+  for (const p of all) {
+    const log = p.presence.log; if (!Array.isArray(log) || !log.length) continue;
+    const key = String(p.presence.ln) + p.presence.lh; if (STAT.heard[p.peer] === key) continue;
+    STAT.heard[p.peer] = key; statAdd(log.slice(0, 16));
+  }
+  const now = statList(), lh = STATS.hash(now), differ = all.some(p => p.presence.lh !== lh);
+  if (!differ || !now.length) { if (STAT.sent !== lh || STAT.log) { STAT.sent = lh; STAT.log = false; NET.room.presence({ lh, log: null }); } return; }
+  const pages = Math.ceil(now.length / 16), k = STAT.i++ % pages; STAT.sent = lh; STAT.log = true;
+  NET.room.presence({ lh, ln: STAT.i, log: now.slice(k * 16, k * 16 + 16) });
+}
+setInterval(statSync, 900);
+const RATE_COLS = [['use', 'Used', 'Share of players who had this unit on the field'], ['match', 'Match wins', 'Share of matches won by players who used this unit'], ['battle', 'Battle wins', 'Share of single battles won with this unit on the field']];
+function renderRates() {
+  const T = STATS.table(statList(), STAT.mode, allUnits()), key = STAT.sort, v = o => o[key] === null || !o.used ? -1 : o[key];
+  const rows = T.rows.sort((a, b) => v(b) - v(a) || b.used - a.used || DATA.units[a.id].name.localeCompare(DATA.units[b.id].name));
+  document.querySelectorAll('[data-rmode]').forEach(b => b.classList.toggle('on', b.dataset.rmode === STAT.mode));
+  $('rSum').textContent = T.matches ? T.matches + (T.matches === 1 ? ' online match' : ' online matches') + (T.matches < 20 ? '. The numbers get more reliable with more matches.' : '') : 'No online matches yet. Play one with a friend, and it shows up here.';
+  const cell = (x, n, k) => `<td class="${k === key ? 'by' : ''}">${x === null || !n ? '<span>–</span>' : `<b>${Math.round(x * 100)}%</b><small>${n}</small>`}</td>`;
+  $('rTable').innerHTML = `<thead><tr><th>Unit</th>${RATE_COLS.map(([k, t, tip]) => `<th class="${k === key ? 'by' : ''}"${k === key ? ' aria-sort="descending"' : ''}><button data-rsort="${k}" data-tip="${tip}">${t}</button></th>`).join('')}</tr></thead><tbody>`
+    + rows.map(o => { const d = DATA.units[o.id]; return `<tr class="${o.used ? '' : 'none'}"><th><div><i style="background-image:url(${d.art})"></i>${d.name}</div></th>${cell(T.players ? o.use : null, T.players && o.used, 'use')}${cell(o.match, o.m, 'match')}${cell(o.battle, o.b, 'battle')}</tr>`; }).join('') + '</tbody>';
+}
+function openRates() { $('start').hidden = true; $('rates').hidden = false; $('rates').scrollTop = 0; renderRates(); }
 // ---------- Elo ----------
 // Én rating for både 1 mot 1 og 2 mot 2 (Aron 23.12). Den teller bare i online-kamper der alle plassene er ekte spillere, aldri mot AI.
 // Det finnes ingen egen server, så ratingen lagres i nettleseren til hver spiller og vises til de andre gjennom rommet.
@@ -2790,7 +2839,7 @@ async function netOpen(role, code) {
   renderLobby('Connecting…');
   let room; try { room = await NET.api.join('arena-' + code); } catch (e) { if (token === NET.token) { toMenu(); netStatus('Could not open the lobby. Try again.'); } return; }
   if (token !== NET.token) { try { await room.leave(); } catch (e) {} return; }   // spilleren gikk ut mens det koblet til
-  NET.room = room;
+  NET.room = room; STAT.sent = ''; STAT.heard = {};
   room.presence({ v: 1, at: 'lobby', role, name: NET.name, elo: myElo().r, bid: browserId(), mode: NET.mode, seats: [], want: null, lready: false, go: false, round: -1, ready: false, ver: window.GAME_VERSION || '' });
   room.onPeers(() => netCheck());
   netCheck();
@@ -2863,7 +2912,7 @@ function netStart() {
   const seed = Math.floor(Math.random() * 1e9), rng = makeRng(seed);
   for (let i = 0; i < starts.length; i++) if (starts[i] === -1) starts[i] = Math.floor(rng() * 2);
   const at = roster.map(id => id && (netPeer(id) || {}).presence), elos = at.map(q => q ? cleanElo(q.elo) : null);
-  const d = { go: true, mode: NET.mode, seed, roster, starts, elos, ranked: isRanked() };
+  const d = { go: true, mode: NET.mode, seed, roster, starts, elos, ranked: isRanked(), t: Date.now() };
   NET.room.presence(d);
   startOnlineMatch(d);
 }
@@ -2873,8 +2922,8 @@ function startOnlineMatch(d) {
   G.roster = d.roster; G.me = d.roster.indexOf(me.peer);
   G.human = d.roster.map((p, i) => p ? i : -1).filter(i => i >= 0);
   G.seed = NET.played = d.seed; G.round = 0; G.last = null; G.rng = makeRng(d.seed + 1);
-  startElo(d);
-  NET.lready = false; NET.room.presence({ at: 'match', lready: false, ready: false, round: -1, army: null, plan: null });
+  startElo(d); statStart(d);
+  NET.lready = false; NET.room.presence({ at: 'match', log: null, lready: false, ready: false, round: -1, army: null, plan: null });
   setupArmies(G.mode, d.starts.map(i => i >= 0 ? i : null));
   $('lobby').hidden = true; $('start').hidden = true; $('end').hidden = true;
   $('bRestart').hidden = G.online;   // online kan ikke én spiller starte på nytt alene, bare gå ut
@@ -3038,6 +3087,10 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bRnd') $('seed').value = newSeed();
   else if (b.id === 'bPatch') openPatch();
   else if (b.id === 'bPatchX') { $('patch').hidden = true; $('start').hidden = false; }
+  else if (b.id === 'bRates') openRates();
+  else if (b.id === 'bRatesX') { $('rates').hidden = true; $('start').hidden = false; }
+  else if (b.dataset.rmode) { STAT.mode = b.dataset.rmode; renderRates(); }
+  else if (b.dataset.rsort) { STAT.sort = b.dataset.rsort; renderRates(); }
   else if (b.id === 'bHost') netOpen('host', Math.random().toString(36).slice(2, 7));
   else if (b.dataset.lmode) { if (NET.role === 'host' && NET.room) { NET.mode = b.dataset.lmode; netCheck(); } }
   else if (b.dataset.seat) takeSeat(+b.dataset.seat);

@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
-// Nye endringer legges i en blokk med v: '23.12 15:12'. release.sh bytter NEXT ut med versjonsnummeret.
+// Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 15:29', title: 'Win rates', items: [
+    ['New', 'Win rates in the main menu: how often each unit is used and how often it wins in online matches.'],
+    ['Sharing', 'Results are saved in your browser and shared with friends in the same lobby. Matches from before this update are not included.']
+  ] },
   { v: '23.12 15:12', title: 'New looks and patch notes', items: [
     ['New', 'This page: every update is now listed here.'],
     ['Dragon', 'Rebuilt as a heavy proto-drake with a massive jaw, two legs and a spiked tail.'],
