@@ -1,6 +1,12 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 00:49', title: 'Damage when projectiles land', items: [
+    ['Big Blast', 'The larger radius now also works on Airburst (Mortar Team), Infernal Comet (Pit Fiend) and Sunder Armor (Cinder Knight).'],
+    ['Projectiles', 'Arrows, bolts, fireballs, shells and boulders now deal their damage when they land, not when they are fired.'],
+    ['Catapult', 'Shatter now removes all armor instead of half, and gives +50% damage instead of +75%.'],
+    ['Cards', 'Smaller pictures for Mortar Team, Marksman and Wolf Pack.'],
+  ] },
   { v: '24.12 00:26', title: 'Hide the bonus cards', items: [
     ['Cards', 'Hide cards lets you look at your units before you choose. Choose a card brings them back.'],
     ['Cards', 'Bonus cards now look like the unit cards.'],

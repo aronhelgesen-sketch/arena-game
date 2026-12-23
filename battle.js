@@ -70,7 +70,7 @@ var CARDS = [
   { id: 'mastersmith', name: 'Master Smith', kind: 'Economy', tech: 0.6, desc: 'Unit upgrades cost 40% less gold.' },
   { id: 'twinshot', name: 'Twin Shot', kind: 'Combat', twin: 0.4, need: function (d, id) { return id === 'crossbowman' || id === 'marksman'; }, desc: 'Rangers and Marksmen fire an extra arrow at the nearest other enemy. It deals 40% damage.' },
   { id: 'tailwind', name: 'Tailwind', kind: 'Combat', speed: 1.3, hp: 1.35, need: function (d) { return !!d.flying; }, desc: 'Flying units move 30% faster and have 35% more HP.' },
-  { id: 'bigblast', name: 'Big Blast', kind: 'Combat', splash: 1.4, need: function (d) { return !!d.splash; }, desc: 'Units with area damage hit a 40% larger radius.' },
+  { id: 'bigblast', name: 'Big Blast', kind: 'Combat', splash: 1.4, need: function (d, id, army) { return !!d.splash || !!army && techsOf(id).some(function (t) { return (t.cometR || t.sunder) && army.hasTech(id, t.id); }); }, desc: 'Units with area damage hit a 40% larger radius. Also works on Airburst, Infernal Comet and Sunder Armor.' },
   { id: 'battlefury', name: 'Battle Fury', kind: 'Combat', rapid: 1.35, need: MELEE, desc: 'Melee units attack 35% faster.' },
   { id: 'irondiscipline', name: 'Iron Discipline', kind: 'Combat', hp: 1.35, need: function (d) { return d.armor === 'Heavy'; }, desc: 'Units with Heavy armor have 35% more HP.' }
 ];
@@ -80,7 +80,7 @@ function cardRound(round) { return (round + 1) % 3 === 0; }
 function cardMods(army, type) {
   var d = DATA.units[type], m = { hp: 1, speed: 1, rapid: 1, splash: 1, twin: 0 };
   (army.cards || []).forEach(function (id) {
-    var c = cardOf(id); if (!c.need || !c.need(d, type)) return;
+    var c = cardOf(id); if (!c.need || !c.need(d, type, army)) return;
     m.hp *= c.hp || 1; m.speed *= c.speed || 1; m.rapid *= c.rapid || 1; m.splash *= c.splash || 1; m.twin += c.twin || 0;
   });
   return m;
@@ -93,7 +93,7 @@ function drawCards(army, seed, round) {
     if (army.cards.indexOf(c.id) >= 0 || c.id === 'recruiter' && (army.recruit || army.unlocked.length >= ARENA.maxUnlocked)) return false;
     return !(c.id === 'traderoute' && round > 2);   // bare i runde 3 (Aron 23.12): senere er det for lite igjen av matchen
   });
-  var fits = function (c) { return !c.need || army.unlocked.some(function (id) { return c.need(DATA.units[id], id); }); };
+  var fits = function (c) { return !c.need || army.unlocked.some(function (id) { return c.need(DATA.units[id], id, army); }); };
   return L.filter(fits).concat(L.filter(function (c) { return !fits(c); })).slice(0, 3).map(function (c) { return c.id; });
 }
 
@@ -234,6 +234,7 @@ Battle.prototype.reset = function () {
       var pack = d.pack || 1, n = squadSize(p.type) * pack, fp = footprint(p.type);
       var T = {}; techsOf(p.type).forEach(function (t) { if (A.hasTech(p.type, t.id)) Object.assign(T, t); });   // egenskapene fra kjøpte oppgraderinger
       var M = cardMods(A, p.type);        // bonuser fra kort
+      if (T.airburstR) T.airburstR *= M.splash; if (T.cometR) T.cometR *= M.splash; if (T.sunder) T.sunder *= M.splash;   // Big Blast gjelder også Airburst, Infernal Comet og Sunder Armor (Aron 24.12), T er en kopi
       for (var k = 0; k < n; k++) {
         var c = cellCenter(A.side, p.gx + (k % fp.w), p.gz + Math.floor(k / fp.w) % fp.h, A.slot);
         var hp = Math.round(s.hp / pack * M.hp);
@@ -250,7 +251,7 @@ Battle.prototype.reset = function () {
       }
     });
   });
-  this.entities = out; this.born = []; this.bornN = 0; this.falling = [];   // falling = kometer på vei ned
+  this.entities = out; this.born = []; this.bornN = 0; this.falling = []; this.balls = [];   // falling = kometer på vei ned, balls = prosjektiler i lufta
   // borgene har full HP i hver kamp
   var round = 0; this.armies.forEach(function (A) { A.placed.forEach(function (p) { if (p.round > round) round = p.round; }); });
   this.maxT = ARENA.battleTime(round);   // maks tid: 60 s i runde 1, 10 s mer for hver runde
@@ -276,11 +277,10 @@ Battle.prototype.start = function (round) {
 
 // Skade-multiplikator: armor demper Physical, magic armor demper Spell (DATA.matrix + DATA.magicArmor)
 // sundered (Cinder Knight-tech): all armor er borte (Aron 23.12). Magic armor er noe annet og virker fortsatt.
-// shattered (Catapult-tech): armor demper bare halvparten så mye. De to virker sammen.
+// shattered (Catapult-tech): all armor er borte resten av kampen (Aron 24.12, før halvparten).
 function dmgMult(type, def, sundered, shattered) {
   var row = DATA.matrix[type] || DATA.matrix.Physical, m = row[def.armor];
-  if (sundered) m = 1;
-  if (shattered) m = 1 - (1 - m) / 2;
+  if (sundered || shattered) m = 1;
   if (type === 'Spell' && def.magicArmor) m *= 1 - DATA.magicArmor;
   return m;
 }
@@ -411,14 +411,71 @@ Battle.prototype.twinShot = function (e) {
     var d = d2(e, o), r = e.range + o.radius + e.radius * 0.5; if (d < bd && d <= r * r) { bd = d; t = o; }
   });
   if (!t) return;
-  this.events.push({ k: 'shot', from: e, to: t, x: t.x, z: t.z, twin: true });
-  this.damage(e, t, e.dmg * e.twin);
+  this.events.push({ k: 'shot', from: e, to: t, x: t.x, z: t.z, twin: true, ball: this.launch(e, t, t.x, t.z, flyTime(e, t), hitOne(e.dmg * e.twin)) });
 };
+
+// ---------- Prosjektiler (Aron 24.12) ----------
+// Skaden kommer når prosjektilet lander, ikke når det skytes. Det følger målet sitt, så det treffer selv om målet går.
+// Dør målet underveis, lander det der målet falt: piler treffer da ingen, mens granater og steiner fortsatt treffer alle som står i nærheten.
+var SHOT_SPEED = { marksman: 55, crossbowman: 20, priest: 20, dragon: 14, pitfiend: 14, mortar: 9, catapult: 9 };   // ruter i sekundet
+function flyTime(e, p) {
+  if (e.range < 2 || e.type === 'gargoyle') return 0;   // nærkamp og laser treffer med en gang
+  if (e.type === 'flamepriest') return 0.45;            // Archmages kometer faller fra himmelen, like fort uansett avstand
+  return Math.max(0.08, Math.sqrt(d2(e, p)) / (SHOT_SPEED[e.type] || 20));
+}
+Battle.prototype.launch = function (from, to, x, z, fly, hit) {
+  var b = { from: from, to: to, x: x, z: z, fly: fly, t: fly, hit: hit };
+  if (fly > 0) this.balls.push(b); else hit.call(this, b);
+  return b;
+};
+Battle.prototype.stepBalls = function (dt) {
+  var landed = [];
+  this.balls = this.balls.filter(function (b) {
+    if (!b.to.castle && b.to.alive) { b.x = b.to.x; b.z = b.to.z; }
+    return (b.t -= dt) > 0 || !landed.push(b);
+  });
+  for (var i = 0; i < landed.length; i++) landed[i].hit.call(this, landed[i]);
+};
+// Airburst: alle flygende fiender innen r. Samles først, så nye småfigurer (Gargoyles som deler seg) ikke treffes av samme skudd.
+function hitAir(dmg, r) {
+  return function (b) {
+    var L = this.entities.filter(function (o) { return o.alive && o.side !== b.from.side && o.flying && d2(o, b) <= r * r; });
+    for (var i = 0; i < L.length; i++) this.damage(b.from, L[i], dmg);
+  };
+}
+// Områdeskade rundt nedslaget
+function hitArea(dmg, r) {
+  return function (b) {
+    var e = b.from;
+    for (var s = 0; s < this.entities.length; s++) {
+      var o = this.entities[s];
+      if (o.alive && o.side !== e.side && (o === b.to || o.flying === b.to.flying) && d2(o, b) <= r * r) {
+        if (e.tech.shatter && !o.shattered) { o.shattered = true; this.events.push({ k: 'shatter', e: o }); }   // Shatter (Catapult-tech): gjelder også treffet selv
+        this.damage(e, o, dmg);
+      }
+    }
+    if (e.tech.bounce) this.bounce(e, b.to);
+  };
+}
+// Ett mål. pierce = Piercing Arrows: ignorerer all armor, og pila spretter videre til fienden nærmest den som ble truffet
+function hitTarget(dmg, bonus, pierce) {
+  return function (b) {
+    var e = b.from, t = b.to; if (!t.alive) return;
+    e.pierce = pierce; this.damage(e, t, dmg, false, false, bonus); e.pierce = false;
+    if (!pierce) return;
+    var nb = null, nbd = 1e9;
+    this.entities.forEach(function (o) { if (o !== t && o.alive && o.side !== e.side && !(o.stealthT > 0) && canHit(e, o) && d2(o, t) < nbd) { nbd = d2(o, t); nb = o; } });
+    if (nb) this.events.push({ k: 'ricochet', from: e, x: t.x, z: t.z, flying: t.flying, to: nb, ball: this.launch(e, nb, nb.x, nb.z, Math.max(0.12, Math.sqrt(nbd) / 16), function (c) { e.pierce = true; this.damage(e, c.to, e.dmg); e.pierce = false; }) });
+  };
+}
+function hitWall(dmg) { return function (b) { this.hitCastle(b.from, b.to, dmg); }; }
+function hitOne(dmg) { return function (b) { this.damage(b.from, b.to, dmg); }; }
 Battle.prototype.step = function (dt) {
   if (!this.active) return;
   var ents = this.entities, self = this;
   this.t += dt;
   for (var fc = this.falling.length - 1; fc >= 0; fc--) if ((this.falling[fc].t -= dt) <= 0) this.landComet(this.falling.splice(fc, 1)[0]);
+  this.stepBalls(dt);
   for (var i = 0; i < ents.length; i++) {
     var e = ents[i];
     if (!e.alive) { e.deadT = (e.deadT || 0) + dt; continue; }
@@ -465,9 +522,9 @@ Battle.prototype.step = function (dt) {
       if (e.airT <= 0) {
         var ab = null, abd = Math.pow(e.range * (e.tech.airburstRange || 1), 2);
         for (var ai2 = 0; ai2 < ents.length; ai2++) { var ao = ents[ai2]; if (ao.alive && ao.side !== e.side && ao.flying && !(ao.stealthT > 0) && d2(ao, e) <= abd) { abd = d2(ao, e); ab = ao; } }
-        if (ab) { e.airT = e.tech.airburstCd; e.atk = 0.25; this.events.push({ k: 'airburst', from: e, to: ab, x: ab.x, z: ab.z, r: e.tech.airburstR });
-          var abHit = ents.filter(function (o) { return o.alive && o.side !== e.side && o.flying && d2(o, ab) <= e.tech.airburstR * e.tech.airburstR; });   // samles først, så nye småfigurer (Gargoyles som deler seg) ikke treffes av samme skudd
-          for (var ah = 0; ah < abHit.length; ah++) this.damage(e, abHit[ah], e.dmg * e.tech.airburst);
+        if (ab) {
+          e.airT = e.tech.airburstCd; e.atk = 0.25;
+          this.events.push({ k: 'airburst', from: e, to: ab, x: ab.x, z: ab.z, r: e.tech.airburstR, ball: this.launch(e, ab, ab.x, ab.z, Math.max(0.3, Math.sqrt(abd) / 16), hitAir(e.dmg * e.tech.airburst, e.tech.airburstR)) });
         }
       }
     }
@@ -605,8 +662,7 @@ Battle.prototype.step = function (dt) {
       // Mortar: flere skudd tett etter hverandre i hvert angrep, så en lengre pause
       if (e.def.burst) { e.shotN = (e.shotN || 0) + 1; if (e.shotN < e.def.burst) e.cdT = e.def.burstGap; else { e.shotN = 0; e.cdT -= e.def.burstGap * (e.def.burst - 1); } }
       if (t3.castle) {
-        this.events.push({ k: 'shot', from: e, to: { castle: true, x: aimX, z: t3.z, flying: false }, x: aimX, z: t3.z, splash: e.def.splash });
-        this.hitCastle(e, t3, e.dmg * (e.def.castleMult || 1));
+        this.events.push({ k: 'shot', from: e, to: { castle: true, x: aimX, z: t3.z, flying: false }, x: aimX, z: t3.z, splash: e.def.splash, ball: this.launch(e, t3, aimX, t3.z, flyTime(e, { x: aimX, z: t3.z }), hitWall(e.dmg * (e.def.castleMult || 1))) });
         if (e.twin) { e.twinT = 0.12; e.twinAt = t3; }
         continue;
       }
@@ -615,30 +671,14 @@ Battle.prototype.step = function (dt) {
       if (e.tech.maxHpHit && ++e.swings % e.tech.maxHpEvery === 0) { bonus = t3.maxHp * e.tech.maxHpHit; this.events.push({ k: 'giant', from: e, to: t3, x: t3.x, z: t3.z, n: Math.round(bonus) }); }
       if (e.def.splash) {
         var r = e.def.splash * (e.tech.splashMult || 1) * (e.splashUp || 1);   // Earthshaker (Ogre-tech) gir større radius
-        for (var s = 0; s < ents.length; s++) {
-          var o = ents[s];
-          if (o.alive && o.side !== e.side && (o === t3 || o.flying === t3.flying) && d2(o, t3) <= r * r) {
-            if (e.tech.shatter && !o.shattered) { o.shattered = true; this.events.push({ k: 'shatter', e: o }); }   // Shatter (Catapult-tech): gjelder også treffet selv
-            this.damage(e, o, e.dmg);
-          }
-        }
-        this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, splash: r });
-        if (e.tech.bounce) this.bounce(e, t3);
+        this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, splash: r, ball: this.launch(e, t3, t3.x, t3.z, flyTime(e, t3), hitArea(e.dmg, r)) });
       } else {
         // Piercing Arrows (Ranger-tech): hvert fjerde skudd ignorerer all armor og spretter videre
         // Opening Shot (Marksman-tech): det første skuddet hver skytter gir en ny fiende, gjør ekstra skade
         var first = !!e.tech.firstShot && e.shotAt.indexOf(t3.id) < 0; if (first) e.shotAt.push(t3.id);
-        e.pierce = !!e.tech.pierceEvery && ++e.swings % e.tech.pierceEvery === 0;
-        this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, pierce: e.pierce, first: first });
+        var pierce = !!e.tech.pierceEvery && ++e.swings % e.tech.pierceEvery === 0;
+        this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, pierce: pierce, first: first, ball: this.launch(e, t3, t3.x, t3.z, flyTime(e, t3), hitTarget(e.dmg * (first ? 1 + e.tech.firstShot : 1), bonus, pierce)) });
         if (e.twin) { e.twinT = 0.12; e.twinAt = t3; }
-        this.damage(e, t3, e.dmg * (first ? 1 + e.tech.firstShot : 1), false, false, bonus);
-        // den gjennomborende pila spretter videre til fienden nærmest den som ble truffet
-        if (e.pierce) {
-          var nb = null, nbd = 1e9;
-          for (var pj = 0; pj < ents.length; pj++) { var po = ents[pj]; if (po !== t3 && po.alive && po.side !== e.side && !(po.stealthT > 0) && canHit(e, po) && d2(po, t3) < nbd) { nbd = d2(po, t3); nb = po; } }
-          if (nb) { this.events.push({ k: 'ricochet', from: e, x: t3.x, z: t3.z, flying: t3.flying, to: nb }); this.damage(e, nb, e.dmg); }
-        }
-        e.pierce = false;
       }
     }
   }
@@ -743,8 +783,7 @@ Battle.prototype.bounce = function (e, first) {
   var to = this.entities.filter(function (o) { return o.alive && o !== first && o.side !== e.side && !(o.stealthT > 0) && canHit(e, o) && d2(o, first) >= min && d2(o, first) <= max; })
     .map(function (o) { return { o: o, d: d2(o, first) }; }).sort(function (a, b) { return a.d - b.d || (a.o.id < b.o.id ? -1 : 1); }).slice(0, e.tech.bounce).map(function (q) { return q.o; });
   if (!to.length) return;
-  this.events.push({ k: 'bounce', from: e, x: first.x, z: first.z, flying: first.flying, to: to.map(function (o) { return { x: o.x, z: o.z, flying: o.flying }; }) });
-  to.forEach(function (o) { self.damage(e, o, e.dmg * e.tech.bounceDmg); });
+  this.events.push({ k: 'bounce', from: e, x: first.x, z: first.z, flying: first.flying, to: to.map(function (o) { return self.launch(e, o, o.x, o.z, Math.max(0.08, Math.sqrt(d2(o, first)) / 13), hitOne(e.dmg * e.tech.bounceDmg)); }) });
 };
 
 // Hopp til den svakeste fienden innen rekkevidde. Selve angrepet kommer når ulven lander.
@@ -907,7 +946,7 @@ function aiCard(me, round, rng) {
     if (id === 'recruiter') v = 175;
     if (c.price) v = me.unlocked.some(function (u) { return squadCost(u) === c.price.from; }) ? 40 * left : 60;
     if (c.tech) v = 60 * Math.min(left, 5);
-    if (c.need) v = me.placed.reduce(function (a, p) { return a + (c.need(DATA.units[p.type], p.type) ? squadCost(p.type) * p.level : 0); }, 0) * 0.35;
+    if (c.need) v = me.placed.reduce(function (a, p) { return a + (c.need(DATA.units[p.type], p.type, me) ? squadCost(p.type) * p.level : 0); }, 0) * 0.35;
     v *= 0.85 + rng() * 0.3; if (v > bs) { bs = v; best = id; }
   });
   me.giveCard(best, round);
