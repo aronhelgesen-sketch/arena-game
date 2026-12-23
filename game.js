@@ -2486,7 +2486,7 @@ function setupArmies(mode, starts) {
   const layout = n === 1 ? [[0, 0], [1, 0]] : [[0, 0], [1, 0], [0, 1], [1, 1]];
   G.armies = layout.map(([side, slot]) => new Army(side, null, slot));
   G.armies.forEach((a, i) => { const packs = startPacks(G.seed); if (starts[i] != null) a.giveStart(packs[starts[i]]); else a.offer = packs; });   // AI-ene har alt valgt, spillere får valget
-  G.maxHp = n === 1 ? A.startHp : A.startHp * 1.5;
+  G.maxHp = A.startHp;
   G.armies.forEach(a => a.hp = G.maxHp);
   G.wins = [0, 0];
   G.battle = new Battle(G.armies);
