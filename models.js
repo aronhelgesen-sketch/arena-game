@@ -35,8 +35,8 @@ window.ArenaModels = (() => {
     metal: new T.MeshStandardMaterial({ vertexColors: true, map: scratchTex, roughness: 0.36, metalness: 0.78, envMapIntensity: 1.15 }),
     team: new T.MeshStandardMaterial({ vertexColors: true, map: brushTex, roughness: 0.75, color: CLOTH })
   };
-  const glowMats = {};
-  const glowMat = hex => glowMats[hex] || (glowMats[hex] = new T.MeshStandardMaterial({ color: new T.Color(hex).convertSRGBToLinear().multiplyScalar(0.35), emissive: new T.Color(hex).convertSRGBToLinear(), emissiveIntensity: 1, roughness: 0.5 }));
+  const glowMats = {}, HALF = new Set([0xff2c17]);   // HALF: farger som lyser halvparten så sterkt (ulveklør, Aron 23.12)
+  const glowMat = hex => glowMats[hex] || (glowMats[hex] = new T.MeshStandardMaterial({ color: new T.Color(hex).convertSRGBToLinear().multiplyScalar(0.35), emissive: new T.Color(hex).convertSRGBToLinear(), emissiveIntensity: HALF.has(hex) ? 0.5 : 1, roughness: 0.5, userData: { k: HALF.has(hex) ? 0.5 : 1 } }));
   // Speiling i metall: et lite, malt himmelrom som bare brukes til refleksjoner
   function makeEnv(renderer) {
     const sc = new T.Scene();
@@ -765,7 +765,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
       else R.add(tube([[-sx * 0.015, 0.09, 0.03], [sx * 0.012, -0.05, 0.055], [sx * 0.012, -0.17, -0.055], [sx * 0.01, -0.22, -0.075], [sx * 0.01, -H - 0.01, -0.01]], [0.08, 0.082, 0.036, 0.03, 0.03], 8, 12), 'matte', f);
       furSpike(R, sx * 0.02, sz > 0 ? -0.1 : -0.02, sz > 0 ? -0.06 : -0.03, sx * 0.5, 2.3, 0.1, 0.022, d, f);
       R.add(box(0.088, 0.045, 0.12, 0.018), 'matte', d, sx * 0.01, -H - 0.015, 0.03);
-      if (up) for (let k = -1; k < 2; k++) R.add(tube([[0, 0, 0], [0, 0.028, 0.055], [0, 0.0, 0.115], [0, -0.03, 0.14]], [0.019, 0.018, 0.011, 0.001], 6, 8), 'glow', 0xff2c16, sx * 0.01 + k * 0.034, -H - 0.012, 0.075, 0, k * 0.22, 0);
+      if (up) for (let k = -1; k < 2; k++) R.add(tube([[0, 0, 0], [0, 0.028, 0.055], [0, 0.0, 0.115], [0, -0.03, 0.14]], [0.019, 0.018, 0.011, 0.001], 6, 8), 'glow', 0xff2c17, sx * 0.01 + k * 0.034, -H - 0.012, 0.075, 0, k * 0.22, 0);
       else for (let k = -1; k < 2; k++) R.add(cone(0.011, 0.05, 5), 'matte', C.bone, sx * 0.01 + k * 0.028, -H - 0.02, 0.105, PI / 2 + 0.35);
     });
     // kropp: dyp brystkasse, smal midje og høye skuldre
@@ -804,7 +804,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     S2(s => R.add(tube([[s * 0.13, y + 0.26, -0.02], [s * 0.2, y + 0.4, -0.05], [s * 0.18, y + 0.5, -0.09]], [0.022, 0.015, 0.004], 6, 8), 'matte', C.bark).add(plate(leafShape(0.035, 0.1), 0.008, 0.004), 'matte', C.leaf, s * 0.2, y + 0.41, -0.04, 0.4, 0, -s * 0.9));
     R.add(ball(0.055, 8, 6), 'matte', f, 0, y + 0.06, -0.49);
     R.on('head').add(ball(0.175, 16, 12), 'matte', f, 0, 0.02, 0.09, 0, 0, 0, 1.06, 0.95, 1).add(box(0.15, 0.11, 0.18, 0.045), 'matte', snout, 0, -0.045, 0.27).add(ball(0.036, 8, 6), 'matte', 0x15100c, 0, 0.0, 0.365, 0, 0, 0, 1.2, 0.85, 0.8).add(box(0.11, 0.035, 0.13, 0.015), 'matte', d, 0, -0.112, 0.245, 0.15).add(plate([[-0.08, -0.06], [0.07, -0.07], [0.09, 0.03], [0, 0.09], [-0.09, 0.04]], 0.025, 0.014), 'matte', C.bark, 0, 0.165, 0.13, -1.0);
-    S2(s => R.add(ball(0.06, 10, 7), 'matte', f, s * 0.13, 0.155, 0.02, 0, 0, 0, 1, 1, 0.6).add(ball(0.036, 8, 6), 'matte', snout, s * 0.13, 0.155, 0.045, 0, 0, 0, 1, 1, 0.5).add(gem(0.021, 0.8), 'glow', 0xa8ff5a, s * 0.075, 0.055, 0.235).add(box(0.075, 0.024, 0.04, 0.009), 'matte', d, s * 0.075, 0.092, 0.225, 0, 0, s * 0.3).add(cone(0.017, 0.07, 6), 'matte', C.bone, s * 0.048, -0.105, 0.335, PI));
+    S2(s => R.add(ball(0.06, 10, 7), 'matte', f, s * 0.13, 0.155, 0.02, 0, 0, 0, 1, 1, 0.6).add(ball(0.036, 8, 6), 'matte', snout, s * 0.13, 0.155, 0.045, 0, 0, 0, 1, 1, 0.5).add(gem(0.021, 0.8), 'matte', 0xc98a2c, s * 0.075, 0.055, 0.235).add(box(0.075, 0.024, 0.04, 0.009), 'matte', d, s * 0.075, 0.092, 0.225, 0, 0, s * 0.3).add(cone(0.017, 0.07, 6), 'matte', C.bone, s * 0.048, -0.105, 0.335, PI));
     // gevir med Roar: tykke, greinete stenger med lyse spisser og litt mose ved roten
     if (up) S2(s => {
       const A = (p, r) => R.add(tube(p.map(q => [q[0] * s, q[1], q[2]]), r, 7, 12), 'matte', 0x6b4a30, 0, 0, 0, 0, 0, 0, 1, 1, 1, { tip: 0xe6d8b4 });
@@ -832,10 +832,10 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     R.joint('head', 'body', 0, 0.46, 0.2); R.add(ball(0.112, 16, 12), 'matte', C.white, 0, 0, 0, 0, 0, 0, 0.92, 0.95, 1.12); for (let k = 0; k < 12; k++) { const a = k / 12 * PI * 2; R.add(plate(featherShape(0.058, 0.12), 0.01, 0.006), 'matte', C.white, Math.sin(a) * 0.075, -0.045 + Math.cos(a) * 0.03, -0.045 - Math.cos(a) * 0.03, PI + 0.5 * Math.cos(a), 0, -Math.sin(a) * 0.55); }
     for (let k = 0; k < 3; k++) R.add(plate(featherShape(0.045, 0.11), 0.01, 0.006), 'matte', C.white, (k - 1) * 0.035, 0.07, -0.07, -1.2, 0, -(k - 1) * 0.3);
     R.add(tube([[0, 0.0, 0.09], [0, 0.012, 0.17], [0, -0.03, 0.225], [0, -0.085, 0.225]], [0.046, 0.042, 0.026, 0.003], 8, 12), 'matte', 0xf2ab1c).add(box(0.05, 0.02, 0.09, 0.008), 'matte', 0xc47e12, 0, -0.045, 0.14, 0.15);
-    S2(s => R.add(gem(0.019, 0.8), 'glow', 0xffb81f, s * 0.064, 0.022, 0.085).add(box(0.07, 0.02, 0.04, 0.008), 'matte', C.cream, s * 0.062, 0.05, 0.085, 0.1, s * 0.5, s * 0.32));
+    S2(s => R.add(gem(0.019, 0.8), 'matte', 0xe0a020, s * 0.064, 0.022, 0.085).add(box(0.07, 0.02, 0.04, 0.008), 'matte', C.cream, s * 0.062, 0.05, 0.085, 0.1, s * 0.5, s * 0.32));
     S2(s => { R.joint('wing' + s, 'body', s * 0.12, 0.36, 0.04); featherWing(R, s, f, d, 0.78, up ? [0xe4d9bd, 0xfffaf0] : undefined); });
     if (up) {   // liten gullplate på brystet og en smal gullring rundt hodet, hvit fjærkrone (Aron 23.12: mindre gull)
-      R.on('body').add(plate(mirror([[0, -0.13], [0.06, -0.06], [0.105, 0.03], [0.07, 0.07], [0, 0.05]]), 0.016, 0.01, 2), 'metal', G, 0, 0.3, 0.232, -0.35).add(gem(0.03, 1.5), 'glow', 0xffe08a, 0, 0.31, 0.25);
+      R.on('body').add(plate(mirror([[0, -0.13], [0.06, -0.06], [0.105, 0.03], [0.07, 0.07], [0, 0.05]]), 0.016, 0.01, 2), 'metal', G, 0, 0.3, 0.232, -0.35).add(gem(0.03, 1.5), 'matte', 0xf4ead0, 0, 0.31, 0.25);
       R.on('head').add(ring(0.106, 0.011, 5, 20), 'metal', G, 0, 0.045, -0.005, PI / 2 - 0.25); for (let k = 0; k < 5; k++) R.add(plate(featherShape(0.045, 0.2 - Math.abs(k - 2) * 0.03), 0.01, 0.006), 'matte', C.white, (k - 2) * 0.03, 0.085 - Math.abs(k - 2) * 0.008, -0.04, -0.85, 0, -(k - 2) * 0.28);
     }
     return { R, swing: 'head', anim: 'talon', wings: true, slow: 0.25 };

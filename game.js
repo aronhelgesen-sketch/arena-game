@@ -1266,10 +1266,10 @@ function addOutline(model) {
 }
 // Glød rundt deler som lyser (øyne, flammer, magi)
 function addGlow(model) {
-  const list = []; model.traverse(o => { if (o.isMesh && !o.userData.ol && o.material.emissive && o.material.emissiveIntensity >= 1 && o.material.emissive.getHex() !== 0 && !(o.parent === model.userData.spin && o.parent !== model.userData.muzzle)) list.push(o); });   // krystallene som svever rundt Archmage sin stav, får ikke egen glød
+  const list = []; model.traverse(o => { if (o.isMesh && !o.userData.ol && o.material.emissive && (o.material.emissiveIntensity >= 1 || o.material.userData.k) && o.material.emissive.getHex() !== 0 && !(o.parent === model.userData.spin && o.parent !== model.userData.muzzle)) list.push(o); });   // krystallene som svever rundt Archmage sin stav, får ikke egen glød
   for (const o of list) {
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-    const sp = new THREE.Sprite(glowMat(o.material.emissive.getHex(), model.userData.hd && o.parent !== model.userData.muzzle ? 0.6 : model.userData.glowA || 0.95)); sp.userData.ol = true;
+    const sp = new THREE.Sprite(glowMat(o.material.emissive.getHex(), model.userData.hd && o.parent !== model.userData.muzzle ? 0.6 : model.userData.glowA || 0.95)); sp.material.opacity *= o.material.userData.k || 1; sp.userData.ol = true;
     sp.scale.setScalar(Math.min(0.75, Math.max(0.22, o.geometry.boundingSphere.radius * 5)) * (model.userData.glowK || 1)); sp.position.copy(o.geometry.boundingSphere.center); o.add(sp);
   }
 }
