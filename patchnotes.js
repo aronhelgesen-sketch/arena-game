@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 16:33', title: 'Cleaner healing', items: [
+    ['Healing', 'The crosses are gone, both above the unit and on the HP bar.'],
+    ['Great Eagle', 'The upgraded eagle is a bit darker.']
+  ] },
   { v: '23.12 16:30', title: 'Less glow', items: [
     ['Barkbear and Great Eagle', 'No longer glow.'],
     ['Wolf Pack', 'The upgraded claws glow half as much.']

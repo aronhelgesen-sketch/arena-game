@@ -821,22 +821,23 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     for (let k = 0; k < 11; k++) { const f = k / 10, x = s * len * (0.1 + f * 0.88), l = 0.24 + Math.sin(f * 2.3) * 0.14 + f * 0.1; R.add(plate(featherShape(0.082, l), 0.008, 0.005), 'matte', col, x, 0.012 - (k % 2) * 0.012, 0.015 - f * 0.03, -PI / 2, 0, -s * (0.05 + f * f * 1.05), 1, 1, 1, { tip, grad: 0.15 }); }
     for (let k = 0; k < 8; k++) { const f = k / 7; R.add(plate(featherShape(0.076, 0.17), 0.01, 0.006), 'matte', cov[k % 2], s * len * (0.08 + f * 0.8), 0.045, 0.045 - f * 0.02, -PI / 2 + 0.1, 0, -s * (0.05 + f * 0.7), 1, 1, 1, { grad: 0.2 }); }
   }
+  // Oppgradert ørn: dempet hvit i stedet for kritthvit (Aron 23.12)
   DEF.owl = up => {
-    const f = up ? 0xf4f0e6 : 0x67401f, d = up ? 0xcbbf9f : 0x2e1b10, G = C.gold, R = new Rig(); R.joint('body', 'root', 0, 0, 0, 0, 0, 0, 1.25);
+    const f = up ? 0xaca491 : 0x67401f, d = up ? 0x6f6450 : 0x2e1b10, W = up ? 0xbdb6a5 : C.white, G = C.gold, R = new Rig(); R.joint('body', 'root', 0, 0, 0, 0, 0, 0, 1.25);
     R.add(tube([[0, 0.2, -0.27], [0, 0.23, -0.1], [0, 0.27, 0.08], [0, 0.39, 0.17]], [0.06, 0.15, 0.17, 0.09], 14, 14), 'matte', f);
-    for (let k = 0; k < 20; k++) { const row = k / 5 | 0, a = (k % 5 - 2) * 0.42 + (row % 2) * 0.2; R.add(plate(featherShape(0.075, 0.13), 0.01, 0.006), 'matte', up ? (row % 2 ? 0xffffff : 0xe9dfc8) : row % 2 ? 0x8a5a34 : 0x9c6a3e, Math.sin(a) * 0.155, 0.17 + row * 0.055, 0.12 + Math.cos(a) * 0.05 + row * 0.012, PI + 0.35, a * 0.8, 0, 0.95); }
-    for (let k = 0; k < 7; k++) R.add(plate(featherShape(0.08, 0.3 - Math.abs(k - 3) * 0.02), 0.01, 0.006), 'matte', C.white, (k - 3) * 0.022, 0.2 - Math.abs(k - 3) * 0.006, -0.23, -PI / 2 - 0.18, 0, -(k - 3) * 0.16, 1, 1, 1, { tip: up ? d : 0xffffff });
+    for (let k = 0; k < 20; k++) { const row = k / 5 | 0, a = (k % 5 - 2) * 0.42 + (row % 2) * 0.2; R.add(plate(featherShape(0.075, 0.13), 0.01, 0.006), 'matte', up ? (row % 2 ? 0xb5ad9b : 0x978c74) : row % 2 ? 0x8a5a34 : 0x9c6a3e, Math.sin(a) * 0.155, 0.17 + row * 0.055, 0.12 + Math.cos(a) * 0.05 + row * 0.012, PI + 0.35, a * 0.8, 0, 0.95); }
+    for (let k = 0; k < 7; k++) R.add(plate(featherShape(0.08, 0.3 - Math.abs(k - 3) * 0.02), 0.01, 0.006), 'matte', W, (k - 3) * 0.022, 0.2 - Math.abs(k - 3) * 0.006, -0.23, -PI / 2 - 0.18, 0, -(k - 3) * 0.16, 1, 1, 1, { tip: up ? d : 0xffffff });
     // beina er et eget ledd, så klørne kan strekkes fram i angrepet
     R.joint('claws', 'body', 0, 0.14, -0.02);
     S2(s => { R.add(ball(0.066, 10, 8), 'matte', f, s * 0.08, -0.01, 0, 0, 0, 0, 0.9, 1.3, 1).add(tube([[s * 0.08, 0.09, -0.02], [s * 0.085, 0.0, 0.03]], [0.026, 0.022], 7, 4), 'matte', C.gold, 0, -0.14, 0.02); for (let k = -1; k < 3; k++) { const a = k < 2 ? k * 0.55 : PI; R.add(tube([[s * 0.085, 0, 0.03], [s * 0.085 + Math.sin(a) * 0.05, 0.005, 0.03 + Math.cos(a) * 0.06], [s * 0.085 + Math.sin(a) * 0.07, -0.05, 0.03 + Math.cos(a) * 0.085]], [0.019, 0.02, 0.004], 6, 6), 'matte', C.gold, 0, -0.14, 0.02).add(cone(0.014, 0.065, 6), 'matte', 0x3a3336, s * 0.085 + Math.sin(a) * 0.073, -0.195, 0.05 + Math.cos(a) * 0.09, PI); } });
-    R.joint('head', 'body', 0, 0.46, 0.2); R.add(ball(0.112, 16, 12), 'matte', C.white, 0, 0, 0, 0, 0, 0, 0.92, 0.95, 1.12); for (let k = 0; k < 12; k++) { const a = k / 12 * PI * 2; R.add(plate(featherShape(0.058, 0.12), 0.01, 0.006), 'matte', C.white, Math.sin(a) * 0.075, -0.045 + Math.cos(a) * 0.03, -0.045 - Math.cos(a) * 0.03, PI + 0.5 * Math.cos(a), 0, -Math.sin(a) * 0.55); }
-    for (let k = 0; k < 3; k++) R.add(plate(featherShape(0.045, 0.11), 0.01, 0.006), 'matte', C.white, (k - 1) * 0.035, 0.07, -0.07, -1.2, 0, -(k - 1) * 0.3);
+    R.joint('head', 'body', 0, 0.46, 0.2); R.add(ball(0.112, 16, 12), 'matte', W, 0, 0, 0, 0, 0, 0, 0.92, 0.95, 1.12); for (let k = 0; k < 12; k++) { const a = k / 12 * PI * 2; R.add(plate(featherShape(0.058, 0.12), 0.01, 0.006), 'matte', W, Math.sin(a) * 0.075, -0.045 + Math.cos(a) * 0.03, -0.045 - Math.cos(a) * 0.03, PI + 0.5 * Math.cos(a), 0, -Math.sin(a) * 0.55); }
+    for (let k = 0; k < 3; k++) R.add(plate(featherShape(0.045, 0.11), 0.01, 0.006), 'matte', W, (k - 1) * 0.035, 0.07, -0.07, -1.2, 0, -(k - 1) * 0.3);
     R.add(tube([[0, 0.0, 0.09], [0, 0.012, 0.17], [0, -0.03, 0.225], [0, -0.085, 0.225]], [0.046, 0.042, 0.026, 0.003], 8, 12), 'matte', 0xf2ab1c).add(box(0.05, 0.02, 0.09, 0.008), 'matte', 0xc47e12, 0, -0.045, 0.14, 0.15);
     S2(s => R.add(gem(0.019, 0.8), 'matte', 0xe0a020, s * 0.064, 0.022, 0.085).add(box(0.07, 0.02, 0.04, 0.008), 'matte', C.cream, s * 0.062, 0.05, 0.085, 0.1, s * 0.5, s * 0.32));
-    S2(s => { R.joint('wing' + s, 'body', s * 0.12, 0.36, 0.04); featherWing(R, s, f, d, 0.78, up ? [0xe4d9bd, 0xfffaf0] : undefined); });
+    S2(s => { R.joint('wing' + s, 'body', s * 0.12, 0.36, 0.04); featherWing(R, s, f, d, 0.78, up ? [0x92866c, 0xb5ad9b] : undefined); });
     if (up) {   // liten gullplate på brystet og en smal gullring rundt hodet, hvit fjærkrone (Aron 23.12: mindre gull)
       R.on('body').add(plate(mirror([[0, -0.13], [0.06, -0.06], [0.105, 0.03], [0.07, 0.07], [0, 0.05]]), 0.016, 0.01, 2), 'metal', G, 0, 0.3, 0.232, -0.35).add(gem(0.03, 1.5), 'matte', 0xf4ead0, 0, 0.31, 0.25);
-      R.on('head').add(ring(0.106, 0.011, 5, 20), 'metal', G, 0, 0.045, -0.005, PI / 2 - 0.25); for (let k = 0; k < 5; k++) R.add(plate(featherShape(0.045, 0.2 - Math.abs(k - 2) * 0.03), 0.01, 0.006), 'matte', C.white, (k - 2) * 0.03, 0.085 - Math.abs(k - 2) * 0.008, -0.04, -0.85, 0, -(k - 2) * 0.28);
+      R.on('head').add(ring(0.106, 0.011, 5, 20), 'metal', G, 0, 0.045, -0.005, PI / 2 - 0.25); for (let k = 0; k < 5; k++) R.add(plate(featherShape(0.045, 0.2 - Math.abs(k - 2) * 0.03), 0.01, 0.006), 'matte', W, (k - 2) * 0.03, 0.085 - Math.abs(k - 2) * 0.008, -0.04, -0.85, 0, -(k - 2) * 0.28);
     }
     return { R, swing: 'head', anim: 'talon', wings: true, slow: 0.25 };
   };

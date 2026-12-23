@@ -1826,8 +1826,6 @@ function healAnim(model, dt) {
 const healV = new THREE.Vector3(), rayGeo = new THREE.CylinderGeometry(0.5, 0.62, 1, 24, 1, true).translate(0, 0.5, 0);
 const rayTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d'), r = makeRng(12); for (let i = 0; i < 26; i++) { const X = r() * 128, w = 2 + r() * 9; x.fillStyle = `rgba(255,255,255,${0.12 + r() * 0.3})`; x.fillRect(X, 0, w, 128); } x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.55, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
 // Grønt kors med mørk kant: healing, både på uniten og på HP-baren
-const crossTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); for (const [col, o] of [['#0a3a18', 0], ['#5dff7e', 5], ['#eafff0', 11]]) { x.fillStyle = col; x.fillRect(21 + o * 0.7, 4 + o, 22 - o * 1.4, 56 - 2 * o); x.fillRect(4 + o, 21 + o * 0.7, 56 - 2 * o, 22 - o * 1.4); } const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; })();
-const crossSprite = () => new THREE.Sprite(new THREE.SpriteMaterial({ map: crossTex, transparent: true, depthTest: false, depthWrite: false }));
 const HEALBAR = 1.3;   // hvor lenge HP-baren viser at uniten blir healet
 // HP-baren under healing: grønn glød rundt baren, et kors ved siden av, og biten som kom tilbake lyser hvitt mens baren fylles
 const healBeamGeo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).translate(0, 0.5, 0);
@@ -1836,15 +1834,14 @@ function healBar(ud, f, dt) {
   ud.healB = Math.max(0, ud.healB - dt); const p = 1 - ud.healB / HEALBAR, hb = ud.hb, len = hb.scale.x;
   if (!ud.healM) {
     const mk = (c, z) => { const o = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false })); o.position.z = z; hb.add(o); return o; };
-    ud.healM = { glow: [0, 1, 2, 3].map(() => mk(0x6dff92, -0.002)), part: mk(0xffffff, 0.002), x: crossSprite() }; ud.healM.x.renderOrder = 11; hb.add(ud.healM.x);
+    ud.healM = { glow: [0, 1, 2, 3].map(() => mk(0x6dff92, -0.002)), part: mk(0xffffff, 0.002) };
   }
   const M = ud.healM, on = ud.healB > 0, from = Math.min(f, ud.healFrom), now = from + (f - from) * ease(Math.max(0, Math.min(1, (p - 0.25) / 0.6))), out = Math.min(1, (1 - p) * 4);
-  for (const o of [...M.glow, M.part, M.x]) o.visible = on;
+  for (const o of [...M.glow, M.part]) o.visible = on;
   // ramme rundt den svarte kanten (fire striper, så den aldri dekker selve baren)
   const w = 0.055 + Math.sin(p * 19) * 0.012, hx = 0.5 + 0.028 / len, hy = 0.0765;
   M.glow.forEach((o, i) => { const v = i > 1, d = i % 2 ? 1 : -1; o.scale.set(v ? w / len : 2 * (hx + w / len), (v ? 2 * hy : w) / 0.09, 1); o.position.set(v ? d * (hx + w / len / 2) : 0, v ? 0 : d * (hy + w / 2), -0.002); o.material.opacity = out; });
   M.part.scale.x = Math.max(0.001, f - now); M.part.position.x = -0.5 + (f + now) / 2;
-  const s = 0.42 * (1 + 0.35 * Math.max(0, 1 - p * 5)); M.x.scale.set(s / len, s, 1); M.x.position.set(-0.5 - 0.3 / len, 0, 0.003); M.x.material.opacity = out;
   return on ? now : f;
 }
 function healFx(a, to, n) {
@@ -1861,8 +1858,7 @@ function healFx(a, to, n) {
   add(spot, 1.1, p => { spot.position.y = stepY(to.x, to.z) + 0.09; spot.scale.setScalar(k * 2.6); spot.material.opacity = Math.min(1, p * 6) * Math.min(1, (1 - p) * 1.6); });
   // to lysringer som stiger opp rundt figuren
   for (const d of [0, 0.28]) { const g = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40), new THREE.MeshBasicMaterial({ color: d ? 0xa8ff9a : 0xffe08a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); g.rotation.x = -Math.PI / 2; add(g, 1, p => { const q = Math.max(0, Math.min(1, (p - d) / (1 - 0.28))); g.position.y = y0() + 0.08 + ease(q) * 1.5 * k; g.scale.setScalar(k * (0.72 - q * 0.2)); g.material.opacity = q > 0 ? 0.9 * (1 - q) : 0; }); }
-  // små kors som flyter opp, og gnister i spiral
-  for (let i = 0; i < 4; i++) { const s = crossSprite(), an = i * 1.6 + Math.random(), z = i ? rnd(0.3, 0.45) : 0.75 * Math.max(1, k * 0.9), R = i ? 0.55 * k : 0; s.renderOrder = 9; s.userData.keep = true; scene.add(s); fx.push({ o: s, t: 0, life: 0.95 + i * 0.12, upd: (f, p) => { s.position.set(to.x + Math.cos(an) * R, y0() + 0.5 + p * (i ? 1.7 : 1.2) * Math.max(1, k * 0.8), to.z + Math.sin(an) * R); s.scale.setScalar(z * Math.min(1, 0.4 + p * 5)); s.material.opacity = Math.min(1, (1 - p) * 2.2); } }); }
+  // gnister i spiral (uten kors, Aron 23.12)
   for (let i = many(26); i > 0; i--) { const q = Math.random() * 12, h = q / 12, R = 0.55 * k, g = Math.random() < 0.5; SPARKS.add(to.x + Math.cos(q) * R, y0() + 0.1 + h * 1.4, to.z + Math.sin(q) * R, -Math.sin(q) * 0.7, 0.8, Math.cos(q) * 0.7, rnd(0.5, 1.1), rnd(0.1, 0.2), g ? 0xb8ffb0 : 0xfff0b0, g ? 0x2faa50 : 0xc88a20, -0.4, 0.9); }
   flash(to.x, y0() + 0.7, to.z, 0x7dff8a, 1.1, 0.7);
 }
