@@ -2512,7 +2512,13 @@ function startMatch(seed, mode) {
   toggleUnlock(true);
 }
 // Avbryter kampen og går tilbake til startmenyen. Online forlates rommet, så de andre får beskjed om at en spiller har gått.
-function toMenu() { netLeave(); clearMatch(); }
+// Går ut midt i en online-kamp: det er et tap, og de andre får beskjed med en gang
+function quitOnline() {
+  if (!G.online || G.phase === 'end' || !NET.room) return false;
+  endElo(0); NET.room.presence({ quit: G.seed }); return true;
+}
+window.addEventListener('pagehide', quitOnline);
+function toMenu() { netLeave(quitOnline() ? 700 : 0); clearMatch(); }
 // Tilbake til samme lobby etter en online-kamp. Alle må trykke Ready på nytt.
 function toLobby() {
   if (!NET.room) { toMenu(); netStatus('The lobby is closed.'); return; }
@@ -2631,9 +2637,14 @@ function endMatch() {
   clearStrike();
   G.phase = 'end';
   const me = ME(), ai = OPP();
-  const title = me.hp > ai.hp ? 'Victory' : me.hp < ai.hp ? 'Defeat' : 'Draw';
-  $('eTitle').textContent = title;
-  $('eRes').textContent = G.left ? 'A player left the match.' : ai.hp <= 0 && me.hp > 0 ? 'The enemy Commander has fallen.' : me.hp <= 0 && ai.hp > 0 ? 'Your Commander fell in round ' + G.round + '.' : 'The match is over after ' + G.round + ' rounds.';
+  // Går en motstander ut med vilje, vinner du. Går lagkameraten ut, eller ryker forbindelsen, teller kampen ikke for deg.
+  const quit = G.left && Number.isInteger(G.quitter) ? G.armies[G.quitter] : null, foeQuit = !!quit && quit.side !== SIDE();
+  const score = foeQuit ? 1 : G.left ? null : me.hp > ai.hp ? 1 : me.hp < ai.hp ? 0 : 0.5;
+  $('eTitle').textContent = score === null ? 'Match over' : score === 1 ? 'Victory' : score ? 'Draw' : 'Defeat';
+  const elo = endElo(score), who = quit ? nameOf(G.quitter) || (foeQuit ? 'An opponent' : 'Your teammate') : '';
+  $('eElo').hidden = !G.online;
+  $('eElo').innerHTML = !elo ? 'Not ranked: Elo needs a real player in every place.' : elo.void ? `No Elo change · <b>${elo.r}</b>` : `Elo <b>${elo.r}</b> <i class="${elo.d < 0 ? 'down' : 'up'}">${elo.d < 0 ? '−' : '+'}${Math.abs(elo.d)}</i>`;
+  $('eRes').textContent = G.left ? (quit ? who + ' left the match.' : 'The connection to another player was lost.') : ai.hp <= 0 && me.hp > 0 ? 'The enemy Commander has fallen.' : me.hp <= 0 && ai.hp > 0 ? 'Your Commander fell in round ' + G.round + '.' : 'The match is over after ' + G.round + ' rounds.';
   const st = [[G.mode === '2v2' ? 'Your team HP' : 'Your HP', Math.max(0, me.hp)], ['Enemy HP', Math.max(0, ai.hp)], ['Battles won', G.wins[SIDE()]], ['Battles lost', G.wins[1 - SIDE()]], ['Your squads at the end', me.placed.length], ['Mode', G.mode === '2v2' ? '2 vs 2' : '1 vs 1']];
   $('eGrid').innerHTML = st.map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
   // Online: rommet lever videre, så alle kan gå tilbake til samme lobby. Er verten borte, finnes ikke lobbyen lenger.
@@ -2649,6 +2660,49 @@ function colorForts() {
   for (const m of ['team', 'cloth']) for (const o of [G.fort1, G.wall1]) o.userData[m].color.setHex(s === 1 ? 0x2f5fa8 : 0xa8352c);
   G.edge0.material.color.setHex(s === 0 ? 0x3d8bfd : 0xe0453a); G.edge1.material.color.setHex(s === 1 ? 0x3d8bfd : 0xe0453a);
 }
+
+// ---------- Elo ----------
+// Én rating for både 1 mot 1 og 2 mot 2 (Aron 23.12). Den teller bare i online-kamper der alle plassene er ekte spillere, aldri mot AI.
+// Det finnes ingen egen server, så ratingen lagres i nettleseren til hver spiller og vises til de andre gjennom rommet.
+// Alle maskiner bruker ratingene verten la ved da kampen startet, så begge sider regner ut samme endring.
+const ELO = { start: 1000, k: 32, min: 100, mem: {} };
+const store = {   // faller tilbake til minnet hvis nettleseren ikke lar oss lagre
+  get(k) { try { const v = localStorage.getItem(k); if (v !== null) return JSON.parse(v); } catch (e) {} return ELO.mem[k] === undefined ? null : ELO.mem[k]; },
+  set(k, v) { ELO.mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { delete ELO.mem[k]; try { localStorage.removeItem(k); } catch (e) {} }
+};
+const cleanElo = v => Number.isFinite(v) ? Math.round(Math.max(ELO.min, Math.min(4000, v))) : ELO.start;   // tall fra andre spillere er ikke til å stole på
+function myElo() { const e = store.get('arenaElo') || {}, n = v => Number.isInteger(v) && v > 0 ? v : 0; return { r: cleanElo(e.r), w: n(e.w), l: n(e.l), d: n(e.d) }; }
+function browserId() { let id = store.get('arenaId'); if (typeof id !== 'string') store.set('arenaId', id = Math.random().toString(36).slice(2, 12)); return id; }
+// Endring for et lag med snittrating a mot et lag med snittrating b. score: 1 = vant, 0.5 = uavgjort, 0 = tapte
+const eloDelta = (a, b, score) => Math.round(ELO.k * (score - 1 / (1 + Math.pow(10, (b - a) / 400))));
+function saveElo(delta, score) {
+  const e = myElo(); e.r = Math.max(ELO.min, e.r + delta); e[score === 1 ? 'w' : score ? 'd' : 'l']++;
+  store.set('arenaElo', e); store.del('arenaPending'); renderElo();
+  if (NET.room) NET.room.presence({ elo: e.r });
+}
+// Starter en rangert kamp. Tapet skrives ned med en gang, så det teller hvis noen lukker siden for å slippe unna.
+function startElo(d) {
+  G.elo = null; if (!d.ranked || !Array.isArray(d.elos) || d.roster.some(p => !p)) return;
+  const old = store.get('arenaPending'); if (old && old.seed !== d.seed) saveElo(Number.isFinite(old.loss) ? Math.max(-ELO.k, Math.min(0, old.loss)) : 0, 0);   // forrige kamp ble aldri fullført
+  const avg = side => { const L = d.elos.filter((_, i) => i % 2 === side).map(cleanElo); return L.reduce((a, b) => a + b, 0) / L.length; };
+  const s = G.me % 2; G.elo = { a: avg(s), b: avg(1 - s), seed: d.seed }; beatElo();
+}
+function beatElo() { if (G.elo) store.set('arenaPending', { seed: G.elo.seed, loss: eloDelta(G.elo.a, G.elo.b, 0), t: Date.now() }); }
+// score = null: kampen teller ikke (forbindelsen røk). Gir endringen tilbake, eller null hvis kampen ikke var rangert.
+function endElo(score) {
+  const q = G.elo; G.elo = null; if (!q) return null;
+  if (score === null) { store.del('arenaPending'); return { d: 0, r: myElo().r, void: true }; }
+  const d = eloDelta(q.a, q.b, score), from = myElo().r; saveElo(d, score); return { d: myElo().r - from, r: myElo().r };
+}
+// En kamp som ble forlatt ved å lukke siden, regnes som tap. En kamp i en annen fane melder seg jevnlig, så den får stå.
+function checkPending() {
+  const p = store.get('arenaPending'); if (!p || G.elo) return;
+  if (!Number.isFinite(p.t) || Date.now() - p.t > 90000) saveElo(Number.isFinite(p.loss) ? Math.max(-ELO.k, Math.min(0, p.loss)) : 0, 0); else setTimeout(checkPending, 30000);
+}
+setInterval(beatElo, 5000);
+function renderElo() { const e = myElo(), n = e.w + e.l + e.d; $('eloMe').innerHTML = `Your Elo <b>${e.r}</b><small>${n ? e.w + ' won · ' + e.l + ' lost' + (e.d ? ' · ' + e.d + ' drawn' : '') : 'No ranked matches yet'}</small>`; }
+renderElo(); setTimeout(checkPending, 0);
 
 // ---------- Online: spill med venner (1 mot 1 eller 2 mot 2) ----------
 // Kampene er deterministiske (samme plasseringer gir samme kamp), så spillerne sender bare hæren sin
@@ -2685,7 +2739,8 @@ async function copyCode(b) {
   b.textContent = ok ? 'Copied' : 'Press Cmd/Ctrl + C'; setTimeout(() => { b.textContent = 'Copy code'; }, 1800);
 }
 function netStatus(t) { $('netMsg').textContent = t; }
-async function netLeave() { NET.token = (NET.token || 0) + 1; $('lobby').hidden = true; NET.role = null; if (NET.room) { const r = NET.room; NET.room = null; try { await r.leave(); } catch (e) {} } }
+async function netLeave(wait) {   // wait: ms å vente, så siste beskjed rekker fram før forbindelsen lukkes
+  NET.token = (NET.token || 0) + 1; $('lobby').hidden = true; NET.role = null; if (NET.room) { const r = NET.room; NET.room = null; if (wait) await new Promise(f => setTimeout(f, wait)); try { await r.leave(); } catch (e) {} } }
 const inLobby = () => !G.online && !$('lobby').hidden;
 // Åpner lobbyen: verten lager rommet, gjestene kommer inn med koden. Kampen starter først når verten trykker Start.
 async function netOpen(role, code) {
@@ -2700,7 +2755,7 @@ async function netOpen(role, code) {
   let room; try { room = await NET.api.join('arena-' + code); } catch (e) { if (token === NET.token) { toMenu(); netStatus('Could not open the lobby. Try again.'); } return; }
   if (token !== NET.token) { try { await room.leave(); } catch (e) {} return; }   // spilleren gikk ut mens det koblet til
   NET.room = room;
-  room.presence({ v: 1, at: 'lobby', role, name: NET.name, mode: NET.mode, seats: [], want: null, lready: false, go: false, round: -1, ready: false, ver: window.GAME_VERSION || '' });
+  room.presence({ v: 1, at: 'lobby', role, name: NET.name, elo: myElo().r, bid: browserId(), mode: NET.mode, seats: [], want: null, lready: false, go: false, round: -1, ready: false, ver: window.GAME_VERSION || '' });
   room.onPeers(() => netCheck());
   netCheck();
 }
@@ -2746,18 +2801,24 @@ function renderLobby(msg) {
     const p = people.get(NET.seats[i]);
     if (!p) return `<div class="seat free"><span>${NET.mode === '2v2' ? 'AI player' : 'Empty'}<small>${NET.mode === '2v2' ? 'until a friend takes it' : 'waiting for a friend'}</small></span>${self ? `<button data-seat="${i}">Take</button>` : ''}</div>`;
     const me = self && p.peer === self.peer, q = p.presence, isHost = p.peer === hostId, away = q.at === 'match';
-    return `<div class="seat${me ? ' me' : ''}"><span>${cleanName(q.name) || 'Player ' + (names.indexOf(p.peer) + 1)}<small>${[me && 'You', isHost && 'Host'].filter(Boolean).join(' · ') || 'Friend'}</small></span><em class="${away ? '' : isHost || q.lready ? 'ok' : ''}">${badVersion(p) && !me ? 'Other version' : away ? 'Not back yet' : isHost || q.lready ? 'Ready' : 'Not ready'}</em></div>`;
+    return `<div class="seat${me ? ' me' : ''}"><span>${cleanName(q.name) || 'Player ' + (names.indexOf(p.peer) + 1)}<small>${['Elo ' + cleanElo(q.elo), me && 'You', isHost && 'Host'].filter(Boolean).join(' · ')}</small></span><em class="${away ? '' : isHost || q.lready ? 'ok' : ''}">${badVersion(p) && !me ? 'Other version' : away ? 'Not back yet' : isHost || q.lready ? 'Ready' : 'Not ready'}</em></div>`;
   };
   const cols = NET.mode === '2v2' ? [[0, 2], [1, 3]] : [[0], [1]];
   const html = cols.map((c, k) => `<section><h3>Team ${k + 1}</h3>${c.map(seat).join('')}</section>`).join('');
   $('lTeams').hidden = !hostId;
   if (html !== NET.view) { NET.view = html; $('lTeams').innerHTML = html; }   // tegnes bare på nytt når noe er endret, så knappene ikke forsvinner under et klikk
   $('lCode').textContent = NET.code.toUpperCase();
+  const ranked = isRanked(); $('lRank').hidden = !hostId; $('lRank').className = ranked ? 'on' : ''; $('lRank').textContent = ranked ? 'Ranked match: it counts for Elo' : 'Not ranked: Elo needs a real player in every place';
   document.querySelectorAll('[data-lmode]').forEach(b => { b.classList.toggle('on', b.dataset.lmode === NET.mode); b.disabled = !host || !NET.room; });
   const wait = host ? lobbyWait() : '';
   $('bNetGo').hidden = !host; $('bNetGo').disabled = !NET.room || !!wait;
   $('bLReady').hidden = host; $('bLReady').disabled = !hostId; $('bLReady').textContent = NET.lready ? 'Not ready' : 'Ready';
   $('lMsg').textContent = msg || (host ? wait || 'Everyone is ready. Press Start match.' : '');
+}
+// Rangert: ekte spiller på hver plass, og ikke samme nettleser på to plasser
+function isRanked() {
+  const L = NET.seats.map(id => id && (netPeer(id) || {}).presence);
+  return L.length === seatCount() && L.every(Boolean) && new Set(L.map(q => q.bid)).size === L.length;
 }
 function netStart() {
   const me = netSelf(); if (!me || NET.role !== 'host' || !inLobby()) return;
@@ -2765,16 +2826,18 @@ function netStart() {
   const roster = NET.seats.slice(), starts = roster.map(p => p ? -2 : -1);   // -2 = menneske uten startunit, -1 = AI-plass som får et tilfeldig startpar (0 eller 1)
   const seed = Math.floor(Math.random() * 1e9), rng = makeRng(seed);
   for (let i = 0; i < starts.length; i++) if (starts[i] === -1) starts[i] = Math.floor(rng() * 2);
-  const d = { go: true, mode: NET.mode, seed, roster, starts };
+  const at = roster.map(id => id && (netPeer(id) || {}).presence), elos = at.map(q => q ? cleanElo(q.elo) : null);
+  const d = { go: true, mode: NET.mode, seed, roster, starts, elos, ranked: isRanked() };
   NET.room.presence(d);
   startOnlineMatch(d);
 }
 function startOnlineMatch(d) {
   const me = netSelf(); if (!me) return;
-  G.online = true; G.left = false; G.mode = d.mode === '2v2' ? '2v2' : '1v1';
+  G.online = true; G.left = false; G.quitter = null; G.mode = d.mode === '2v2' ? '2v2' : '1v1';
   G.roster = d.roster; G.me = d.roster.indexOf(me.peer);
   G.human = d.roster.map((p, i) => p ? i : -1).filter(i => i >= 0);
   G.seed = NET.played = d.seed; G.round = 0; G.last = null; G.rng = makeRng(d.seed + 1);
+  startElo(d);
   NET.lready = false; NET.room.presence({ at: 'match', lready: false, ready: false, round: -1, army: null, plan: null });
   setupArmies(G.mode, d.starts.map(i => i >= 0 ? i : null));
   $('lobby').hidden = true; $('start').hidden = true; $('end').hidden = true;
@@ -2813,6 +2876,8 @@ function netReadPlan() {
 function netCheck() {
   if (!NET.room) return;
   if (G.online && G.phase !== 'end') {
+    const quitter = G.human.find(i => { const p = i !== G.me && netPeer(G.roster[i]); return p && p.presence && p.presence.quit === G.seed; });
+    if (quitter !== undefined) { G.left = true; G.quitter = quitter; endMatch(); return; }
     const others = G.human.filter(i => i !== G.me).map(i => netPeer(G.roster[i]));
     if (others.some(p => !p)) return;   // noen er midlertidig borte: hovedløkken teller ned
     NET.lostT = 0; netReadPlan();
@@ -2949,7 +3014,7 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bRestart' || b.id === 'bQuit') {
     // to trykk: første trykk spør, andre trykk utfører (ingen popup-vindu)
     const label = b.id === 'bQuit' ? 'Quit' : 'Restart', reset = () => { b.classList.remove('confirm'); b.textContent = label; };
-    if (!b.classList.contains('confirm')) { b.classList.add('confirm'); b.textContent = 'Sure?'; clearTimeout(b.sureT); b.sureT = setTimeout(reset, 3000); return; }
+    if (!b.classList.contains('confirm')) { b.classList.add('confirm'); b.textContent = 'Sure?'; if (G.elo && b.id === 'bQuit') toast('Leaving a ranked match counts as a loss'); clearTimeout(b.sureT); b.sureT = setTimeout(reset, 3000); return; }
     clearTimeout(b.sureT); reset();
     if (b.id === 'bQuit') toMenu(); else startMatch(newSeed(), G.mode || '1v1');
   }
@@ -2997,7 +3062,8 @@ function frame(now) {
   if (G.online && G.phase !== 'end') {
     G.netT = (G.netT || 0) - dt;
     if (G.netT <= 0) { G.netT = 0.3; netSendPlan(); netCheck(); }
-    const gone = G.human.some(i => i !== G.me && !netPeer(G.roster[i]));
+    // Under selve slaget er utfallet alt bestemt, så da gjør det ikke noe om en som er ferdig før deg, har gått
+    const gone = G.phase === 'deploy' && G.human.some(i => i !== G.me && !netPeer(G.roster[i]));
     if (gone) { NET.lostT += dt; if (NET.lostT > 15) { G.left = true; endMatch(); } } else NET.lostT = 0;
   }
   if (G.phase === 'deploy') {
