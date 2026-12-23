@@ -199,6 +199,13 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 #info h2{font-size:30px}#sel h3,#foe h3{font-size:28px}#unlock .uh h3{font-size:30px}
 #foe .who{text-transform:none;letter-spacing:0;font-size:14px}
 .kills div,.tech,.xp,#end .grid div,.online{background:#0c0d0f;border:1px solid #33373e;border-radius:3px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+/* kjøpsknapper i squad-panelet: tekst til venstre, pris med mynt til høyre. Gull = du har råd. */
+button.act:not(.card):not(.fac){display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:50px;padding:5px 12px;text-align:left}
+button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4d6}button.act.can:not(.card):not(.fac):hover{filter:brightness(1.18)}
+.act b{display:block;font-size:17px;line-height:1.15;color:inherit!important}.act small{display:block;font-size:12.5px;font-weight:600;line-height:1.2;opacity:.9!important}
+.act em{flex:none;display:flex;align-items:center;gap:6px;font-style:normal;font-size:19px;font-weight:700}.act em::before{content:"";width:15px;height:15px;border-radius:50%;background:#f2c14e;border:2px solid #b57f1d;box-shadow:0 0 0 1px #0b0c0e}
+#sel .act:disabled{filter:none;color:#a4a8af;border-image-source:var(--btn)}#sel .act:disabled em::before{filter:saturate(.2) brightness(.75)}
+.acts{display:grid;gap:7px;margin:9px 0}.acts .tech{margin:0!important}.tech .has{color:#7fe08a;font-weight:700;font-size:14px}.tech .has::before{content:"\2713";margin-right:6px}
 .tech{padding:9px 10px}.tech b{color:#f3d793}.tech.own{border-color:#d9a93a;box-shadow:inset 0 0 14px rgba(217,169,58,.22)}
 .kills b,#end .grid b{font-family:var(--title);font-weight:700;font-size:28px}
 .xp{height:20px;border-radius:3px}.xp span{display:block;line-height:18px;text-shadow:0 1px 2px #000}
@@ -288,7 +295,7 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 #end .box{text-align:center;width:min(720px,100%)}#end .go{justify-content:center}#end .grid div{padding:12px}
 .fac.art h3{font-size:16.5px;padding-right:20px;letter-spacing:0;white-space:nowrap}
 #view:has(#unlock:not([hidden])) :is(#info,#dmg,#mate){visibility:hidden}
-@media(max-height:780px) and (min-width:701px){#sel .st:last-child{display:none}#sel .kills small{display:none}#sel .row{margin-top:7px}}
+@media(max-height:780px) and (min-width:701px){#sel .kills small{display:none}#sel .row{margin-top:7px}}
 @media(max-width:1330px) and (min-width:701px){.cmd .bar{width:58px}#hud .dmgt{padding:9px 11px}#hud .sp button{padding:0 9px;min-width:40px}}
 @media(max-width:1640px) and (min-width:701px){#hud.duo .inc{display:none}#hud.duo .cmd .bar{width:56px}}
 @media(max-width:1500px) and (min-width:701px){#hud .inc{display:none}}
@@ -409,14 +416,14 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "23.12 13:42";</script>
-<script src="data.js?v=1798029721"></script>
-<script src="sim.js?v=1798029721"></script>
-<script src="battle.js?v=1798029721"></script>
+<script>var GAME_VERSION = "23.12 14:03";</script>
+<script src="data.js?v=1798031013"></script>
+<script src="sim.js?v=1798031013"></script>
+<script src="battle.js?v=1798031013"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1798029721"></script>
-<script src="models.js?v=1798029721"></script>
-<script src="game.js?v=1798029721"></script>
+<script src="net-web.js?v=1798031013"></script>
+<script src="models.js?v=1798031013"></script>
+<script src="game.js?v=1798031013"></script>
 </body>
 </html>

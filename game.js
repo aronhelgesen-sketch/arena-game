@@ -2437,18 +2437,21 @@ function renderSel() {
   const stats = `<div class="kills"><div><span>Damage dealt</span><b>${fmt(p.dmgDone)}</b><small>${fmt(p.waveDmg)} ${wl}</small></div>
     <div><span>Kills</span><b>${fmt(p.kills)}</b><small>${fmt(p.waveKills)} ${wl}</small></div></div>`;
   box.style.display = 'block';
-  const head = `<h3>${d.name}${n > 1 ? ' ×' + n : ''}</h3><div class="st">Rank ${p.level}${grow} · ${d.role}</div>
+  const head = `<h3>${d.name}${n > 1 ? ' ×' + n : ''}</h3><div class="st">Rank ${p.level}${up === null ? ' (max)' : ''}${grow} · ${d.role}</div>
     <div class="xp"><i style="width:${Math.min(100, (p.xp || 0) / xpNeed(p) * 100)}%"></i><span>XP ${fmt(p.xp)} / ${fmt(xpNeed(p))}${ready ? ' · ready to rank up!' : ''}</span></div>`;
   const rng = rangeWith(p.type);
   if (G.phase === 'battle') { box.innerHTML = head + stats; rangeRing.visible = false; return; }
-  const fresh = p.round === G.round;
-  box.innerHTML = head + `<div class="chips">${unitChips(d)}</div>${stats}
-    <div class="st">Per figure: HP ${Math.round(s.hp / (d.pack || 1))} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type))}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>
-    <div class="row"><button id="bUp" class="primary" ${up === null || !ready || me.supply < up ? 'disabled' : ''} title="${ready ? '' : 'Needs 100% XP from battles first'}">${up === null ? 'Max rank' : ready ? 'Rank up ' + up : 'Needs XP'}</button>
-    <button id="bSell" ${fresh ? '' : 'disabled title="Only squads bought this round can be refunded"'}>${fresh ? 'Refund' : 'Locked'}</button></div>` +
-    techsOf(p.type).map(t => { const own = me.hasTech(p.type, t.id);
-      return `<div class="tech${own ? ' own' : ''}"><div><b>${t.name}</b><small>${t.desc} · all ${d.name} squads</small></div>
-      <button data-tech="${t.id}" data-ttype="${p.type}" ${own || !me.canBuyTech(p.type, t.id) ? 'disabled' : ''}>${own ? 'Owned' : 'Buy ' + me.techCost(p.type)}</button></div>`; }).join('') + (techsOf(p.type).some(t => !me.hasTech(p.type, t.id)) ? `<div class="st">An upgrade costs the same as the unit, plus 100 gold for each upgrade you already own.</div>` : '');
+  const fresh = p.round === G.round, few = c => `Need ${c - me.supply} more gold`;
+  // Handlingene står øverst: hva du får, hvem det gjelder og hva det koster. Er knappen grå, står grunnen på selve knappen.
+  const act = (attr, on, title, sub, cost) => `<button class="act${on ? ' can' : ''}" ${attr} ${on ? '' : 'disabled'}><span><b>${title}</b><small>${sub}</small></span>${cost ? `<em>${cost}</em>` : ''}</button>`;
+  const techs = techsOf(p.type).map(t => {
+    const own = me.hasTech(p.type, t.id), cost = me.techCost(p.type);
+    return `<div class="tech${own ? ' own' : ''}"><div><b>${t.name}</b><small>${t.desc}</small></div>` + (own ? `<div class="has">Active on all ${d.name} squads</div>`
+      : act(`data-tech="${t.id}" data-ttype="${p.type}"`, me.canBuyTech(p.type, t.id), 'Upgrade', me.supply < cost ? few(cost) : `All ${d.name} squads`, cost)) + '</div>'; }).join('');
+  const rank = up === null ? '' : act('id="bUp"', ready && me.supply >= up, `Rank up to ${p.level + 1}`, !ready ? `Needs a full XP bar (${Math.floor((p.xp || 0) / xpNeed(p) * 100)}%)` : me.supply < up ? few(up) : '+100% HP and damage', up);
+  box.innerHTML = head + `<div class="acts">${techs}${rank}</div><div class="chips">${unitChips(d)}</div>${stats}
+    <div class="st">Per figure: HP ${Math.round(s.hp / (d.pack || 1))} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type))}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>` +
+    (fresh ? '<div class="row"><button id="bSell">Refund</button></div>' : '');
   const c = squadCenter(SIDE(), p, ME().slot);
   rangeRing.visible = true; sizeRings(p.type, rng); rangeRing.position.set(c.x, 0.05, c.z);
 }
