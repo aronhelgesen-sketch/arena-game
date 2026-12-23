@@ -168,7 +168,8 @@ function wallTop(g, L, y, clear, rnd) {
 // Festning, bygd med innsiden mot -z. part velger hva som bygges:
 // 'keep' = borgen i midten (port, to tårn med spir i lagfarge og et høyere hovedtårn), 'wall' = muren på hver side av den med hjørnetårn, 'side' = muren langs banens langside, med fakler.
 // Rundt banen: 1 m steingulv, så to trappetrinn opp til muren. STAIR = der første trinn begynner, dybden på hvert trinn og høyden på dem.
-const SIDE_WALL = 1.0;        // høyden på langsidemurene (Aron 23.12: lavere, var 1.7). Porten i midten følger med.
+const SIDE_WALL = 1.0;        // høyden på langsidemurene (Aron 23.12: lavere, var 1.7). 
+const SIDE_T = 0.45;          // tykkelsen på langsidemurene (Aron 23.12: tynnere, var 0.9)
 const WALL = 2.8, WZ = 3.6;   // hvor langt utenfor banen midten av langsidemurene og kortsidemurene (med borgene) står
 const STAIR = { at: 1, d: 0.5, h: 0.21 }, TOP = STAIR.h * 2;
 function stepY(x, z) { const d = Math.max(-x, x - W, -z, z - D) - STAIR.at, f = v => Math.min(1, Math.max(0, v / 0.2 + 0.5)); return STAIR.h * (f(d) + f(d - STAIR.d)); }   // høyden på underlaget, så figurer som angriper borgen går opp trinnene
@@ -193,34 +194,21 @@ function fortress(color, width, part) {
     for (const j of [-1, 1]) { box(0.12, 0.5, 0.05, dark, x, h * 0.62, z + j * (w / 2 + 0.01)); box(0.05, 0.5, 0.12, dark, x + j * (w / 2 + 0.01), h * 0.62, z); }
   }
   if (part !== 'keep') {
-    const L = part === 'side' ? width : width + WALL * 2 + 0.8, wallH = part === 'side' ? SIDE_WALL : 1.7, gap = part === 'side' ? 0 : 1, clear = gap ? 3.3 : 2.5;   // clear = plass til borgen eller porten i midten
-    box(L, wallH, 0.9, stoneMat(L / 2, 1, 108), 0, wallH / 2, 0); box(L, 0.26, 1.1, capD, 0, 0.13, 0);
-    // grunnmuren under trinnhøyden (synes bare fra utsiden), og et trinn ned fra porten
-    box(L, 0.6, 1.14, capD, 0, -0.3, 0); if (part === 'side') { box(2.2, 0.2, 0.9, cap, 0, -0.24, 0.9); box(4.9, 0.6, 1.5, capD, 0, -0.3, 0); }
+    const L = part === 'side' ? width : width + WALL * 2 + 0.8, wallH = part === 'side' ? SIDE_WALL : 1.7, gap = part === 'side' ? 0 : 1, clear = gap ? 3.3 : 0, T = gap ? 0.9 : SIDE_T, face = -T / 2;   // clear = plass til borgen i midten, face = innsiden av muren
+    box(L, wallH, T, stoneMat(L / 2, 1, 108), 0, wallH / 2, 0); box(L, 0.26, T + 0.2, capD, 0, 0.13, 0);
+    // grunnmuren under trinnhøyden (synes bare fra utsiden)
+    box(L, 0.6, T + 0.24, capD, 0, -0.3, 0);
     // murtopp: én sammenhengende flate, med et lavt brystvern i lange stykker ytterst
-    box(L, 0.16, 1.12, slabMat(L), 0, wallH + 0.06, 0); wallTop(g, L, wallH + 0.14, clear, rnd);
-    for (const s of [-1, 1]) for (let x = clear + 0.9; x + 1.5 < L / 2; x += 3) box(2.2, 0.26, 0.26, cap, s * (x + 0.75), wallH + 0.25, 0.42);
+    box(L, 0.16, T + 0.22, slabMat(L), 0, wallH + 0.06, 0); if (gap) wallTop(g, L, wallH + 0.14, clear, rnd);   // sidemurene er for smale til utstyr på toppen
+    for (const s of [-1, 1]) for (let x = clear + 0.9; x + 1.5 < L / 2; x += 3) box(2.2, 0.26, 0.26, cap, s * (x + 0.75), wallH + 0.25, gap ? 0.42 : 0);
     // få, brede støttepilarer, og bannere midt mellom dem
-    for (const s of [-1, 1]) for (let x = gap ? 6 : 4.5; x < L / 2 - 1; x += 6) { box(0.7, wallH - 0.1, 0.34, stoneMat(0.4, 1, 100), s * x, wallH / 2, -0.58); box(0.8, 0.12, 0.44, capD, s * x, wallH - 0.08, -0.58).rotation.x = 0.2; }
+    for (const s of [-1, 1]) for (let x = gap ? 6 : 4.5; x < L / 2 - 1; x += 6) { box(0.7, wallH - 0.1, 0.34, stoneMat(0.4, 1, 100), s * x, wallH / 2, face - 0.13); box(0.8, 0.12, 0.44, capD, s * x, wallH - 0.08, face - 0.13).rotation.x = 0.2; }
     if (gap) for (const s of [-1, 1]) for (let x = 9; x < L / 2 - 2; x += 6) { box(0.62, 1.05, 0.04, cloth, s * x, 0.98, -0.49); box(0.78, 0.06, 0.09, wood, s * x, 1.52, -0.5); box(0.66, 0.05, 0.05, gold, s * x, 0.47, -0.49); emblem(s * x, 1.02, -0.53, 0.8); }
-    for (let k = 0; k < 13; k++) { const cx = (rnd() - 0.5) * L; if (Math.abs(cx) < clear) continue; for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07 + rnd() * 0.08, 0), ivy[i % 2]); o.position.set(cx + (rnd() - 0.5) * 0.7, rnd() * rnd() * (wallH - 0.1), -0.47); o.scale.z = 0.5; o.rotation.z = rnd() * 3; g.add(o); } }
+    for (let k = 0; k < 13; k++) { const cx = (rnd() - 0.5) * L; if (Math.abs(cx) < clear) continue; for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07 + rnd() * 0.08, 0), ivy[i % 2]); o.position.set(cx + (rnd() - 0.5) * 0.7, rnd() * rnd() * (wallH - 0.1), face - 0.02); o.scale.z = 0.5; o.rotation.z = rnd() * 3; g.add(o); } }
     for (let k = 0; k < 12; k++) { const o = stoneMesh(new THREE.DodecahedronGeometry(0.09 + rnd() * 0.13, 0), stoneMat(0.3, 0.3, 108)); const cx = (rnd() - 0.5) * L; if (Math.abs(cx) < clear) continue; o.position.set(cx, 0.06, -0.85 - rnd() * 0.5); o.rotation.set(rnd() * 3, rnd() * 3, 0); g.add(o); }
     if (part === 'side') {
       const torch = (x, y, z, d) => { box(0.07, 0.42, 0.07, wood, x, y, z).rotation.x = -d * 0.35; box(0.16, 0.07, 0.16, iron, x, y + 0.2, z + d * 0.08); const fl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), fire); fl.position.set(x, y + 0.3, z + d * 0.08); g.add(fl); const glow = new THREE.Sprite(glowMat(0xff8a30, 0.7 * TORCH)); glow.scale.setScalar(1.1); glow.position.copy(fl.position); g.add(glow); (g.userData.torches = g.userData.torches || []).push(fl.position.clone()); };
-      for (const s of [-1, 1]) for (const x of [7.5, 13.5]) torch(s * x, wallH - 0.42, -0.56, -1);
-      const n0 = g.children.length, t0 = g.userData.torches.length, gs = new THREE.Vector3(0.78, SIDE_WALL / 1.7, 1);   // porten bygges i full størrelse og krympes sammen med muren
-      // porten: to firkantede tårn med et portrom imellom, og store tredører med jernbeslag på begge sider
-      for (const s of [-1, 1]) { squareTower(s * 1.75, 0, 1.25, 2.5); torch(s * 1.75, 1.35, -0.7, -1); }
-      box(2.4, 2.35, 1.15, stoneMat(1.2, 1.3, 100), 0, 1.175, 0); box(2.4, 0.16, 1.3, cap, 0, 2.42, 0);
-      for (const d of [-1, 1]) {
-        const z = d * 0.58, arch = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.06, 20, 1, false, 0, Math.PI), capD); arch.rotation.set(Math.PI / 2, 0, Math.PI / 2); arch.position.set(0, 1.1, z); g.add(arch);
-        const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.1, 20, 1, false, 0, Math.PI), wood); inner.rotation.copy(arch.rotation); inner.position.set(0, 1.1, z); g.add(inner);
-        box(1.84, 1.1, 0.06, capD, 0, 0.55, z); box(1.52, 1.1, 0.1, wood, 0, 0.55, z);
-        for (let k = -3; k <= 3; k++) box(k ? 0.02 : 0.05, k ? 1.5 : 1.8, 0.03, dark, k * 0.21, k ? 0.75 : 0.9, z + d * 0.045);
-        for (const y of [0.35, 1.05]) box(1.5, 0.09, 0.05, iron, 0, y, z + d * 0.05);
-        for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.02, 5, 14), iron); o.position.set(s * 0.17, 0.72, z + d * 0.09); g.add(o); }
-      }
-      const gate = new THREE.Group(); g.children.slice(n0).forEach(o => gate.add(o)); gate.scale.copy(gs); g.add(gate); g.userData.torches.slice(t0).forEach(v => v.multiply(gs));
+      for (const x of [-13.5, 0, 13.5]) torch(x, wallH - 0.42, face - 0.11, -1);   // tre per side (Aron 23.12: halvparten av de seks som var)
     }
     // hjørnetårn ytterst på muren
     if (gap) for (const s of [-1, 1]) { squareTower(s * (L / 2 - 0.4), 0, 1.5, 2.3); box(1.74, 0.6, 1.74, capD, s * (L / 2 - 0.4), -0.3, 0); }
@@ -327,7 +315,7 @@ function mudTextures() {
   const m = 5.2, X0 = -WALL - m, X1 = W + WALL + m, Z0 = -WZ - m, Z1 = D + WZ + m, roads = [
     wob([[X0, D * 0.5], [X0, Z0 + 3], [X0 + 3, Z0], [W * 0.5, Z0], [X1 - 3, Z0], [X1, Z0 + 3], [X1, D * 0.5], [X1, Z1 - 3], [X1 - 3, Z1], [W * 0.5, Z1], [X0 + 3, Z1], [X0, Z1 - 3], [X0, D * 0.5 + 2]], 0.7),
     wob([[X0 + 0.5, D * 0.72], [X0 - 4, D * 0.6], [X0 - 9, D * 0.55], [X0 - 15, D * 0.45]]), wob([[X1 - 0.5, D * 0.3], [X1 + 4, D * 0.38], [X1 + 9, D * 0.4], [X1 + 15, D * 0.52]]),
-    wob([[W * 0.3, Z0], [W * 0.22, Z0 - 5], [W * 0.1, Z0 - 13]]), wob([[-WALL - 0.4, D / 2], [-WALL - 2.4, D / 2 + 0.3], [X0 + 0.6, D / 2 + 2.5], [X0, D / 2 + 6]], 0.15), wob([[W + WALL + 0.4, D / 2], [W + WALL + 2.4, D / 2 - 0.3], [X1 - 0.6, D / 2 - 2.5], [X1, D / 2 - 6]], 0.15), wob([[X0 + 1.5, D * 0.1], [X0 - 1, D * 0.4], [X0 + 1.2, D * 0.95]], 0.5), wob([[X1 - 1.4, D * 0.05], [X1 + 1, D * 0.55], [X1 - 1, D * 0.9]], 0.5) ];
+    wob([[W * 0.3, Z0], [W * 0.22, Z0 - 5], [W * 0.1, Z0 - 13]]), wob([[X0 + 1.5, D * 0.1], [X0 - 1, D * 0.4], [X0 + 1.2, D * 0.95]], 0.5), wob([[X1 - 1.4, D * 0.05], [X1 + 1, D * 0.55], [X1 - 1, D * 0.9]], 0.5) ];
   const line = (x, pts, wd, col) => { x.strokeStyle = col; x.lineWidth = wd; x.lineCap = x.lineJoin = 'round'; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p.x, p.z) : x.moveTo(p.x, p.z)); x.stroke(); };
   for (const p of roads) {
     line(a, p, 2.9, 'rgba(78,56,36,0.22)'); line(a, p, 2.1, 'rgba(72,52,33,0.22)');
@@ -604,7 +592,8 @@ function buildWorld() {
     const col = s ? 0xa8352c : 0x2f5fa8, z = s ? -WZ : D + WZ;
     for (const [k, part] of [['fort', 'keep'], ['wall', 'wall']]) { const o = G[k + s] = fortress(col, W, part); o.position.set(W / 2, TOP, z); o.rotation.y = s ? Math.PI : 0; grp.add(o); }
     for (const q of [-1, 1]) G.fires.push({ x: W / 2 + q * 0.75, y: 1.88 + TOP, z: s ? 0.98 - WZ : D + WZ - 0.98, s: 0.7 });   // faklene ved porten
-    const side = fortress(0x4a4440, D + WZ * 2, 'side'); side.position.set(s ? W + WALL : -WALL, TOP, D / 2); side.rotation.y = s ? Math.PI / 2 : -Math.PI / 2; grp.add(side); side.updateMatrixWorld(true);
+    const side = fortress(0x4a4440, D + WZ * 2, 'side'); const sx = WALL - (0.9 - SIDE_T) / 2; side.position.set(s ? W + sx : -sx, TOP, D / 2);   // innsiden av muren står der den sto, så trinnene går helt inn til den
+    side.rotation.y = s ? Math.PI / 2 : -Math.PI / 2; grp.add(side); side.updateMatrixWorld(true);
     for (const p of side.userData.torches) { const v = side.localToWorld(p.clone()); G.fires.push({ x: v.x, y: v.y, z: v.z, s: 0.75 * TORCH }); }
   }
   const nature = new THREE.Group(); buildNature(nature); buildCamps(nature); grp.add(nature);
