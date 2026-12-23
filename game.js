@@ -1457,6 +1457,7 @@ function syncMeshes(dt, t) {
       if (model.userData.anim === 'bear') bearAnim(model, e, dt * playSpeed());
       else if (model.userData.anim === 'talon') talonAnim(model, e, dt * playSpeed());
       else if (model.userData.anim === 'bow') bowAnim(model, e, dt * playSpeed());
+      else if (model.userData.anim === 'xbow') xbowAnim(model, e, dt * playSpeed());
       else if (model.userData.anim === 'cast') castAnim(model, e, dt * playSpeed());
       else if (model.userData.anim) swordAnim(model, e, dt * playSpeed());
       else if (model.userData.swing) model.userData.swing.rotation.x = (model.userData.swingBase || 0) - 1.6 * sw * (model.userData.swingAmt || 1);
@@ -1692,6 +1693,43 @@ function bowAnim(model, e, dt) {
     bA.lerp(bB.set(bE.x, bE.y, bE.z), a); nock.lerpVectors(bA, nock, b);
   }
   bA.copy(nock).sub(sh); const d = bA.length(); L.quaternion.setFromUnitVectors(bowUp, bA.normalize()); L.scale.set(1, Math.max(0.9, Math.min(1.5, d / 0.27)), 1);
+}
+// ---------- Marksman: armbrøst ----------
+// Én runde følger nedtellingen: skudd med rekyl, senker armbrøsten, drar strengen bakover, henter en bolt i beltet, løfter og sikter.
+// g = hvor høyre hånd holder grepet (sett fra føttene), p = hvor mye armbrøsten peker ned, tw = vri i kroppen, ln = lene
+const XBOW = { kick: 0.02, down: 0.07, pull: 0.2, back: 0.5, fetch: 0.58, bolt: 0.68, up: 0.72, aim: 0.86, idle: 0.79, rest: 0.17, drawn: -0.01 };
+const XAIM = { g: new THREE.Vector3(0.06, 0.66, 0.1), p: 0, tw: 0.6, ln: 0.03 }, XLOW = { g: new THREE.Vector3(0.09, 0.47, 0.1), p: 0.85, tw: 0.2, ln: 0.2 };
+const xG = new THREE.Vector3(), xF = new THREE.Vector3(), xH = new THREE.Vector3(), xI = new THREE.Quaternion(), xP = new THREE.Quaternion(), xE = new THREE.Euler();
+function xbowAnim(model, e, dt) {
+  const ud = model.userData, B = XBOW, on = fightTime() && e.alive;
+  if (ud.q === undefined) { ud.q = B.idle; ud.handDir = new THREE.Vector3(0, -0.26, 0.05).normalize(); }
+  if (e.atk > (ud.prevAtk || 0) + 0.01) ud.q = 0;
+  ud.prevAtk = e.atk;
+  if (e.alive) { const want = on ? Math.max(0, Math.min(1, 1 - e.cdT / (e.cd || 1))) : B.idle, step = dt / (e.cd || 1) * 2; ud.q = want > ud.q ? Math.min(want, ud.q + step) : on ? ud.q : Math.max(want, ud.q - step); }
+  const q = ud.q, seg = (a, b) => ease(Math.max(0, Math.min(1, (q - a) / (b - a))));
+  const low = q < B.up ? seg(B.down, B.pull) : 1 - seg(B.up, B.aim), kick = q < B.kick ? q / B.kick : 1 - seg(B.kick, B.down), drawn = q < B.kick * 0.5 ? 0 : seg(B.pull, B.back);
+  const tug = q > B.pull && q < B.back ? Math.sin((q - B.pull) / (B.back - B.pull) * Math.PI) : 0, k = q < B.down ? kick : 0;
+  xG.lerpVectors(XAIM.g, XLOW.g, low); xG.z -= k * 0.06; const p = XLOW.p * low - k * 0.2;
+  ud.body.rotation.set(XAIM.ln + (XLOW.ln - XAIM.ln) * low - tug * 0.12 - k * 0.1, XAIM.tw + (XLOW.tw - XAIM.tw) * low, 0);
+  if (ud.head) ud.head.rotation.set(low * 0.25, -ud.body.rotation.y * 0.95, (1 - low) * -0.1);
+  xI.copy(ud.body.quaternion).invert(); xP.setFromEuler(xE.set(p, 0, 0));
+  // høyre arm holder grepet, og armbrøsten peker dit den skal uansett hvordan kroppen er vridd
+  const S = ud.swing, L = ud.armL; bA.copy(xG).applyQuaternion(xI).sub(S.position); S.quaternion.setFromUnitVectors(ud.handDir, bA.normalize());
+  ud.hand.quaternion.copy(S.quaternion).invert().multiply(xI).multiply(xP);
+  bB.copy(bA).multiplyScalar(0.265).add(S.position);   // der hånda faktisk er, sett fra kroppen
+  // strengen og bolten
+  const z = q < B.kick ? B.rest : B.rest + (B.drawn - B.rest) * drawn, buzz = q < 0.06 ? Math.sin(q * 900) * 0.012 * (1 - q / 0.06) : 0;
+  for (const [s, o] of [[1, ud.strT], [-1, ud.strB]]) { bC.set(-s * 0.33, 0, z - 0.17 + buzz); o.scale.y = bC.length() / 0.08; o.quaternion.setFromUnitVectors(bowUp, bC.normalize()); }
+  ud.arrow.visible = q >= B.bolt; ud.arrow.position.z = B.drawn;
+  // venstre hånd: under stokken når den sikter, på strengen når den spenner, i beltet når den henter bolten
+  const at = (o, x, y, zz) => o.set(x, y, zz).applyQuaternion(xP).applyQuaternion(xI).add(bB);
+  at(xF, -0.01, -0.03, 0.22);
+  const belt = xH.set(-0.21, 0.42, 0.1);
+  if (q < B.back) xF.lerp(at(bC, -0.03, 0.06, z), seg(B.down, B.pull));
+  else if (q < B.fetch) xF.copy(at(bC, -0.03, 0.06, z)).lerp(belt, seg(B.back, B.fetch));
+  else if (q < B.bolt) xF.copy(belt).lerp(at(bC, 0, 0.08, 0.1), seg(B.fetch, B.bolt));
+  else if (q < B.aim) xF.lerp(at(bC, 0, 0.08, 0.1), 1 - seg(B.bolt, (B.up + B.aim) / 2));
+  bA.copy(xF).sub(L.position); const d = bA.length(); L.quaternion.setFromUnitVectors(bowUp, bA.normalize()); L.scale.set(1, Math.max(0.8, Math.min(1.5, d / 0.27)), 1);
 }
 // ---------- Archmage, Field Priest og Pit Fiend: kaster magi ----------
 // Lader opp før skuddet (raised), kaster idet nedtellingen når null (strike), og går rolig tilbake (guard).
@@ -1971,9 +2009,11 @@ function spawnFx(li, ev) {
     } else {
       if (a.type === 'flamepriest') { comets(a, ev); return; }
       if (a.type === 'gargoyle') { eyeLaser(a, ev); return; }
-      const arrow = a.type === 'crossbowman', p = new THREE.Mesh(arrow ? arrowGeo : projGeo, new THREE.MeshBasicMaterial({ color: arrow ? 0xe8d8b0 : col })); p.userData.keep = arrow;
+      const bolt = a.type === 'marksman', arrow = bolt || a.type === 'crossbowman', p = new THREE.Mesh(arrow ? arrowGeo : projGeo, new THREE.MeshBasicMaterial({ color: arrow ? 0xe8d8b0 : col })); p.userData.keep = arrow;
       const fire = a.def && FIRE[a.type], glowC = fire ? 0xff7a20 : col.getHex();
       const halo = new THREE.Sprite(glowMat(glowC, a.dmgType === 'Spell' || fire ? 0.9 : 0.5)); halo.scale.setScalar(a.dmgType === 'Spell' || fire ? 1.1 : 0.4); p.add(halo);
+      if (bolt) p.scale.set(2, 2, 1.3);
+      if (ev.first) { p.material.color.setHex(0xffb080); halo.material = glowMat(0xff5020, 0.8); halo.scale.setScalar(0.4); }   // Opening Shot: rødglødende bolt
       if (ev.pierce) { p.scale.setScalar(1.5); p.material.color.setHex(0xffe08a); halo.material = glowMat(0xffb030, 0.7); halo.scale.setScalar(0.35); }   // Piercing Arrows: gyllen pil med lysende spor
       if (fire) p.material.color.setHex(0xffc060);
       // Dragon skyter fra munnen og Pit Fiend fra hånda: rett fram, ingen bue
@@ -1995,12 +2035,12 @@ function spawnFx(li, ev) {
       if (a.type === 'catapult') { throwBoulder(ev, sx, 1.7, sz); return; }
       scene.add(p);
       let trailT = 0;
-      fx.push({ o: p, t: 0, life: Math.max(0.08, d / (lob ? 15 : arc ? 9 : straight ? 14 : 20)), upd: (f, q) => {
+      fx.push({ o: p, t: 0, life: Math.max(0.08, d / (lob ? 15 : arc ? 9 : straight ? 14 : bolt ? 32 : 20)), upd: (f, q) => {
         f.o.position.set(sx + (tx - sx) * q, sy + (ty - sy) * q + Math.sin(q * Math.PI) * arc, sz + (tz - sz) * q);
         if (arrow) f.o.lookAt(tx + (tx - sx) * 0.001, f.o.position.y + ((ty - sy) + Math.cos(q * Math.PI) * Math.PI * arc) * (1.001 - q), tz + (tz - sz) * 0.001);   // spissen følger buen
         // spor bak magi, ild og tunge skudd
         const o = f.o.position; trailT++;
-        if (ev.pierce) for (let i = many(3); i > 0; i--) SPARKS.add(o.x, o.y, o.z, rnd(-0.2, 0.2), rnd(-0.1, 0.3), rnd(-0.2, 0.2), rnd(0.2, 0.4), rnd(0.1, 0.22), 0xffd870, 0xff8a20, 0, 0.9);
+        if (ev.pierce || ev.first) for (let i = many(3); i > 0; i--) SPARKS.add(o.x, o.y, o.z, rnd(-0.2, 0.2), rnd(-0.1, 0.3), rnd(-0.2, 0.2), rnd(0.2, 0.4), rnd(0.1, 0.22), 0xffd870, 0xff8a20, 0, 0.9);
         if (magic) {
           for (let i = many(a.type === 'dragon' || a.type === 'pitfiend' ? 6 : 4); i > 0; i--) { const w = a.type === 'pitfiend' ? 0.2 : 0.1; SPARKS.add(o.x + rnd(-w, w), o.y + rnd(-w, w), o.z + rnd(-w, w), rnd(-0.5, 0.5), rnd(-0.2, 0.7), rnd(-0.5, 0.5), rnd(0.2, 0.55), rnd(0.12, 0.34) * (w > 0.1 ? 1.4 : 1), fire ? 0xffc060 : glowC, fire ? 0xe02a04 : coolOf(glowC), fire ? -1.2 : 0, 0.9); }
           if (fire && trailT % 3 === 0) smoke(o.x, o.y + 0.1, o.z, 1, 0.4, 0x3a3430, 0.5);
@@ -2027,6 +2067,18 @@ function spawnFx(li, ev) {
     burst(ev.e.x, ev.e.flying ? 1.6 : 0.8, ev.e.z, 0x9fd0ff, 14, 3, 0.45, 0.16);
   } else if (ev.k === 'beam') {
     arcaneBeam(ev);
+  } else if (ev.k === 'ricochet') {
+    // Piercing Arrows: pila spretter fra den første fienden til den neste, idet den treffer
+    const ex = ox + ev.x, ez = ev.z, ey = ev.flying ? 1.5 : 0.5, tx = ox + ev.to.x, tz = ev.to.z, ty = ev.to.flying ? 1.5 : 0.5, d = Math.hypot(tx - ex, tz - ez), wait = Math.hypot(ev.from.x - ev.x, ev.from.z - ev.z) / 20;
+    const p = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0xffe08a })); p.userData.keep = true; p.scale.setScalar(1.5); p.visible = false;
+    const h = new THREE.Sprite(glowMat(0xffb030, 0.7)); h.scale.setScalar(0.35); p.add(h); scene.add(p); const fly = Math.max(0.12, d / 16), arc = Math.min(1.2, d * 0.18), life = wait + fly; let hit = false;
+    fx.push({ o: p, t: 0, life, upd: (f, q) => {
+      const u = (q * life - wait) / fly; if (u < 0) return;
+      if (!hit) { hit = true; p.visible = true; flash(ex, ey, ez, 0xffc050, 0.5, 0.5); }
+      p.position.set(ex + (tx - ex) * u, ey + (ty - ey) * u + Math.sin(u * Math.PI) * arc, ez + (tz - ez) * u);
+      p.lookAt(p.position.x + (tx - ex), p.position.y + (ty - ey) + Math.cos(u * Math.PI) * Math.PI * arc, p.position.z + (tz - ez));
+      for (let i = many(3); i > 0; i--) SPARKS.add(p.position.x, p.position.y, p.position.z, rnd(-0.2, 0.2), rnd(-0.1, 0.3), rnd(-0.2, 0.2), rnd(0.2, 0.4), rnd(0.1, 0.22), 0xffd870, 0xff8a20, 0, 0.9);
+    } });
   } else if (ev.k === 'bounce') {
     splitFire(ev);
   } else if (ev.k === 'imp') {

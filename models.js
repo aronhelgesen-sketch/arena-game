@@ -325,6 +325,17 @@ window.ArenaModels = (() => {
     R.joint('arrow', 'weapon', 0, 0, -0.1).add(cyl(0.008, 0.008, 0.46, 6), 'matte', C.cream, 0, 0, 0.23, PI / 2).add(cone(0.022, 0.07, 5), 'metal', C.steel, 0, 0, 0.49, PI / 2);
     for (let k = 0; k < 3; k++) R.add(plate(leafShape(0.022, 0.08), 0.006, 0.003), 'matte', k ? C.white : C.red, 0, 0, 0.02, PI / 2, 0, k * 2.094);
   }
+  function crossbow(R) {
+    // peker mot +z. Grepet er i (0, 0, 0), kolben bak og selve buen foran. Strengen (strT/strB) og bolten (arrow) er egne ledd, så xbowAnim i game.js kan spenne den
+    R.add(box(0.05, 0.06, 0.52, 0.014), 'matte', C.wood, 0, 0.02, 0.1).add(box(0.05, 0.1, 0.17, 0.02, 0.85), 'matte', C.woodD, 0, -0.005, -0.21, 0.12).add(box(0.054, 0.12, 0.022, 0.006), 'metal', C.steelD, 0, -0.012, -0.295, 0.12)
+      .add(box(0.026, 0.012, 0.4, 0.004), 'metal', C.steelD, 0, 0.053, 0.14).add(tube([[0, -0.01, -0.02], [0, -0.065, 0.0], [0, -0.055, 0.07]], [0.008, 0.008, 0.006], 5, 8), 'metal', C.iron)
+      .add(cyl(0.022, 0.022, 0.06, 10), 'metal', C.bronze, 0, 0.045, -0.02, 0, 0, PI / 2).add(box(0.066, 0.075, 0.06, 0.012), 'metal', C.steelD, 0, 0.02, 0.33).add(ring(0.045, 0.009, 5, 14), 'metal', C.iron, 0, 0.0, 0.41);
+    for (const z of [0.12, 0.24]) R.add(box(0.058, 0.066, 0.02, 0.005), 'metal', C.bronze, 0, 0.02, z);
+    S2(s => R.add(tube([[0, 0.035, 0.34], [s * 0.12, 0.035, 0.335], [s * 0.24, 0.035, 0.27], [s * 0.33, 0.035, 0.17]], [0.026, 0.024, 0.018, 0.01], 7, 14), 'metal', C.steel).add(ball(0.016, 7, 5), 'metal', C.bronze, s * 0.33, 0.035, 0.17));
+    for (const [n, s] of [['strT', 1], ['strB', -1]]) R.joint(n, 'weapon', s * 0.33, 0.05, 0.17).add(cyl(0.006, 0.006, 0.08, 5), 'matte', C.white, 0, -0.04, 0);
+    R.joint('arrow', 'weapon', 0, 0.07, 0).add(cyl(0.011, 0.011, 0.36, 6), 'matte', C.cream, 0, 0, 0.18, PI / 2).add(cone(0.026, 0.08, 5), 'metal', C.steel, 0, 0, 0.39, PI / 2);
+    for (let k = 0; k < 3; k++) R.add(plate(leafShape(0.024, 0.08), 0.006, 0.003), 'matte', C.red, 0, 0, 0.02, PI / 2, 0, k * 2.094);
+  }
   const shaft = (R, hex, cls = 'matte') => { R.add(cyl(0.018, 0.021, 0.98, 8), cls, hex, 0, 0.13, 0).add(cone(0.024, 0.08, 7), 'metal', C.bronze, 0, -0.39, 0, PI); };
   function crossStaff(R) {
     shaft(R, C.woodD); R.add(ring(0.025, 0.009, 5, 10), 'metal', C.gold, 0, 0.48, 0, PI / 2).add(ring(0.024, 0.008, 5, 10), 'metal', C.gold, 0, 0.1, 0, PI / 2);
@@ -405,6 +416,28 @@ window.ArenaModels = (() => {
     R.on('weapon'); bow(R); R.joints.weapon.r = [0, 0, 0]; R.joints.weapon.p = [0, 0, 0.02]; R.joints.armR.r = [-1.15, 0, 0]; R.joints.hand.r = [1.15, 0, 0]; R.joints.armL.r = [-1.0, 0, 0.45];
     R.joint('muzzle', 'weapon', 0, -0.05, 0.1);
     return { R, anim: 'bow', muzzle: 'muzzle' };
+  };
+  // Marksman: armbrøstskytter med jernhatt, vattert vams, kort kappe og bolter i beltet
+  DEF.marksman = () => {
+    const V = 0x5a2420, K = 0x3a332c;
+    const R = human({ torso: 'cloth', cloth: V, arms: 'sleeve', sleeve: V, pants: 0x3a3026, boots: C.leatherD, trim: C.iron, glove: C.leather });
+    // jernhatt med brem, hakestropp og skjerf over haka
+    R.on('head').add(dome(0.118, 0.6, 18, 8), 'metal', C.steel, 0, 0.085, 0, 0, 0, 0, 1, 1.0, 1.06).add(lathe([[0.112, 0.012], [0.172, -0.012], [0.176, -0.002], [0.112, 0.03]], 24), 'metal', C.steelD, 0, 0.09, 0, -0.1).add(ring(0.12, 0.011, 5, 22), 'metal', C.bronze, 0, 0.112, 0, PI / 2, 0, 0, 1, 1.04, 1).add(box(0.016, 0.1, 0.2, 0.006), 'metal', C.steelD, 0, 0.192, 0, 0, 0, 0, 1, 0.5, 1);
+    R.add(ball(0.088, 14, 8), 'matte', K, 0, -0.065, 0.025, 0, 0, 0, 1.08, 0.5, 1.05);
+    // skjerf, kort kappe og brystplate
+    R.on('body').add(ring(0.105, 0.042, 7, 18), 'matte', K, 0, 0.675, 0, PI / 2, 0, 0, 1.25, 0.95, 0.9); cape(R, 'matte', K, 0.36, 0.36);
+    R.add(plate(mirror([[0, -0.11], [0.085, -0.05], [0.115, 0.06], [0.06, 0.12], [0, 0.125]]), 0.014, 0.01, 1.2), 'metal', C.steelD, 0, 0.56, 0.138);
+    // vamsen går ned over hoftene, med sømmer
+    R.add(lathe([[0.2, 0], [0.165, 0.09], [0.14, 0.16]], 18), 'matte', V, 0, 0.235, 0, 0, 0, 0, 1.02, 1, 0.82).add(ring(0.152, 0.02, 6, 20), 'matte', C.leatherD, 0, 0.385, 0, PI / 2, 0, 0, 1.05, 0.82, 1).add(box(0.05, 0.045, 0.016, 0.005), 'metal', C.bronze, 0, 0.385, 0.13);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2; R.add(box(0.008, 0.13, 0.008, 0.002), 'matte', 0x3c1512, Math.sin(a) * 0.187, 0.29, Math.cos(a) * 0.152); }
+    // kogger med bolter på venstre hofte og veske på høyre
+    R.add(box(0.085, 0.17, 0.07, 0.016, 1.15), 'matte', C.leather, -0.2, 0.3, 0.05, 0.12, -0.5, 0.12).add(box(0.1, 0.02, 0.082, 0.006), 'metal', C.bronze, -0.208, 0.375, 0.058, 0.12, -0.5, 0.12);
+    for (let k = 0; k < 6; k++) R.add(cyl(0.007, 0.007, 0.1, 5), 'matte', C.cream, -0.235 + (k % 3) * 0.024, 0.42, 0.045 + (k > 2 ? 0.026 : 0), 0.1, 0, 0.1).add(box(0.018, 0.035, 0.004, 0.001), 'matte', C.red, -0.24 + (k % 3) * 0.024, 0.45, 0.045 + (k > 2 ? 0.026 : 0), 0.1, 0, 0.1);
+    R.add(box(0.08, 0.08, 0.05, 0.015), 'matte', C.leather, 0.17, 0.32, 0.08, 0, 0.7);
+    pauldron(R, 'armL', -1, C.steelD, C.bronze, 1); pauldron(R, 'armR', 1, C.steelD, C.bronze, 0.85);
+    R.on('weapon'); crossbow(R); R.joints.weapon.r = [0, 0, 0]; R.joints.armR.r = [-1.0, 0, -0.5]; R.joints.hand.r = [1.0, 0, 0.5]; R.joints.armL.r = [-1.2, 0, 0.6];
+    R.joint('muzzle', 'weapon', 0, 0.07, 0.42);
+    return { R, anim: 'xbow', muzzle: 'muzzle' };
   };
   DEF.priest = () => {
     const R = human({ torso: 'cloth', cloth: C.white, arms: 'sleeve', sleeve: C.white, boots: C.leather });
@@ -705,6 +738,8 @@ window.ArenaModels = (() => {
     R.joint('load', 'arm', 0, 0.37, -0.84).add(rock(0.2, 3, 2), 'matte', C.stone);   // steinen som ligger klar, borte rett etter skuddet
     return { R, swing: 'arm', swingAmt: -0.7, swingBase: 0.6 };
   };
+
+  DEF.crossbowIcon = () => { const R = new Rig(); R.joint('body', 'root').joint('weapon', 'body'); crossbow(R); R.joints.strT.r = [0, 0, 0]; return { R }; };   // bare til kortbildet
 
   // ---------- Oppslag ----------
   // Lager en funksjon per figur med samme grensesnitt som de gamle modellene i game.js (userData.swing, .anim, .muzzle osv.).

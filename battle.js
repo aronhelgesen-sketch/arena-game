@@ -18,8 +18,8 @@ var ARENA = {
   techCost: function (type, owned) { return squadCost(type) + 100 * owned; },   // pris på oppgraderinger (Aron 22.12): det samme som uniten koster, og 100 mer for hver oppgradering du allerede har
   maxUnlocked: 6, unlockCost: 75,       // alle units i én pool: start med én type, lås opp flere (maks 6)
   // hvor mange figurer en kjøpt squad har. Prisen (cost i data.js) gjelder hele squaden, og stats (hp, dmg) gjelder hver figur.
-  squad: { shieldbearer: 4, crossbowman: 3, mortar: 3, priest: 1, greatsword: 2, catapult: 1,
-           barkbear: 2, gargoyle: 3, wolfpack: 1, berserker: 1, owl: 2,
+  squad: { shieldbearer: 4, crossbowman: 5, mortar: 3, priest: 1, greatsword: 2, catapult: 1,
+           barkbear: 2, gargoyle: 3, wolfpack: 1, marksman: 2, owl: 2,
            cinderknight: 2, ogre: 1, flamepriest: 1, dragon: 1, pitfiend: 1 }
 };
 
@@ -105,8 +105,8 @@ Army.prototype.buyTech = function (type, id) {
   if (!this.canBuyTech(type, id)) return false;
   this.supply -= this.techCost(type); this.techs.push(type + ':' + id); return true;
 };
-// Hver figur står på sin egen rute, alle på én rekke: 1 figur 1x1, 2 figurer 2x1, 3 figurer 3x1, 4 figurer 4x1.
-function footprint(type) { return { w: Math.min(figures(type), 4), h: 1 }; }
+// Hver figur står på sin egen rute, opptil 5 på én rekke. 6 figurer (Wolf Pack) står på to rekker, 3x2.
+function footprint(type) { var n = figures(type); return n > 5 ? { w: Math.ceil(n / 2), h: 2 } : { w: n, h: 1 }; }
 // Ankerruten (gx, gz) er fremste rute til venstre sett fra din side
 function covers(p, gx, gz) { var f = footprint(p.type); return gx >= p.gx && gx < p.gx + f.w && gz >= p.gz && gz < p.gz + f.h; }
 Army.prototype.squadAt = function (gx, gz) { return this.placed.find(function (p) { return covers(p, gx, gz); }) || null; };
@@ -180,7 +180,7 @@ Battle.prototype.reset = function () {
           speed: d.speed, dmgType: d.dmgType, armor: d.armor, radius: d.radius || 0.35 * 1.5 * d.size * (pack > 1 ? 0.8 : 1),   // kollisjonsradius (+50 %)
           cdT: 0.2 + k * 0.07, healT: 0, rootT: d.root ? 1 : 0, stun: 0, charm: 0, alive: true,
           target: null, retarget: 0, flying: !!d.flying, moving: false, curseT: 0, curseAmt: 0, hasteT: 0,
-          projRes: T.projectileResist || 0, swings: 0, deathDmg: d.deathBlast ? d.deathBlast * s.dmg / d.dmg : 0, blastR: d.blastRadius || 0, curseCdT: 1, atk: 0, face: A.side === 0 ? Math.PI : 0
+          projRes: T.projectileResist || 0, swings: 0, shotAt: [], deathDmg: d.deathBlast ? d.deathBlast * s.dmg / d.dmg : 0, blastR: d.blastRadius || 0, curseCdT: 1, atk: 0, face: A.side === 0 ? Math.PI : 0
         });
       }
     });
@@ -535,10 +535,18 @@ Battle.prototype.step = function (dt) {
         this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, splash: r });
         if (e.tech.bounce) this.bounce(e, t3);
       } else {
-        // Piercing Arrows (Ranger-tech): hvert tredje skudd ignorerer all armor
+        // Piercing Arrows (Ranger-tech): hvert tredje skudd ignorerer all armor og spretter videre
+        // Opening Shot (Marksman-tech): det første skuddet hver skytter gir en ny fiende, gjør ekstra skade
+        var first = !!e.tech.firstShot && e.shotAt.indexOf(t3.id) < 0; if (first) e.shotAt.push(t3.id);
         e.pierce = !!e.tech.pierceEvery && ++e.swings % e.tech.pierceEvery === 0;
-        this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, pierce: e.pierce });
-        this.damage(e, t3, e.dmg, false, false, bonus);
+        this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, pierce: e.pierce, first: first });
+        this.damage(e, t3, e.dmg * (first ? 1 + e.tech.firstShot : 1), false, false, bonus);
+        // den gjennomborende pila spretter videre til fienden nærmest den som ble truffet
+        if (e.pierce) {
+          var nb = null, nbd = 1e9;
+          for (var pj = 0; pj < ents.length; pj++) { var po = ents[pj]; if (po !== t3 && po.alive && po.side !== e.side && !(po.stealthT > 0) && canHit(e, po) && d2(po, t3) < nbd) { nbd = d2(po, t3); nb = po; } }
+          if (nb) { this.events.push({ k: 'ricochet', from: e, x: t3.x, z: t3.z, flying: t3.flying, to: nb }); this.damage(e, nb, e.dmg); }
+        }
         e.pierce = false;
       }
     }
