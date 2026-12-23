@@ -2509,8 +2509,16 @@ function startMatch(seed, mode) {
   toggleUnlock(true);
 }
 // Avbryter kampen og går tilbake til startmenyen. Online forlates rommet, så de andre får beskjed om at en spiller har gått.
-function toMenu() {
-  netLeave(); G.online = false; G.left = false; G.ready = false;
+function toMenu() { netLeave(); clearMatch(); }
+// Tilbake til samme lobby etter en online-kamp. Alle må trykke Ready på nytt.
+function toLobby() {
+  if (!NET.room) { toMenu(); netStatus('The lobby is closed.'); return; }
+  clearMatch(); $('start').hidden = true; $('lobby').hidden = false; NET.view = ''; NET.lready = false; NET.hadHost = true;
+  NET.room.presence(Object.assign({ at: 'lobby', lready: false, ready: false, round: -1, army: null, plan: null }, NET.role === 'host' ? { go: false } : {}));
+  netCheck();
+}
+function clearMatch() {
+  G.online = false; G.left = false; G.ready = false;
   clearStrike(); toggleUnlock(false);
   G.phase = 'start'; G.sel = null; G.selPid = null; hover.visible = false; rangeRing.visible = false;
   G.armies.forEach(a => { a.placed = []; }); G.last = null;
@@ -2625,8 +2633,11 @@ function endMatch() {
   $('eRes').textContent = G.left ? 'A player left the match.' : ai.hp <= 0 && me.hp > 0 ? 'The enemy Commander has fallen.' : me.hp <= 0 && ai.hp > 0 ? 'Your Commander fell in round ' + G.round + '.' : 'The match is over after ' + G.round + ' rounds.';
   const st = [[G.mode === '2v2' ? 'Your team HP' : 'Your HP', Math.max(0, me.hp)], ['Enemy HP', Math.max(0, ai.hp)], ['Battles won', G.wins[SIDE()]], ['Battles lost', G.wins[1 - SIDE()]], ['Your squads at the end', me.placed.length], ['Mode', G.mode === '2v2' ? '2 vs 2' : '1 vs 1']];
   $('eGrid').innerHTML = st.map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
-  $('end').hidden = false; $('bSame').hidden = G.online;
-  if (G.online) netLeave();
+  // Online: rommet lever videre, så alle kan gå tilbake til samme lobby. Er verten borte, finnes ikke lobbyen lenger.
+  const back = G.online && !!NET.room && (NET.role === 'host' || !!netHost());
+  $('end').hidden = false; $('bSame').hidden = G.online; $('bLobby').hidden = !back;
+  $('bNew').textContent = G.online ? 'Main menu' : 'New match'; $('bNew').classList.toggle('primary', !back);
+  if (G.online && !back) netLeave();
   refresh();
 }
 function colorForts() {
@@ -2686,7 +2697,7 @@ async function netOpen(role, code) {
   let room; try { room = await NET.api.join('arena-' + code); } catch (e) { if (token === NET.token) { toMenu(); netStatus('Could not open the lobby. Try again.'); } return; }
   if (token !== NET.token) { try { await room.leave(); } catch (e) {} return; }   // spilleren gikk ut mens det koblet til
   NET.room = room;
-  room.presence({ v: 1, role, name: NET.name, mode: NET.mode, seats: [], want: null, lready: false, go: false, round: -1, ready: false, ver: window.GAME_VERSION || '' });
+  room.presence({ v: 1, at: 'lobby', role, name: NET.name, mode: NET.mode, seats: [], want: null, lready: false, go: false, round: -1, ready: false, ver: window.GAME_VERSION || '' });
   room.onPeers(() => netCheck());
   netCheck();
 }
@@ -2731,8 +2742,8 @@ function renderLobby(msg) {
   const seat = i => {
     const p = people.get(NET.seats[i]);
     if (!p) return `<div class="seat free"><span>${NET.mode === '2v2' ? 'AI player' : 'Empty'}<small>${NET.mode === '2v2' ? 'until a friend takes it' : 'waiting for a friend'}</small></span>${self ? `<button data-seat="${i}">Take</button>` : ''}</div>`;
-    const me = self && p.peer === self.peer, q = p.presence, isHost = p.peer === hostId;
-    return `<div class="seat${me ? ' me' : ''}"><span>${cleanName(q.name) || 'Player ' + (names.indexOf(p.peer) + 1)}<small>${[me && 'You', isHost && 'Host'].filter(Boolean).join(' · ') || 'Friend'}</small></span><em class="${isHost || q.lready ? 'ok' : ''}">${badVersion(p) && !me ? 'Other version' : isHost || q.lready ? 'Ready' : 'Not ready'}</em></div>`;
+    const me = self && p.peer === self.peer, q = p.presence, isHost = p.peer === hostId, away = q.at === 'match';
+    return `<div class="seat${me ? ' me' : ''}"><span>${cleanName(q.name) || 'Player ' + (names.indexOf(p.peer) + 1)}<small>${[me && 'You', isHost && 'Host'].filter(Boolean).join(' · ') || 'Friend'}</small></span><em class="${away ? '' : isHost || q.lready ? 'ok' : ''}">${badVersion(p) && !me ? 'Other version' : away ? 'Not back yet' : isHost || q.lready ? 'Ready' : 'Not ready'}</em></div>`;
   };
   const cols = NET.mode === '2v2' ? [[0, 2], [1, 3]] : [[0], [1]];
   const html = cols.map((c, k) => `<section><h3>Team ${k + 1}</h3>${c.map(seat).join('')}</section>`).join('');
@@ -2760,7 +2771,8 @@ function startOnlineMatch(d) {
   G.online = true; G.left = false; G.mode = d.mode === '2v2' ? '2v2' : '1v1';
   G.roster = d.roster; G.me = d.roster.indexOf(me.peer);
   G.human = d.roster.map((p, i) => p ? i : -1).filter(i => i >= 0);
-  G.seed = d.seed; G.round = 0; G.last = null; G.rng = makeRng(d.seed + 1);
+  G.seed = NET.played = d.seed; G.round = 0; G.last = null; G.rng = makeRng(d.seed + 1);
+  NET.lready = false; NET.room.presence({ at: 'match', lready: false, ready: false, round: -1, army: null, plan: null });
   setupArmies(G.mode, d.starts.map(i => i >= 0 ? i : null));
   $('lobby').hidden = true; $('start').hidden = true; $('end').hidden = true;
   $('bRestart').hidden = G.online;   // online kan ikke én spiller starte på nytt alene, bare gå ut
@@ -2769,22 +2781,24 @@ function startOnlineMatch(d) {
   toast('Connected! ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? nameOf(mate) || 'a friend' : 'the AI') + '.' : 'Good luck.') + ' Choose your starting units.');
   toggleUnlock(true);
 }
+// Er spilleren klar i denne runden av denne kampen? Kampens seed (m) er med, så noe som henger igjen fra forrige kamp i samme lobby aldri teller.
+const netReady = q => !!q.ready && q.m === G.seed && q.round === G.round;
 function netSendReady() {
   if (!NET.room) return;
-  NET.room.presence({ round: G.round, ready: true, army: packArmy(ME()), plan: null }); NET.sent = '';
+  NET.room.presence({ m: G.seed, round: G.round, ready: true, army: packArmy(ME()), plan: null }); NET.sent = '';
 }
 // 2 mot 2: mens du bygger, får lagkameraten se hæren din slik den er akkurat nå, og hvilken unit du har valgt.
 // Planen er bare til visning. Det er hæren fra Ready som gjelder i kampen. Motstanderne får aldri se den.
 function netSendPlan() {
   const m = MATE(); if (m < 0 || !G.human.includes(m) || !NET.room || G.phase !== 'deploy' || G.ready) return;
-  const plan = { r: G.round, a: packArmy(ME()), s: G.sel ? UIDX(G.sel) : -1, g: ME().supply }, key = JSON.stringify(plan);
+  const plan = { m: G.seed, r: G.round, a: packArmy(ME()), s: G.sel ? UIDX(G.sel) : -1, g: ME().supply }, key = JSON.stringify(plan);
   if (key === NET.sent) return;
   NET.sent = key; NET.room.presence({ plan });
 }
 function netReadPlan() {
   const m = MATE(); if (m < 0 || !G.human.includes(m) || G.phase !== 'deploy') return;
   const peer = netPeer(G.roster[m]), q = peer && peer.presence; if (!q) return;
-  const ready = !!q.ready && q.round === G.round, plan = ready ? { a: q.army, s: -1 } : q.plan && q.plan.r === G.round ? q.plan : null;
+  const ready = netReady(q), plan = ready ? { a: q.army, s: -1 } : q.plan && q.plan.m === G.seed && q.plan.r === G.round ? q.plan : null;
   if (!plan) return;
   const key = G.round + ':' + ready + JSON.stringify(plan); if (key === NET.seen) return;
   NET.seen = key;
@@ -2799,7 +2813,7 @@ function netCheck() {
     const others = G.human.filter(i => i !== G.me).map(i => netPeer(G.roster[i]));
     if (others.some(p => !p)) return;   // noen er midlertidig borte: hovedløkken teller ned
     NET.lostT = 0; netReadPlan();
-    if (G.phase === 'deploy' && G.ready && others.every(p => p.presence.ready && p.presence.round === G.round)) {
+    if (G.phase === 'deploy' && G.ready && others.every(p => netReady(p.presence))) {
       G.human.forEach(i => { if (i !== G.me) unpackArmy(G.armies[i], netPeer(G.roster[i]).presence.army); });
       beginBattle();
     }
@@ -2812,12 +2826,12 @@ function netCheck() {
   NET.hadHost = true; NET.mode = h.presence.mode === '2v2' ? '2v2' : '1v1';
   NET.seats = (Array.isArray(h.presence.seats) ? h.presence.seats : []).slice(0, seatCount());
   const odd = badVersion(h);
-  if (h.presence.go && me && Array.isArray(h.presence.roster) && !odd) {
+  if (h.presence.go && h.presence.seed !== NET.played && me && Array.isArray(h.presence.roster) && !odd) {
     if (h.presence.roster.includes(me.peer)) { startOnlineMatch(h.presence); return; }
-    renderLobby('This match already started without you.'); return;
+    renderLobby('A match is being played. You can join when it is over.'); return;
   }
   renderLobby(odd ? 'You and the host have different game versions. Both reload the page with Cmd + Shift + R (Ctrl + F5 on Windows).'
-    : me && !NET.seats.includes(me.peer) ? 'The lobby is full. You can take a place when one is free.' : NET.lready ? 'Waiting for the host to start.' : 'Press Ready when you are set.');
+    : me && !NET.seats.includes(me.peer) ? 'The lobby is full. You can take a place when one is free.' : h.presence.at === 'match' ? 'Waiting for the host to come back to the lobby.' : NET.lready ? 'Waiting for the host to start.' : 'Press Ready when you are set.');
 }
 
 // ---------- Input ----------
@@ -2936,6 +2950,7 @@ document.addEventListener('click', ev => {
     clearTimeout(b.sureT); reset();
     if (b.id === 'bQuit') toMenu(); else startMatch(newSeed(), G.mode || '1v1');
   }
+  else if (b.id === 'bLobby') toLobby();
   else if (b.id === 'bNew') toMenu();
   else if ((b.id === 'bUp' || b.id === 'bSell' || b.dataset.tech) && G.ready) return;
   else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); G.battle.reset(); refresh(); } }
