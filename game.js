@@ -1344,6 +1344,7 @@ function ambientFx(dt, t) {
 const FEL = { hot: 0xc8ff70, glow: 0x5cff30, cool: 0x0c8a18 };   // grønn demonild
 const FIRE = { dragon: 1, cinderknight: 1, blastdemon: 1, pitfiend: 1, imp: 1 };
 
+const SHOW_RINGS = false;   // Aron 23.12: ingen ringer under units (sett true for å få dem tilbake)
 const ringGeo = new THREE.RingGeometry(0.36, 0.46, 24);
 const barGeo = new THREE.PlaneGeometry(1, 0.09);
 const bubbleGeo = new THREE.SphereGeometry(0.6, 16, 12);
@@ -1509,6 +1510,7 @@ function syncMeshes(dt, t) {
       const ud = m.userData; if (e.hitT > 0 || e.hp < ud.hpSeen) ud.barT = 3; else ud.barT = Math.max(0, (ud.barT || 0) - dt); ud.hpSeen = e.hp;
       hb.visible = e.alive && G.phase === 'battle' && ud.barT > 0;
       m.userData.ring.material.color.setHex(e.charm > 0 ? COLORS.charm : mine(e) ? (own(e) && G.selPid === e.pid ? 0xf2c14e : own(e) ? COLORS.you : 0x7fd0c0) : COLORS.foe);
+      m.userData.ring.visible = SHOW_RINGS || (own(e) && G.selPid === e.pid);   // uten ringer: bare squaden du har valgt er markert
       if (m.userData.bub) m.userData.bub.visible = e.shield > 0 && e.alive;
       // Blinker gull når squaden har nok XP til å ranke opp etter kampen
       const lvl = e.place && e.alive && (G.phase === 'battle' || (G.phase === 'deploy' && own(e))) && rankReady(e.place);
