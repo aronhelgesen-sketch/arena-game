@@ -11,7 +11,8 @@ var ARENA = {
   castleZ: 2.7,                         // hvor langt utenfor banen borgen står
   castleHalf: 3,                        // borgen er 6 m bred, midt på muren. Bare den kan angripes, ikke muren ved siden av
   broken: { speed: 0.2, dmg: 0.1, taken: 1.5 },   // borgen ødelagt: -80 % fart, -90 % skade, tar 50 % mer skade resten av kampen
-  startHp: 150,                         // HP per lag, likt i 1 mot 1 og 2 mot 2 (Aron 23.12)
+  startHp: 150,                         // HP per lag i 1 mot 1 (Aron 23.12)
+  startHp2v2: 200,                      // HP per lag i 2 mot 2, delt av de to på laget (Aron 23.12)
   startSupply: 375,                     // Aron 21.12
   income: function (round) { return 200 + 40 * round; },   // supply etter hver runde (priser 100/200/300/400 siden 22.12)
   deployTime: 45, battleTime: function (round) { return 60 + 10 * round; }, maxRounds: 12,

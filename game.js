@@ -42,6 +42,7 @@ scene.add(sun, sun.target);
 const ME = () => G.armies[G.me], SIDE = () => (G.armies[G.me] ? G.armies[G.me].side : 0);
 const OPP = () => G.armies.find(a => a.side !== SIDE());
 const mine = e => e.side === SIDE();          // ditt lag (deg og en eventuell lagkamerat)
+const MATE = () => G.mode === '2v2' ? G.armies.findIndex((a, i) => i !== G.me && a.side === SIDE()) : -1;   // plassen til lagkameraten i 2 mot 2
 const own = e => e.owner === G.me;             // bare dine egne figurer
 const oppName = () => G.online ? 'Your friend' : 'The AI';
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85 }, o));
@@ -2388,11 +2389,20 @@ function renderDmg() {
   const rows = (L, cls) => L.map(o => { const d = DATA.units[o.id]; return `<div class="dr ${cls}" data-tip="${d.name}${o.n > 1 ? ' · ' + o.n + ' squads' : ''}: ${Math.round(o.d).toLocaleString('en-US')} damage"><i style="background-image:url(${d.art})"></i><span><b>${short(o.d)}</b><u><s style="width:${(o.d / max * 100).toFixed(1)}%"></s></u></span></div>`; }).join('');
   box.innerHTML = `<h3>Damage</h3><small>${fightTime() ? 'This round' : 'Last round'}</small><h4>${G.mode === '2v2' ? 'Your team' : 'You'}</h4>${rows(sums[0], 'me')}<h4>${G.mode === '2v2' ? 'Enemies' : 'Enemy'}</h4>${rows(sums[1], 'foe')}`;
 }
+// Boksen øverst til venstre i 2 mot 2: hva lagkameraten planlegger. Tallet er nye squads denne runden, gullramme er uniten hen har valgt nå.
+const nameOf = i => { const p = G.online && G.roster[i] && netPeer(G.roster[i]); return p && p.presence ? cleanName(p.presence.name) : ''; };
+function renderMate() {
+  const box = $('mate'), i = MATE(), a = G.armies[i]; box.hidden = !a || G.phase !== 'deploy'; if (box.hidden) return;
+  const human = G.online && G.human.includes(i), m = human ? (G.mate && G.mate.round === G.round ? G.mate : { ready: false, sel: null, gold: null }) : { ready: true, sel: null, gold: null };
+  const fresh = {}; a.placed.forEach(p => { if (p.round === G.round) fresh[p.type] = (fresh[p.type] || 0) + 1; });
+  const units = a.unlocked.map(id => { const d = DATA.units[id], n = fresh[id] || 0; return `<i class="${n ? 'new' : ''}${m.sel === id ? ' pick' : ''}" style="background-image:url(${d.art})" data-tip="${d.name}${n ? ': ' + n + ' new squad' + (n > 1 ? 's' : '') + ' this round' : ''}${m.sel === id ? ' (choosing where to place it)' : ''}">${n ? `<b>+${n}</b>` : ''}</i>`; }).join('');
+  box.innerHTML = `<h3>${human ? nameOf(i) || 'Teammate' : 'AI teammate'}</h3><small class="${m.ready ? 'ok' : ''}">${m.ready ? 'Ready' : 'Planning' + (m.gold === null ? '' : ' · ' + m.gold + ' gold')}</small><div>${units || '<small>Choosing starting units</small>'}</div>`;
+}
 // Boksen med «Deploy your army» og «Battle!» er skjult (Aron 23.12). Sett SHOW_INFO til true for å få den tilbake.
 const SHOW_INFO = false;
 document.body.classList.toggle('withinfo', SHOW_INFO);
 function renderInfo() {
-  renderDmg(); if (!SHOW_INFO) return;
+  renderDmg(); renderMate(); if (!SHOW_INFO) return;
   const me = ME(), ai = OPP();
   if (!me) return;
   const count = (side, filt) => G.battle ? G.battle.entities.filter(e => e.side === side && e.alive && (!filt || filt(e))).length : 0;
@@ -2479,9 +2489,9 @@ function setupArmies(mode, starts) {
   const layout = n === 1 ? [[0, 0], [1, 0]] : [[0, 0], [1, 0], [0, 1], [1, 1]];
   G.armies = layout.map(([side, slot]) => new Army(side, null, slot));
   G.armies.forEach((a, i) => { const packs = startPacks(G.seed); if (starts[i] != null) a.giveStart(packs[starts[i]]); else a.offer = packs; });   // AI-ene har alt valgt, spillere får valget
-  G.maxHp = A.startHp;
+  G.maxHp = n === 2 ? A.startHp2v2 : A.startHp;
   G.armies.forEach(a => a.hp = G.maxHp);
-  G.wins = [0, 0];
+  G.wins = [0, 0]; G.mate = null; NET.sent = NET.seen = '';
   G.battle = new Battle(G.armies);
   for (const [k, m] of meshes) scene.remove(m);
   meshes.clear();
@@ -2631,10 +2641,10 @@ function colorForts() {
 // når de trykker Ready. Alle maskiner regner ut kampen og AI-spillerne selv, med samme seed.
 // Alt går gjennom "presence" i et navngitt rom: hver spiller viser sin siste tilstand, og motpartene
 // får den nyeste tilstanden også om en melding skulle forsvinne. Verten bestemmer plassene (rosteret).
-const NET = { api: null, room: null, role: null, code: null, mode: '1v1', lostT: 0 };
+const NET = { api: null, room: null, role: null, code: null, mode: '1v1', lostT: 0, seats: [], wants: {}, me: {}, view: '' };
 // Online-boksen vises alltid. Knappene virker først når forbindelsen er klar (det kan ta litt tid).
 (async () => {
-  const btns = ['bHost', 'bHost2', 'bJoin'].map($);
+  const btns = ['bHost', 'bJoin'].map($);
   btns.forEach(b => b.disabled = true); netStatus('Connecting to the online service…');
   // I Claude brukes Claudes rom-tjeneste. På en vanlig nettside (f.eks. GitHub Pages) brukes WebRTC via PeerJS (net-web.js).
   try { NET.api = window.claude && window.claude.use ? await window.claude.use('room') : null; } catch (e) { NET.api = null; }
@@ -2649,37 +2659,98 @@ function unpackArmy(a, d) {
   const ok = i => Number.isInteger(i) && UID(i);
   a.unlocked = d.u.filter(ok).map(UID).slice(0, A.maxUnlocked);
   a.techs = (Array.isArray(d.t) ? d.t : []).filter(q => Array.isArray(q) && ok(q[0]) && techsOf(UID(q[0])).some(t => t.id === q[1])).map(q => UID(q[0]) + ':' + q[1]);
-  a.placed = d.p.filter(q => Array.isArray(q) && ok(q[1])).slice(0, A.cols * A.rows).map(q => ({
+  const old = new Map(a.placed.map(p => [p.id, p]));   // skadetallene fra forrige runde sendes ikke, så de beholdes herfra
+  a.placed = d.p.filter(q => Array.isArray(q) && ok(q[1])).slice(0, A.cols * A.rows).map(q => Object.assign({}, old.get(q[0] | 0), {
     id: q[0] | 0, type: UID(q[1]), gx: Math.max(0, Math.min(A.cols - 1, q[2] | 0)), gz: Math.max(0, Math.min(A.rows - 1, q[3] | 0)),
     level: Math.max(1, Math.min(A.maxRank, q[4] | 0)), round: q[5] | 0, growth: Math.max(0, Math.min(5, q[6] | 0)), xp: Math.max(0, +q[7] || 0), paid: Math.max(0, q[8] | 0)
   }));
 }
+$('lName').addEventListener('change', ev => setName(ev.target.value));
+async function copyCode(b) {
+  let ok = false; try { await navigator.clipboard.writeText(NET.code.toUpperCase()); ok = true; } catch (e) { getSelection().selectAllChildren($('lCode')); }   // får vi ikke lov å kopiere, merkes koden i stedet
+  b.textContent = ok ? 'Copied' : 'Press Cmd/Ctrl + C'; setTimeout(() => { b.textContent = 'Copy code'; }, 1800);
+}
 function netStatus(t) { $('netMsg').textContent = t; }
-async function netLeave() { if (NET.room) { const r = NET.room; NET.room = null; try { await r.leave(); } catch (e) {} } NET.role = null; $('bNetGo').hidden = true; }
-async function netOpen(role, code, mode) {
+async function netLeave() { NET.token = (NET.token || 0) + 1; $('lobby').hidden = true; NET.role = null; if (NET.room) { const r = NET.room; NET.room = null; try { await r.leave(); } catch (e) {} } }
+const inLobby = () => !G.online && !$('lobby').hidden;
+// Åpner lobbyen: verten lager rommet, gjestene kommer inn med koden. Kampen starter først når verten trykker Start.
+async function netOpen(role, code) {
   if (!NET.api) return;
   await netLeave();
   code = String(code || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8);
   if (!code) { netStatus('Type the code your friend gave you.'); return; }
-  try { NET.room = await NET.api.join('arena-' + code); } catch (e) { netStatus('Could not open the game room. Try again.'); return; }
-  NET.role = role; NET.code = code; NET.mode = mode || '1v1';
-  NET.room.presence({ v: 1, role, mode: NET.mode, go: false, round: -1, ready: false, ver: window.GAME_VERSION || '' });
-  NET.room.onPeers(() => netCheck());
+  const token = NET.token; netStatus('');
+  NET.role = role; NET.code = code; NET.mode = '1v1'; NET.seats = []; NET.wants = {}; NET.view = ''; NET.hadHost = false; NET.lready = false;
+  $('start').hidden = true; $('lobby').hidden = false; $('lName').value = NET.name = NET.name || loadName();
+  renderLobby('Connecting…');
+  let room; try { room = await NET.api.join('arena-' + code); } catch (e) { if (token === NET.token) { toMenu(); netStatus('Could not open the lobby. Try again.'); } return; }
+  if (token !== NET.token) { try { await room.leave(); } catch (e) {} return; }   // spilleren gikk ut mens det koblet til
+  NET.room = room;
+  room.presence({ v: 1, role, name: NET.name, mode: NET.mode, seats: [], want: null, lready: false, go: false, round: -1, ready: false, ver: window.GAME_VERSION || '' });
+  room.onPeers(() => netCheck());
   netCheck();
 }
+function loadName() { try { return cleanName(localStorage.getItem('arenaName')); } catch (e) { return ''; } }
+const cleanName = t => String(t || '').replace(/[\u0000-\u001f<>&"'`]/g, '').trim().slice(0, 14);   // navn kommer fra andre spillere og settes inn i HTML
+function setName(t) { NET.name = cleanName(t); try { localStorage.setItem('arenaName', NET.name); } catch (e) {} if (NET.room) NET.room.presence({ name: NET.name }); netCheck(); }
 const netSelf = () => NET.room && NET.room.peers().find(p => p.sameTab);
 const netGuests = () => NET.room ? NET.room.peers().filter(p => !p.sameTab && p.kind !== 'agent' && p.presence && p.presence.v === 1 && p.presence.role === 'guest') : [];
 const netHost = () => NET.room ? NET.room.peers().find(p => !p.sameTab && p.kind !== 'agent' && p.presence && p.presence.v === 1 && p.presence.role === 'host') : null;
 const netPeer = label => NET.room ? NET.room.peers().find(p => p.peer === label) : null;
-// Verten starter: første venn blir lagkamerat i 2 mot 2, resten motstandere. Tomme plasser blir AI.
+// Plassene i lobbyen er de samme som i setupArmies: 0 og 2 er lag 1, 1 og 3 er lag 2. Bare verten endrer dem, gjestene ber om en plass (want).
+const seatCount = () => NET.mode === '2v2' ? 4 : 2;
+function hostSeats() {
+  const me = netSelf(); if (!me) return;
+  const here = [me, ...netGuests()], ids = here.map(p => p.peer), n = seatCount();
+  const S = Array.from({ length: n }, (_, i) => ids.includes(NET.seats[i]) ? NET.seats[i] : null);
+  for (const p of here) {   // noen vil bytte plass
+    const w = p.presence.want; if (!w || !Number.isInteger(w.s) || NET.wants[p.peer] === w.n) continue;
+    NET.wants[p.peer] = w.n; if (w.s >= 0 && w.s < n && !S[w.s]) { const o = S.indexOf(p.peer); if (o >= 0) S[o] = null; S[w.s] = p.peer; }
+  }
+  // nye spillere: verten først, så lagkamerat, så motstandere
+  for (const id of ids) if (!S.includes(id)) { const f = [0, ...(n === 4 ? [2, 1, 3] : [1])].find(i => !S[i]); if (f !== undefined) S[f] = id; else if (id === me.peer) S[n - 1] = id; }   // verten får alltid plass, også når 2 mot 2 blir til 1 mot 1
+  const key = NET.mode + JSON.stringify(S); NET.seats = S;
+  if (key !== NET.seatKey || !me.presence.seats || !me.presence.seats.length) { NET.seatKey = key; NET.room.presence({ mode: NET.mode, seats: S }); }
+}
+function takeSeat(s) {
+  if (!NET.room || !inLobby()) return;
+  NET.wantN = (NET.wantN || 0) + 1; NET.room.presence({ want: { s, n: NET.wantN } }); netCheck();
+}
+const badVersion = p => (p.presence.ver || '') !== (window.GAME_VERSION || '');
+// Hvorfor kampen ikke kan starte ennå ('' = klar)
+function lobbyWait() {
+  const seated = NET.seats.filter(Boolean), guests = netGuests().filter(p => seated.includes(p.peer));
+  if (guests.some(badVersion)) return 'You have different game versions. Everyone reloads the page with Cmd + Shift + R (Ctrl + F5 on Windows).';
+  if (!guests.length) return 'Send the code to your friends.';
+  const slow = guests.filter(p => !p.presence.lready).length;
+  return slow ? 'Waiting for ' + slow + ' player' + (slow > 1 ? 's' : '') + ' to press Ready.' : '';
+}
+function renderLobby(msg) {
+  const self = netSelf(), host = NET.role === 'host', people = new Map((NET.room ? NET.room.peers() : []).filter(p => p.presence && p.presence.v === 1).map(p => [p.peer, p]));
+  const hostId = host ? self && self.peer : (netHost() || {}).peer, names = [hostId, ...[...people.keys()].filter(id => id !== hostId).sort()];
+  const seat = i => {
+    const p = people.get(NET.seats[i]);
+    if (!p) return `<div class="seat free"><span>${NET.mode === '2v2' ? 'AI player' : 'Empty'}<small>${NET.mode === '2v2' ? 'until a friend takes it' : 'waiting for a friend'}</small></span>${self ? `<button data-seat="${i}">Take</button>` : ''}</div>`;
+    const me = self && p.peer === self.peer, q = p.presence, isHost = p.peer === hostId;
+    return `<div class="seat${me ? ' me' : ''}"><span>${cleanName(q.name) || 'Player ' + (names.indexOf(p.peer) + 1)}<small>${[me && 'You', isHost && 'Host'].filter(Boolean).join(' · ') || 'Friend'}</small></span><em class="${isHost || q.lready ? 'ok' : ''}">${badVersion(p) && !me ? 'Other version' : isHost || q.lready ? 'Ready' : 'Not ready'}</em></div>`;
+  };
+  const cols = NET.mode === '2v2' ? [[0, 2], [1, 3]] : [[0], [1]];
+  const html = cols.map((c, k) => `<section><h3>Team ${k + 1}</h3>${c.map(seat).join('')}</section>`).join('');
+  $('lTeams').hidden = !hostId;
+  if (html !== NET.view) { NET.view = html; $('lTeams').innerHTML = html; }   // tegnes bare på nytt når noe er endret, så knappene ikke forsvinner under et klikk
+  $('lCode').textContent = NET.code.toUpperCase();
+  document.querySelectorAll('[data-lmode]').forEach(b => { b.classList.toggle('on', b.dataset.lmode === NET.mode); b.disabled = !host || !NET.room; });
+  const wait = host ? lobbyWait() : '';
+  $('bNetGo').hidden = !host; $('bNetGo').disabled = !NET.room || !!wait;
+  $('bLReady').hidden = host; $('bLReady').disabled = !hostId; $('bLReady').textContent = NET.lready ? 'Not ready' : 'Ready';
+  $('lMsg').textContent = msg || (host ? wait || 'Everyone is ready. Press Start match.' : '');
+}
 function netStart() {
-  const me = netSelf(); if (!me || NET.role !== 'host') return;
-  const n = NET.mode === '2v2' ? 4 : 2, order = NET.mode === '2v2' ? [2, 1, 3] : [1];
-  const roster = Array(n).fill(null), starts = Array(n).fill(-1);
-  roster[0] = me.peer; starts[0] = -2;   // -2 = menneske uten startunit, -1 = AI-plass som får et tilfeldig startpar (0 eller 1)
-  netGuests().slice(0, order.length).forEach((g, k) => { roster[order[k]] = g.peer; starts[order[k]] = -2; });
+  const me = netSelf(); if (!me || NET.role !== 'host' || !inLobby()) return;
+  hostSeats(); if (lobbyWait()) { renderLobby(); return; }
+  const roster = NET.seats.slice(), starts = roster.map(p => p ? -2 : -1);   // -2 = menneske uten startunit, -1 = AI-plass som får et tilfeldig startpar (0 eller 1)
   const seed = Math.floor(Math.random() * 1e9), rng = makeRng(seed);
-  for (let i = 0; i < n; i++) if (starts[i] === -1) starts[i] = Math.floor(rng() * 2);
+  for (let i = 0; i < starts.length; i++) if (starts[i] === -1) starts[i] = Math.floor(rng() * 2);
   const d = { go: true, mode: NET.mode, seed, roster, starts };
   NET.room.presence(d);
   startOnlineMatch(d);
@@ -2691,16 +2762,35 @@ function startOnlineMatch(d) {
   G.human = d.roster.map((p, i) => p ? i : -1).filter(i => i >= 0);
   G.seed = d.seed; G.round = 0; G.last = null; G.rng = makeRng(d.seed + 1);
   setupArmies(G.mode, d.starts.map(i => i >= 0 ? i : null));
-  $('start').hidden = true; $('end').hidden = true;
+  $('lobby').hidden = true; $('start').hidden = true; $('end').hidden = true;
   $('bRestart').hidden = G.online;   // online kan ikke én spiller starte på nytt alene, bare gå ut
   resetZoom(true); placeCamera(); colorForts(); renderShop(); enterDeploy();
-  const mate = G.mode === '2v2' ? G.armies.findIndex((a, i) => i !== G.me && a.side === SIDE()) : -1;
-  toast('Connected! ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? 'a friend' : 'the AI') + '.' : 'Good luck.') + ' Choose your starting units.');
+  const mate = MATE();
+  toast('Connected! ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? nameOf(mate) || 'a friend' : 'the AI') + '.' : 'Good luck.') + ' Choose your starting units.');
   toggleUnlock(true);
 }
 function netSendReady() {
   if (!NET.room) return;
-  NET.room.presence({ round: G.round, ready: true, army: packArmy(ME()) });
+  NET.room.presence({ round: G.round, ready: true, army: packArmy(ME()), plan: null }); NET.sent = '';
+}
+// 2 mot 2: mens du bygger, får lagkameraten se hæren din slik den er akkurat nå, og hvilken unit du har valgt.
+// Planen er bare til visning. Det er hæren fra Ready som gjelder i kampen. Motstanderne får aldri se den.
+function netSendPlan() {
+  const m = MATE(); if (m < 0 || !G.human.includes(m) || !NET.room || G.phase !== 'deploy' || G.ready) return;
+  const plan = { r: G.round, a: packArmy(ME()), s: G.sel ? UIDX(G.sel) : -1, g: ME().supply }, key = JSON.stringify(plan);
+  if (key === NET.sent) return;
+  NET.sent = key; NET.room.presence({ plan });
+}
+function netReadPlan() {
+  const m = MATE(); if (m < 0 || !G.human.includes(m) || G.phase !== 'deploy') return;
+  const peer = netPeer(G.roster[m]), q = peer && peer.presence; if (!q) return;
+  const ready = !!q.ready && q.round === G.round, plan = ready ? { a: q.army, s: -1 } : q.plan && q.plan.r === G.round ? q.plan : null;
+  if (!plan) return;
+  const key = G.round + ':' + ready + JSON.stringify(plan); if (key === NET.seen) return;
+  NET.seen = key;
+  unpackArmy(G.armies[m], plan.a);
+  G.mate = { round: G.round, ready, sel: Number.isInteger(plan.s) ? UID(plan.s) || null : null, gold: ready || !Number.isFinite(plan.g) ? null : Math.max(0, Math.floor(plan.g)) };
+  G.battle.reset(); refresh();
 }
 // Kalles når rommet endrer seg og jevnlig fra hovedløkken
 function netCheck() {
@@ -2708,33 +2798,26 @@ function netCheck() {
   if (G.online && G.phase !== 'end') {
     const others = G.human.filter(i => i !== G.me).map(i => netPeer(G.roster[i]));
     if (others.some(p => !p)) return;   // noen er midlertidig borte: hovedløkken teller ned
-    NET.lostT = 0;
+    NET.lostT = 0; netReadPlan();
     if (G.phase === 'deploy' && G.ready && others.every(p => p.presence.ready && p.presence.round === G.round)) {
       G.human.forEach(i => { if (i !== G.me) unpackArmy(G.armies[i], netPeer(G.roster[i]).presence.army); });
       beginBattle();
     }
     return;
   }
-  if (G.online || $('start').hidden) return;
-  const code = NET.code.toUpperCase(), slots = NET.mode === '2v2' ? 3 : 1;
-  // ulik versjon hos spillerne gir ulike regler: be alle laste siden på nytt
-  const peersV = NET.role === 'host' ? netGuests() : [netHost()].filter(Boolean);
-  const odd = peersV.find(p => (p.presence.ver || '') !== (window.GAME_VERSION || ''));
-  if (odd) { netStatus('Different game versions (you: ' + (window.GAME_VERSION || '?') + ', friend: ' + (odd.presence.ver || 'older') + '). Both of you reload the page with Cmd + Shift + R (Ctrl + F5 on Windows).'); $('bNetGo').hidden = true; return; }
-  if (NET.role === 'host') {
-    const n = Math.min(netGuests().length, slots);
-    netStatus('Game code: ' + code + ' (' + (NET.mode === '2v2' ? '2 vs 2' : '1 vs 1') + '). Friends joined: ' + n + ' / ' + slots + '. ' + (n ? 'Press Start when everyone is in' + (n < slots ? '; empty places are played by the AI.' : '.') : 'Send the code to your friends.'));
-    $('bNetGo').hidden = !n;
-  } else {
-    const h = netHost(), me = netSelf();
-    if (!h) { netStatus('Looking for game ' + code + '…'); return; }
-    if (h.presence.go && me && Array.isArray(h.presence.roster)) {
-      if (h.presence.roster.includes(me.peer)) startOnlineMatch(h.presence);
-      else netStatus('Game ' + code + ' already started without you.');
-      return;
-    }
-    netStatus('Joined game ' + code + ' (' + (h.presence.mode === '2v2' ? '2 vs 2' : '1 vs 1') + '). Waiting for the host to start.');
+  if (!inLobby()) return;
+  if (NET.role === 'host') { hostSeats(); renderLobby(); return; }
+  const h = netHost(), me = netSelf();
+  if (!h) { NET.seats = []; renderLobby(NET.hadHost ? 'The host left the lobby.' : 'Looking for the lobby… Check the code if nothing happens.'); return; }
+  NET.hadHost = true; NET.mode = h.presence.mode === '2v2' ? '2v2' : '1v1';
+  NET.seats = (Array.isArray(h.presence.seats) ? h.presence.seats : []).slice(0, seatCount());
+  const odd = badVersion(h);
+  if (h.presence.go && me && Array.isArray(h.presence.roster) && !odd) {
+    if (h.presence.roster.includes(me.peer)) { startOnlineMatch(h.presence); return; }
+    renderLobby('This match already started without you.'); return;
   }
+  renderLobby(odd ? 'You and the host have different game versions. Both reload the page with Cmd + Shift + R (Ctrl + F5 on Windows).'
+    : me && !NET.seats.includes(me.peer) ? 'The lobby is full. You can take a place when one is free.' : NET.lready ? 'Waiting for the host to start.' : 'Press Ready when you are set.');
 }
 
 // ---------- Input ----------
@@ -2835,8 +2918,12 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bStart') startBattle();
   else if (b.id === 'bToNet') $('netHead').scrollIntoView({ behavior: 'smooth' });
   else if (b.id === 'bRnd') $('seed').value = newSeed();
-  else if (b.id === 'bHost') netOpen('host', Math.random().toString(36).slice(2, 7), '1v1');
-  else if (b.id === 'bHost2') netOpen('host', Math.random().toString(36).slice(2, 7), '2v2');
+  else if (b.id === 'bHost') netOpen('host', Math.random().toString(36).slice(2, 7));
+  else if (b.dataset.lmode) { if (NET.role === 'host' && NET.room) { NET.mode = b.dataset.lmode; netCheck(); } }
+  else if (b.dataset.seat) takeSeat(+b.dataset.seat);
+  else if (b.id === 'bLReady') { if (NET.room) { NET.lready = !NET.lready; NET.room.presence({ lready: NET.lready }); netCheck(); } }
+  else if (b.id === 'bLLeave') toMenu();
+  else if (b.id === 'bLCopy') copyCode(b);
   else if (b.id === 'bJoin') netOpen('guest', $('code').value);
   else if (b.id === 'bNetGo') netStart();
   else if (b.id === 'bGo') startMatch(parseInt($('seed').value, 10) || newSeed(), '1v1');
@@ -2887,10 +2974,10 @@ function autoQuality(now) {
 }
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now; clock += dt;
-  if (!G.online && NET.room && !$('start').hidden) { G.netT = (G.netT || 0) - dt; if (G.netT <= 0) { G.netT = 0.5; netCheck(); } }
+  if (NET.room && inLobby()) { G.netT = (G.netT || 0) - dt; if (G.netT <= 0) { G.netT = 0.5; netCheck(); } }
   if (G.online && G.phase !== 'end') {
     G.netT = (G.netT || 0) - dt;
-    if (G.netT <= 0) { G.netT = 0.3; netCheck(); }
+    if (G.netT <= 0) { G.netT = 0.3; netSendPlan(); netCheck(); }
     const gone = G.human.some(i => i !== G.me && !netPeer(G.roster[i]));
     if (gone) { NET.lostT += dt; if (NET.lostT > 15) { G.left = true; endMatch(); } } else NET.lostT = 0;
   }

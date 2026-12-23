@@ -211,6 +211,11 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 /* skadeboksen helt til høyre */
 #dmg{position:absolute;top:12px;right:0;width:136px;max-height:calc(100% - 84px);overflow:auto;scrollbar-width:none;background:#141619;border:solid #33373e;border-width:1px 0 1px 1px;border-radius:4px 0 0 4px;box-shadow:0 6px 16px rgba(0,0,0,.45);padding:8px 10px 10px;z-index:2}
 .withinfo #info{right:150px}
+#mate{position:absolute;top:12px;left:0;width:148px;background:#141619;border:solid #33373e;border-width:1px 1px 1px 0;border-radius:0 4px 4px 0;box-shadow:0 6px 16px rgba(0,0,0,.45);padding:8px 10px 10px;z-index:2}
+#mate h3{font-size:19px;font-weight:700;color:#7db2ff;line-height:1.1;margin:0}#mate small{font-size:13px;color:var(--dim)}#mate small.ok{color:#7fe08a}
+#mate div{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:7px}#mate div small{grid-column:1/-1}
+#mate i{position:relative;aspect-ratio:1;background:#2a2f3a center 54%/175%;border:1px solid #33373e;opacity:.5}#mate i.new{opacity:1;border-color:#3d8bfd}#mate i.pick{opacity:1;border-color:#f2c14e;box-shadow:0 0 0 1px #f2c14e}
+#mate b{position:absolute;right:0;bottom:0;padding:1px 3px;font-size:12px;font-weight:700;font-style:normal;line-height:1.1;color:#fff;background:#0c0d0f}
 #dmg h3{font-size:23px;font-weight:700;color:#f3d793;line-height:1}#dmg small{font-size:13px;color:var(--dim)}
 #dmg h4{margin:9px 0 5px;font-size:14px;font-weight:700;line-height:1;color:#7db2ff}#dmg h4~h4{color:#ff8a7a;border-top:1px solid #33373e;padding-top:9px}
 .dr{display:flex;align-items:center;gap:7px;margin-bottom:5px}.dr i{flex:none;width:32px;height:32px;background:#2a2f3a center 54%/175%;border:1px solid #3d8bfd}.dr.foe i{border-color:#e0453a}
@@ -248,6 +253,19 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 .card.plus:hover:not(:disabled){border-image-source:var(--btnh);background:none;filter:drop-shadow(0 0 8px rgba(242,193,78,.45))}
 .card.plus .pl{font-size:54px;text-shadow:0 0 14px rgba(242,193,78,.55),0 2px 3px #000}
 
+/* lobbyen før en online-kamp */
+#lobby .box{text-align:center}#lobby h1{font-size:clamp(34px,5vw,48px)}
+#lobby .code{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:12px;margin:6px 0 4px}#lobby .code b{font-size:38px;letter-spacing:.2em;margin-right:-.1em;color:#eceef0;user-select:all}
+#lobby .lrow{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px}#lobby .lrow button{min-height:46px}#lobby .lrow label{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:15px}
+#lobby input{font:inherit;font-size:16px;color:var(--ink);background:#0a0b0c;border:1px solid #5d636d;border-radius:2px;min-height:44px;padding:0 12px;width:11em}
+#lobby button.on{border-image-source:var(--btnon);color:#ffeab4}#lobby #lMode button:disabled{filter:none}#lobby #lMode button:disabled:not(.on){filter:saturate(.25) brightness(.62)}
+#lTeams{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}#lTeams h3{font-size:20px;font-weight:700;margin:0 0 8px;color:#7db2ff}#lTeams section+section h3{color:#ff8a7a}
+#lTeams .seat{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:58px;padding:8px 14px;margin-bottom:8px;background:#0c0d0f;border:1px solid #33373e;border-radius:3px;text-align:left}
+#lTeams .seat.me{border-color:#f2c14e}#lTeams .seat span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:17px}#lTeams .seat small{display:block;font-weight:400;font-size:13px;color:var(--dim)}
+#lTeams .seat em{flex:none;font-style:normal;font-size:14px;font-weight:700;color:var(--dim)}#lTeams .seat em.ok{color:#7fe08a}#lTeams .seat.free span{color:var(--dim);font-weight:400}#lTeams .seat button{min-height:38px;padding:0 12px;flex:none}
+#lMsg{margin:12px 0 0;min-height:1.4em;color:var(--gold);font-weight:700;font-size:16px}
+@media(max-width:560px){#lTeams{gap:8px}#lTeams .seat{flex-direction:column;align-items:flex-start;gap:4px;padding:8px 10px}#lobby .code b{font-size:32px}}
+
 /* startskjermen og sluttskjermen */
 #facs{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ov .box{width:min(800px,100%);padding:24px clamp(16px,4vw,40px) 30px}
@@ -269,7 +287,7 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 .go .primary{margin-left:0}.how{margin-top:0;gap:10px 28px;font-size:15px}.how b{color:#f3d793}
 #end .box{text-align:center;width:min(720px,100%)}#end .go{justify-content:center}#end .grid div{padding:12px}
 .fac.art h3{font-size:16.5px;padding-right:20px;letter-spacing:0;white-space:nowrap}
-#view:has(#unlock:not([hidden])) :is(#info,#dmg){visibility:hidden}
+#view:has(#unlock:not([hidden])) :is(#info,#dmg,#mate){visibility:hidden}
 @media(max-height:780px) and (min-width:701px){#sel .st:last-child{display:none}#sel .kills small{display:none}#sel .row{margin-top:7px}}
 @media(max-width:1330px) and (min-width:701px){.cmd .bar{width:58px}#hud .dmgt{padding:9px 11px}#hud .sp button{padding:0 9px;min-width:40px}}
 @media(max-width:1640px) and (min-width:701px){#hud.duo .inc{display:none}#hud.duo .cmd .bar{width:56px}}
@@ -279,6 +297,7 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
  #unlock.offer .packs{flex-direction:column;gap:6px}#unlock.offer .pack{width:100%;box-sizing:border-box}#unlock.offer .card{min-height:190px}#hud .sp #bRestart::before,#hud .sp #bStart::before{display:none}
  #facs{grid-template-columns:repeat(2,minmax(0,1fr))}#facs .fac{min-height:200px}#unlock .uh h3{white-space:nowrap;font-size:26px}
  #hud .wave{font-size:24px}#hud .sp button,#hud .sp #bStart{padding:0 9px;font-size:15px;min-height:44px}#hud .sp #bStart{flex:1}#hud .sp #bRestart,#hud .sp #bQuit{margin:0}.cmd .bar{width:62px}#hud .phase{min-width:0}
+ #mate{width:112px;padding:6px 7px;top:8px}#mate h3{font-size:15.5px}
  #dmg{width:96px;padding:6px 7px;top:8px}#dmg h3{font-size:16.5px}.dr{gap:5px;margin-bottom:4px}.dr i{width:26px;height:26px}.dr b{font-size:13px}.dr u{height:4px}
  #view:has(#sel[style*=block]) #dmg{visibility:hidden}
  #info{padding:8px 12px}#info h2{font-size:24px}#sel,#unlock{padding:10px}
@@ -310,6 +329,7 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
   <div id="view">
     <div id="info"></div>
     <div id="dmg" hidden></div>
+    <div id="mate" hidden></div>
     <div id="sel"></div>
     <div id="foe"></div>
     <div id="msg"></div>
@@ -335,24 +355,22 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
     </div>
     <h2>Units</h2>
     <div class="facs" id="facs"></div>
-    <h2 id="netHead">Play online with a friend</h2>
+    <h2 id="netHead">Play with friends</h2>
     <div class="online" id="online">
-      <p>The host creates a game and sends the code. Friends type it and press Join. In 2 vs 2 the first friend becomes your teammate, the next ones your enemies, and empty places are played by the AI. Friends need access to this page.</p>
+      <p>Create a lobby and send the code to your friends, or type a code to join theirs. In the lobby you choose 1 vs 1 or 2 vs 2 and pick teams before the match starts.</p>
       <div class="go">
-        <button id="bHost">Create 1 vs 1</button>
-        <button id="bHost2">Create 2 vs 2</button>
-        <label for="code">Game code<input id="code" autocomplete="off" maxlength="8"></label>
-        <button id="bJoin">Join game</button>
-        <button id="bNetGo" class="primary" hidden>Start online match</button>
+        <button id="bHost" class="primary">Create lobby</button>
+        <label for="code">Lobby code<input id="code" autocomplete="off" maxlength="8"></label>
+        <button id="bJoin">Join lobby</button>
       </div>
       <p class="net" id="netMsg" aria-live="polite"></p>
     </div>
     <h2>How to play</h2>
     <div class="how">
-      <p><b>Start:</b> in round 1 you choose one of two units: one that costs 100 gold and one that costs 200. It is unlocked for free, and its first squad is free too.</p>
+      <p><b>Start:</b> in round 1 you choose one of two pairs of units. Both units are unlocked for free, and the first squad of each is free too.</p>
       <p><b>Unlock:</b> press the + field at the bottom to open the unit menu, then pick a unit to unlock it for 75 gold. You can have at most 6 unit types, so choose carefully.</p>
       <p><b>Deploy:</b> pick an unlocked squad (keys 1–6), then click a square in your half (the blue line marks the front).</p>
-      <p><b>Hidden placement:</b> the AI deploys at the same time. You see its new squads when the battle starts.</p>
+      <p><b>Hidden placement:</b> the AI deploys at the same time. You see its new squads when the battle starts. In 2 vs 2 you see your teammate's plan while you both deploy.</p>
       <p><b>Damage:</b> Physical damage is reduced by armor (Heavy −50%, Medium −30%, Light −15%). Spell damage hits everything fully, except units with Magic armor (−30%). Read the enemy army and adapt.</p>
       <p><b>Ranks:</b> each rank adds +100% of a squad's base HP and damage. Rank up in deploy for 50% of its base cost, or earn XP in battle: 50% of a kill's XP goes to the killer, 50% to the others that damaged it. A squad that flashes gold ranks up after the battle.</p>
       <p><b>Upgrades:</b> click one of your placed squads to buy its upgrade. It works for all your squads of that unit for the rest of the match. An upgrade costs the same as the unit itself, and every upgrade you already own adds 100 gold to the price, so choose which units to focus on.</p>
@@ -362,6 +380,18 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
       <p><b>Commander HP:</b> every enemy figure left standing after a battle damages you. Reach 0 and you lose.</p>
     </div>
     <p class="small">Your army starts at the bottom, the AI army at the top. Green HP bars are yours, red are the enemy's.</p>
+  </div>
+</div>
+
+<div class="ov" id="lobby" hidden>
+  <div class="box">
+    <h1>Lobby</h1>
+    <div class="code"><span>Code</span><b id="lCode"></b><button id="bLCopy">Copy code</button></div>
+    <div class="lrow" id="lMode"><button data-lmode="1v1">1 vs 1</button><button data-lmode="2v2">2 vs 2</button></div>
+    <div id="lTeams"></div>
+    <p id="lMsg" aria-live="polite"></p>
+    <div class="lrow"><label for="lName">Your name<input id="lName" autocomplete="off" maxlength="14" placeholder="Player"></label></div>
+    <div class="lrow"><button id="bLLeave">Leave</button><button id="bLReady" class="primary">Ready</button><button id="bNetGo" class="primary" hidden>Start match</button></div>
   </div>
 </div>
 
@@ -378,14 +408,14 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "23.12 12:41";</script>
-<script src="data.js?v=1798026092"></script>
-<script src="sim.js?v=1798026092"></script>
-<script src="battle.js?v=1798026092"></script>
+<script>var GAME_VERSION = "23.12 13:19";</script>
+<script src="data.js?v=1798028366"></script>
+<script src="sim.js?v=1798028366"></script>
+<script src="battle.js?v=1798028366"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1798026092"></script>
-<script src="models.js?v=1798026092"></script>
-<script src="game.js?v=1798026092"></script>
+<script src="net-web.js?v=1798028366"></script>
+<script src="models.js?v=1798028366"></script>
+<script src="game.js?v=1798028366"></script>
 </body>
 </html>
