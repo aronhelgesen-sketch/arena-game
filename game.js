@@ -1359,7 +1359,7 @@ function ambientFx(dt, t) {
     const u = m.userData.model.userData, s = VIS * (e.def ? e.def.size : 1);
     if (u.muzzle) u.muzzle.getWorldPosition(wp);
     if (e.type === 'cinderknight') { embers(e.x, 0.75 * s, e.z, 0.9 * k, 0.3 * s, 0.13); if (Math.random() < 0.06 * k) smoke(e.x, 1.1 * s, e.z, 1, 0.35, 0x2e2826); }
-    else if (e.type === 'pitfiend' && u.muzzle) { const c = firePal(e); embers(wp.x, wp.y, wp.z, 1.5 * k, 0.09, 0.22, c.hot, c.cool); embers(e.x, 1.0 * s, e.z, 0.25 * k, 0.4 * s, 0.1); }
+    else if (e.type === 'pitfiend' && u.muzzle) { const c = firePal(e); embers(wp.x, wp.y, wp.z, 1.5 * k, 0.09, 0.22, c.hot, c.cool); }
     else if (e.type === 'infernal') { const q = Math.random() * 6.28, w = Math.sqrt(Math.random()) * e.burnR; embers(e.x, 0.9 * s, e.z, 1.6 * k, 0.32 * s, 0.24, FEL.hot, FEL.cool, 1.3); embers(e.x + Math.cos(q) * w, 0.1, e.z + Math.sin(q) * w, 1.8 * k, 0.12, 0.2, FEL.hot, FEL.cool, 0.9); if (Math.random() < 0.08 * k) smoke(e.x, 1.4 * s, e.z, 1, 0.4, 0x1e2a1c); }
     else if (e.type === 'dragon' && u.muzzle) { smoke(wp.x, wp.y + 0.1, wp.z, 0.08 * k, 0.3); }   // ingen glør rundt hodet når den ikke angriper (Aron 23.12)
     else if (e.type === 'flamepriest' && u.muzzle) { if (e.tech.id) embers(wp.x, wp.y, wp.z, 1.6 * k, 0.24, 0.13, 0xffffff, 0xb08aff, 0.4); else embers(wp.x, wp.y, wp.z, 0.8 * k, 0.16, 0.12, 0xc08aff, 0x5a30ff, 0.4); }
@@ -1549,7 +1549,7 @@ function syncMeshes(dt, t) {
       m.userData.ring.visible = SHOW_RINGS || (own(e) && G.selPid === e.pid);   // uten ringer: bare squaden du har valgt er markert
       if (m.userData.bub) m.userData.bub.visible = e.shield > 0 && e.alive;
       // Blinker gull når squaden har nok XP til å ranke opp etter kampen
-      const lvl = e.place && e.alive && (G.phase === 'battle' || (G.phase === 'deploy' && own(e))) && rankReady(e.place);
+      const lvl = e.place && e.alive && own(e) && G.phase === 'deploy' && rankReady(e.place) && e.place.calm !== G.round;   // aldri i kamp, og ikke mer den runden når squaden nettopp fikk Upgrade (Aron 23.12)
       if (lvl) { const f = 0.5 + 0.5 * Math.sin(t * 8); m.userData.ring.material.color.setHex(f > 0.5 ? 0xffd24a : 0xfff2b0); m.userData.ring.scale.setScalar((e.def ? e.def.size : 1) * VIS * (1.1 + f * 0.35)); }
       else if (m.userData.glowOn) m.userData.ring.scale.setScalar((e.def ? e.def.size : 1) * VIS);
       m.userData.glowOn = lvl;
@@ -2149,7 +2149,8 @@ function spawnFx(li, ev) {
       if (a.type === 'dragon') dragonBreath(a, pal, mz, tx, ty, tz);
       // munningsglimt
       const magic = a.dmgType === 'Spell' || fire;
-      if (magic) { flash(sx, sy, sz, glowC, 0.8, 0.9); burst(sx, sy, sz, glowC, 4, 1.4, 0.3, 0.16, 0); }
+      if (a.type === 'dragon') { /* ildspruten er nok, ingen lyskule rundt hodet (Aron 23.12) */ }
+      else if (magic) { flash(sx, sy, sz, glowC, 0.8, 0.9); burst(sx, sy, sz, glowC, 4, 1.4, 0.3, 0.16, 0); }
       else if (a.type === 'mortar') { flash(sx, sy + 0.3, sz, 0xffa040, 1, 1.4); burst(sx, sy + 0.3, sz, 0xff8a30, 6, 2.4, 0.3, 0.2, 0); smoke(sx, sy + 0.3, sz, 9, 0.6, 0x8a847c, 1.1); }
       if (a.type === 'catapult') { throwBoulder(ev, sx, a.tech && a.tech.id ? sy : 1.7, sz); return; }
       scene.add(p);
@@ -3212,7 +3213,7 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bLobby') toLobby();
   else if (b.id === 'bNew') toMenu();
   else if ((b.id === 'bUp' || b.id === 'bSell' || b.dataset.tech) && G.ready) return;
-  else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); G.battle.reset(); refresh(); } }
+  else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); for (const p of ME().placed) if (p.type === b.dataset.ttype) p.calm = G.round; G.battle.reset(); refresh(); } }
   else if (b.id === 'bUp') { if (ME().upgrade(G.selPid)) { G.battle.reset(); refresh(); } }
   else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v || ME().free.length) { G.selPid = null; G.battle.reset(); toast(v ? 'Refunded ' + v + ' gold' : 'Taken back: place it again for free'); renderShop(); refresh(); } }
 });

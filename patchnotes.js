@@ -1,6 +1,13 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 17:15', title: 'Black horns, less glow', items: [
+    ['Fixed', 'Units no longer keep flashing gold after you upgrade them, or during battle.'],
+    ['Dragon', 'Black horns, tail spikes and wing claws. No glow on the head.'],
+    ['Pit Fiend', 'Black wing claws and no glow on the head.'],
+    ['Slayer', 'Slightly lighter armor.'],
+    ['Marksman', 'Slightly lighter cape.']
+  ] },
   { v: '23.12 17:07', title: 'Dragon and Ogre touch-up', items: [
     ['Dragon', 'The head no longer glows. It still breathes fire when it attacks.'],
     ['Ogre', 'Flatter upper back.']
