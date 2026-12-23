@@ -2608,7 +2608,7 @@ function startMatch(seed, mode) {
   for (let i = 1; i < (G.mode === '2v2' ? 4 : 2); i++) starts.push(Math.floor(G.rng() * 2));
   setupArmies(G.mode, starts);
   $('start').hidden = true; $('end').hidden = true;
-  $('bRestart').hidden = G.online;   // online kan ikke én spiller starte på nytt alene, bare gå ut
+  speedButtons(); $('bRestart').hidden = G.online;   // online kan ikke én spiller starte på nytt alene, bare gå ut
   resetZoom(true); placeCamera(); colorForts(); renderShop(); enterDeploy();
   toast('Choose your starting units.' + (G.mode === '2v2' ? ' Your AI teammate builds on the right.' : ''));
   toggleUnlock(true);
@@ -3001,7 +3001,7 @@ function startOnlineMatch(d) {
   NET.lready = false; NET.room.presence({ at: 'match', log: null, lready: false, ready: false, round: -1, army: null, plan: null });
   setupArmies(G.mode, d.starts.map(i => i >= 0 ? i : null));
   $('lobby').hidden = true; $('start').hidden = true; $('end').hidden = true;
-  $('bRestart').hidden = G.online;   // online kan ikke én spiller starte på nytt alene, bare gå ut
+  speedButtons(); $('bRestart').hidden = G.online;   // online kan ikke én spiller starte på nytt alene, bare gå ut
   resetZoom(true); placeCamera(); colorForts(); renderShop(); enterDeploy();
   const mate = MATE();
   toast('Connected! ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? nameOf(mate) || 'a friend' : 'the AI') + '.' : 'Good luck.') + ' Choose your starting units.');
@@ -3234,9 +3234,12 @@ document.addEventListener('keydown', ev => {
 // ---------- Hovedløkke ----------
 const STEP = 1 / 30;
 // Avslutningen etter slaget (phase 'strike') spilles av i samme fart som kampen
-const fightTime = () => G.phase === 'battle' || G.phase === 'strike', playSpeed = () => fightTime() ? G.speed * lateBoost() : 1;
+// Online kan ingen øke farten selv (Aron 23.12), bare den automatiske speedupen på slutten gjelder. Valget mot AI huskes.
+function baseSpeed() { return G.online ? 1 : G.speed; }
+function speedButtons() { document.querySelectorAll('[data-speed]').forEach(x => { x.hidden = G.online; }); }
+const fightTime = () => G.phase === 'battle' || G.phase === 'strike', playSpeed = () => fightTime() ? baseSpeed() * lateBoost() : 1;
 // 4x fart mot slutten av slaget (Aron 23.12, før 2x; har du selv valgt 4x, går det i 8x som før): de siste LATE sekundene på klokka (Aron 23.12: 35, før 15). Bare avspillingen går fortere, utfallet er det samme.
-const LATE = 35, lateBoost = () => G.phase === 'battle' && G.battle && G.battle.maxT - G.battle.t <= LATE ? Math.max(4, G.speed * 2) / G.speed : 1;
+const LATE = 35, lateBoost = () => G.phase === 'battle' && G.battle && G.battle.maxT - G.battle.t <= LATE ? Math.max(4, baseSpeed() * 2) / baseSpeed() : 1;
 let last = performance.now(), clock = 0, hudT = 0;
 // Går spillet tregt i tre sekunder på rad, skrus kvaliteten ned ett hakk: først lavere oppløsning, så uten skygger
 const QUAL = { step: 0, from: 0, n: 0, prev: 0 };
@@ -3266,15 +3269,15 @@ function frame(now) {
     if (G.timer <= 0 && !G.ready) startBattle();
   } else if (G.phase === 'battle') {
     // de siste sekundene av kampen (LATE) går i minst 4x (bare avspillingen, selve kampen regnes likt)
-    G.acc += dt * G.speed * lateBoost();
+    G.acc += dt * baseSpeed() * lateBoost();
     let n = 0;
     while (G.acc >= STEP && n++ < 40) { G.acc -= STEP; G.battle.step(STEP); }
     G.battle.events.forEach(ev => spawnFx(0, ev)); G.battle.events = [];
     if (!G.battle.active) startStrike();
-  } else if (G.phase === 'strike') stepStrike(dt * G.speed);
+  } else if (G.phase === 'strike') stepStrike(dt * baseSpeed());
   autoQuality(now); stepZoom(Math.min(0.1, dt));
   syncMeshes(dt, clock);
-  syncCastles(dt * (G.phase === 'battle' ? G.speed : 1));
+  syncCastles(dt * (G.phase === 'battle' ? baseSpeed() : 1));
   if (G.marks) G.marks.visible = G.phase !== 'battle';
   updateFx(dt * playSpeed());
   hudT -= dt; if (hudT <= 0) { hudT = 0.25; renderHud(); if (G.phase === 'battle') { renderInfo(); if (G.selPid) renderSel(); } }

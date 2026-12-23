@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 20:03', title: 'Same speed for everyone online', items: [
+    ['Online', 'The speed buttons are gone in online matches. Battles still speed up on their own near the end.'],
+  ] },
   { v: '23.12 19:56', title: 'More time to deploy', items: [
     ['Deploy', 'You get 55 seconds to deploy instead of 45.'],
     ['Deploy', 'A warning shows when 10 seconds are left, and the clock turns red.'],
