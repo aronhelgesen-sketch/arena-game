@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 16:43', title: 'Ogre warpaint', items: [
+    ['Ogre', 'No hair, no fur collar, necklace or shoulder pad, and orange warpaint on the body.'],
+    ['All units', 'Blue and gold details are gone, except the gold on Field Priest.']
+  ] },
   { v: '23.12 16:39', title: 'Dragon shape', items: [
     ['Dragon', 'Smaller head and narrower wings with the same span.'],
     ['Ranks', 'The badges are smaller again and sit to the left of the HP bar.']
