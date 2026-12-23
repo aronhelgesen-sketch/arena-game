@@ -626,6 +626,33 @@ function makeIcon(type) {
 }
 ['Slashing', 'Piercing', 'Spell', 'Physical'].forEach(t => iconTex[t] = makeIcon(t));
 
+// ---------- Militære ranks ----------
+// Vinkler for menige og sersjanter, stjerner for offiserer, stjerne i laurbærkrans for general (Aron 23.12, erstatter gule prikker).
+const RANKS = ['', 'Recruit', 'Private', 'Corporal', 'Sergeant', 'Master Sergeant', 'Lieutenant', 'Captain', 'Major', 'General'];
+const rankArt = [], rankMats = [];
+function rankCanvas(level) {
+  if (rankArt[level]) return rankArt[level];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), P = new Path2D();
+  const chevron = y => { P.moveTo(64, y); P.lineTo(108, y + 27); P.lineTo(108, y + 43); P.lineTo(64, y + 16); P.lineTo(20, y + 43); P.lineTo(20, y + 27); P.closePath(); };
+  const star = (cx, cy, r) => { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.43 : r; P[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * q, cy + Math.sin(a) * q); } P.closePath(); };
+  if (level <= 4) { const n = level - 1, y0 = 64 - (43 + (n - 1) * 25) / 2; for (let i = 0; i < n; i++) chevron(y0 + i * 25); }
+  else if (level === 5) { star(64, 27, 22); for (let i = 0; i < 3; i++) chevron(38 + i * 22); }
+  else if (level === 6) star(64, 68, 44);
+  else if (level === 7) { star(35, 66, 31); star(93, 66, 31); }
+  else if (level === 8) { star(64, 36, 30); star(33, 88, 30); star(95, 88, 30); }
+  else {
+    star(64, 58, 34);
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const a = Math.PI / 2 - s * (0.28 + i * 0.36), e = new Path2D(); e.ellipse(0, 0, 13, 6, 0, 0, 7); P.addPath(e, new DOMMatrix().translate(64 + Math.cos(a) * 51, 62 + Math.sin(a) * 51).rotate(a * 180 / Math.PI - s * 62)); }
+  }
+  x.translate(5, 5); x.scale(0.92, 0.92); x.lineJoin = 'round'; x.lineWidth = 13; x.strokeStyle = '#17120a'; x.stroke(P);
+  x.fillStyle = '#f6c945'; x.fill(P);
+  return rankArt[level] = c;
+}
+function rankMat(level) {
+  if (!rankMats[level]) { const t = new THREE.CanvasTexture(rankCanvas(level)); t.encoding = THREE.sRGBEncoding; rankMats[level] = new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false }); }
+  return rankMats[level];
+}
+const rankImg = level => level > 1 ? `<img class="rk" alt="" src="${rankCanvas(level).toDataURL()}">` : '';
 function textSprite(txt, color) {
   const c = document.createElement('canvas'); c.width = 128; c.height = 64;
   const x = c.getContext('2d');
@@ -1384,14 +1411,8 @@ function createMesh(e) {
   fg.position.z = 0.001; hb.add(bg, fg); const len = Math.max(0.28, Math.min(2.6, 0.033 * Math.sqrt(e.maxHp))); hb.scale.x = len; edge.scale.x = 1 + 0.056 / len;   // lengden følger maks HP (kvadratrot, så en Ogre ikke får en bar som er 20 ganger så lang som en Rangers)
   root.add(hb);
   root.userData.hb = hb; root.userData.fg = fg;
-  // Rank-merke: gullstriper for rank 2-4, tall for høyere
-  if (e.level > 4) { const rs = textSprite('★' + e.level, '#f2c14e'); rs.scale.set(0.8, 0.4, 1); rs.position.y = top - 0.12; root.add(rs); }
-  else if (e.level > 1) {
-    for (let i = 0; i < e.level; i++) {
-      const st = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.1), mat(0xf2c14e, { metalness: 0.5, roughness: 0.3, emissive: 0x6b4a00 }));
-      st.position.set((i - (e.level - 1) / 2) * 0.16, top - 0.14, 0); root.add(st);
-    }
-  }
+  // Militært rank-merke rett over HP-baren
+  if (e.level > 1) { const rs = new THREE.Sprite(rankMat(e.level)); const q = figures(e.type) > 1 ? 0.76 : 1.1; rs.scale.setScalar(q); rs.position.y = top + 0.12 + q / 2; rs.renderOrder = 10; root.add(rs); }
   if (e.shield > 0) {
     const bub = new THREE.Mesh(bubbleGeo, new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.28, depthWrite: false }));
     bub.position.y = 0.45; bub.scale.setScalar(scale); root.add(bub); root.userData.bub = bub;
@@ -2464,7 +2485,7 @@ function renderSel() {
   const stats = `<div class="kills"><div><span>Damage dealt</span><b>${fmt(p.dmgDone)}</b><small>${fmt(p.waveDmg)} ${wl}</small></div>
     <div><span>Kills</span><b>${fmt(p.kills)}</b><small>${fmt(p.waveKills)} ${wl}</small></div></div>`;
   box.style.display = 'block';
-  const head = `<h3>${d.name}${n > 1 ? ' ×' + n : ''}</h3><div class="st">Rank ${p.level}${up === null ? ' (max)' : ''}${grow} · ${d.role}</div>
+  const head = `<h3>${d.name}${n > 1 ? ' ×' + n : ''}</h3><div class="st">${rankImg(p.level)}Rank ${p.level}${up === null ? ' (max)' : ''}: ${RANKS[p.level]}${grow} · ${d.role}</div>
     <div class="xp"><i style="width:${Math.min(100, (p.xp || 0) / xpNeed(p) * 100)}%"></i><span>XP ${fmt(p.xp)} / ${fmt(xpNeed(p))}${ready ? ' · ready to rank up!' : ''}</span></div>`;
   const rng = rangeWith(p.type);
   if (G.phase === 'battle') { box.innerHTML = head + stats; rangeRing.visible = false; return; }
@@ -2475,7 +2496,7 @@ function renderSel() {
     const own = me.hasTech(p.type, t.id), cost = me.techCost(p.type);
     return `<div class="tech${own ? ' own' : ''}"><div><b>${t.name}</b><small>${t.desc}</small></div>` + (own ? `<div class="has">Active on all ${d.name} squads</div>`
       : act(`data-tech="${t.id}" data-ttype="${p.type}"`, me.canBuyTech(p.type, t.id), 'Upgrade', me.supply < cost ? few(cost) : `All ${d.name} squads`, cost)) + '</div>'; }).join('');
-  const rank = up === null ? '' : act('id="bUp"', ready && me.supply >= up, `Rank up to ${p.level + 1}`, !ready ? `Needs a full XP bar (${Math.floor((p.xp || 0) / xpNeed(p) * 100)}%)` : me.supply < up ? few(up) : '+100% HP and damage', up);
+  const rank = up === null ? '' : act('id="bUp"', ready && me.supply >= up, `Rank up to ${RANKS[p.level + 1]}`, !ready ? `Needs a full XP bar (${Math.floor((p.xp || 0) / xpNeed(p) * 100)}%)` : me.supply < up ? few(up) : '+100% HP and damage', up);
   box.innerHTML = head + `<div class="acts">${techs}${rank}</div><div class="chips">${unitChips(d)}</div>${stats}
     <div class="st">Per figure: HP ${Math.round(s.hp / (d.pack || 1))} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type))}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>` +
     (fresh ? '<div class="row"><button id="bSell">Refund</button></div>' : '');

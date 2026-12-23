@@ -1,6 +1,12 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 15:58', title: 'Military ranks and a new Ogre', items: [
+    ['Ranks', 'Military badges replace the yellow dots: chevrons for Private to Sergeant, stars for officers, and a star in a wreath for General.'],
+    ['Ogre', 'Rebuilt with much more detail: a new face with tusks, fur collar, tooth necklace, studded bracers and proper hands.'],
+    ['Slayer', 'Dark grey cloth instead of blue.'],
+    ['Cinder Knight', 'Dark grey shield that matches the armor.']
+  ] },
   { v: '23.12 15:45', title: 'Field Priest XP and slimmer monsters', items: [
     ['Field Priest', 'Earns 50% more XP, so it ranks up faster.'],
     ['Ogre', 'Layered leather shoulder pad instead of iron, and no more blue on the loincloth.'],
