@@ -1411,9 +1411,9 @@ function createMesh(e) {
   fg.position.z = 0.001; hb.add(bg, fg); const len = Math.max(0.28, Math.min(2.6, 0.033 * Math.sqrt(e.maxHp))); hb.scale.x = len; edge.scale.x = 1 + 0.056 / len;   // lengden følger maks HP (kvadratrot, så en Ogre ikke får en bar som er 20 ganger så lang som en Rangers)
   root.add(hb);
   root.userData.hb = hb; root.userData.fg = fg;
-  // Militært rank-merke rett over HP-baren
-  if (e.level > 1) { const rs = new THREE.Sprite(rankMat(e.level)); const q = figures(e.type) > 1 ? 0.54 : 0.78;   // mindre og uten svart omriss (Aron 23.12)
-    rs.scale.setScalar(q); rs.position.y = top + 0.12 + q / 2; rs.renderOrder = 10; root.add(rs); }
+  // Militært rank-merke rett til venstre for HP-baren (Aron 23.12). Det flyttes via center, så venstre er venstre på skjermen uansett kameraside. Vises også når baren er skjult.
+  if (e.level > 1) { const rs = new THREE.Sprite(rankMat(e.level)), q = figures(e.type) > 1 ? 0.42 : 0.6;
+    rs.scale.setScalar(q); rs.position.copy(hb.position); rs.center.set(0.5 + (len / 2 + 0.03 + q * 0.42) / q, 0.5); rs.renderOrder = 10; root.add(rs); root.userData.rankUp = q / 2; }
   if (e.shield > 0) {
     const bub = new THREE.Mesh(bubbleGeo, new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.28, depthWrite: false }));
     bub.position.y = 0.45; bub.scale.setScalar(scale); root.add(bub); root.userData.bub = bub;
@@ -1509,10 +1509,10 @@ function syncMeshes(dt, t) {
       if (ward && !m.userData.ward) { const w = m.userData.ward = new THREE.Mesh(bubbleGeo, wardMat()); w.position.y = 0.62 * VIS * e.def.size; m.add(w); }
       if (m.userData.ward) { const w = m.userData.ward; w.visible = ward; if (ward) { const f = e.ward / e.wardMax; w.scale.setScalar(VIS * e.def.size * (1.25 + 0.04 * Math.sin(t * 6 + e.x))); w.material.uniforms.a.value = (0.35 + 0.65 * f) * Math.min(1, e.wardT * 2); } }
       const sun = fight && e.sunderT > 0;
-      if (sun && !m.userData.sund) { const w = m.userData.sund = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunderTex, depthWrite: false })); w.scale.setScalar(0.36); w.position.set(-0.42, m.userData.hb.position.y + 0.22, 0); m.add(w); }
+      if (sun && !m.userData.sund) { const w = m.userData.sund = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunderTex, depthWrite: false })); w.scale.setScalar(0.36); w.position.set(-0.42, m.userData.hb.position.y + 0.22 + (m.userData.rankUp || 0), 0); m.add(w); }
       if (m.userData.sund) m.userData.sund.visible = sun;
       const shat = fight && e.shattered;
-      if (shat && !m.userData.shat) { const w = m.userData.shat = new THREE.Sprite(new THREE.SpriteMaterial({ map: shatterTex, depthWrite: false })); w.scale.setScalar(0.36); w.position.set(-0.42, m.userData.hb.position.y + 0.58, 0); m.add(w); }
+      if (shat && !m.userData.shat) { const w = m.userData.shat = new THREE.Sprite(new THREE.SpriteMaterial({ map: shatterTex, depthWrite: false })); w.scale.setScalar(0.36); w.position.set(-0.42, m.userData.hb.position.y + 0.58 + (m.userData.rankUp || 0), 0); m.add(w); }
       if (m.userData.shat) m.userData.shat.visible = shat;
       // laget har mistet borgen: rød pil ned over hodet og mørk røyk rundt figuren
       const weak = e.alive && G.phase === 'battle' && !lane.castles[e.side].alive;

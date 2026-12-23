@@ -872,7 +872,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     R.warp = (x, y, z) => [x * 0.68, y, z];
     S2(s => { const z = -0.12; R.add(tube([[s * 0.17, 0.38, z], [s * 0.27, 0.25, z + 0.08], [s * 0.24, 0.12, z - 0.05], [s * 0.24, 0.04, z + 0.02]], [0.12, 0.1, 0.05, 0.05], 9, 12), 'matte', f).add(box(0.12, 0.05, 0.15, 0.02), 'matte', d, s * 0.24, 0.02, z + 0.06); for (let k = -1; k < 2; k++) R.add(tube([[s * 0.24 + k * 0.042, 0.03, z + 0.11], [s * 0.24 + k * 0.055, 0.04, z + 0.18], [s * 0.24 + k * 0.058, -0.03, z + 0.225]], [0.026, 0.022, 0.002], 6, 7), 'matte', ho); R.add(cone(0.022, 0.09, 5), 'matte', ho, s * 0.24, 0.02, z - 0.06, -PI / 2 - 0.4); });
     // hode: bredt og flatt med tung panne, kort butt snute og en kjeve som stikker lenger fram enn overmunnen
-    R.joint('head', 'body', 0, 0.55, 0.62, 0.05); R.warp = (x, y, z) => [x * 0.84, y * 0.92, z];
+    R.joint('head', 'body', 0, 0.55, 0.6, 0.05, 0, 0, 0.8); R.warp = (x, y, z) => [x * 0.84, y * 0.92, z];   // hodet 20 % mindre (Aron 23.12)
     R.add(ball(0.17, 14, 10), 'matte', f, 0, 0.03, 0.0, 0, 0, 0, 1.12, 0.8, 1.05).add(box(0.25, 0.115, 0.25, 0.045), 'matte', f, 0, 0.035, 0.14).add(box(0.19, 0.075, 0.1, 0.03), 'matte', f, 0, 0.03, 0.28).add(box(0.07, 0.035, 0.24, 0.014), 'matte', d, 0, 0.1, 0.17);
     R.add(box(0.27, 0.085, 0.32, 0.035), 'matte', f, 0, -0.13, 0.13, 0.2).add(box(0.24, 0.08, 0.13, 0.035), 'matte', f, 0, -0.165, 0.31, 0.02).add(box(0.2, 0.03, 0.3, 0.01), 'matte', 0x3a0d0d, 0, -0.085, 0.15, 0.2).add(ball(0.07, 10, 7), 'glow', fi, 0, -0.045, 0.1, 0, 0, 0, 1.1, 0.5, 1.5);
     for (let k = 0; k < 3; k++) R.add(cone(0.026, 0.13 - k * 0.02, 5), 'matte', ho, 0, -0.225 + k * 0.012, 0.3 - k * 0.09, PI + 0.35, 0, 0, 1, 1, 1, { tip: ti });   // haketapper
@@ -886,7 +886,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     });
     for (let k = -1; k < 2; k++) R.add(cone(0.03, 0.17 - Math.abs(k) * 0.04, 5), 'matte', d, k * 0.055, 0.17, -0.08, -0.75, 0, -k * 0.3, 1, 1, 1, { tip: ti });
     R.joint('muzzle', 'head', 0, -0.04, 0.34);
-    S2(s => { R.warp = slim; R.on('body').add(ball(0.12, 10, 8), 'matte', f, s * 0.2, 0.6, 0.12, 0, 0, 0, 1.1, 0.9, 1.1); R.warp = null; R.joint('wing' + s, 'body', s * 0.115, 0.585, 0.12); skinWing(R, s, 0.98, d, up ? 0x351417 : 0xc4562a, up ? 0x8a8290 : C.bone); R.add(tube([[0, 0, 0], [s * 0.2, 0.035, 0.08], [s * 0.42, 0.09, 0.1]], [0.08, 0.062, 0.042], 8, 10), 'matte', f); });
+    S2(s => { R.warp = slim; R.on('body').add(ball(0.12, 10, 8), 'matte', f, s * 0.2, 0.6, 0.12, 0, 0, 0, 1.1, 0.9, 1.1); R.warp = null; R.joint('wing' + s, 'body', s * 0.115, 0.585, 0.12); R.warp = (x, y, z) => [x, y, z * 0.78];   /* smalere vinger, samme lengde */ skinWing(R, s, 0.98, d, up ? 0x351417 : 0xc4562a, up ? 0x8a8290 : C.bone); R.add(tube([[0, 0, 0], [s * 0.2, 0.035, 0.08], [s * 0.42, 0.09, 0.1]], [0.08, 0.062, 0.042], 8, 10), 'matte', f); R.warp = null; });
     if (up) { R.warp = slim; R.on('body'); for (const [x, y, z, a] of [[0.235, 0.55, 0.26, 0.5], [0.26, 0.45, 0.02, -0.4], [0.2, 0.4, -0.25, 0.4]]) S2(s => R.add(box(0.014, 0.12, 0.014, 0.003), 'glow', 0xff1a0a, s * x, y, z, a, 0, s * 0.35)); }   // glo i sprekkene langs siden
     return { R, swing: 'head', swingAmt: 0.3, muzzle: 'muzzle', wings: true, slow: 0.25 };
   };
