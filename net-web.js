@@ -20,6 +20,7 @@
         },
         peers: function () { return Object.keys(state).map(function (id) { return { peer: id, sameTab: id === myId, kind: 'user', presence: state[id] }; }); },
         onPeers: function (f) { cbs.push(f); },
+        lost: false,                       // mistet navet: rommet er tomt og må åpnes på nytt (brukes av køen)
         leave: function () { closed = true; try { me && me.destroy(); } catch (e) {} return Promise.resolve(); }
       };
       function asHub() {
@@ -30,6 +31,8 @@
           var gone = function () { if (conns[c.peer]) { delete conns[c.peer]; delete state[c.peer]; broadcast(); changed(); } };
           c.on('close', gone); c.on('error', gone);
         });
+        // mister navet kontakten med PeerJS-serveren, kan ingen nye finne rommet. Koble til igjen.
+        me.on('disconnected', function () { if (!closed) setTimeout(function () { try { if (!closed && !me.destroyed) me.reconnect(); } catch (e) {} }, 1000); });
         resolve(room);
       }
       function asGuest() {
@@ -40,10 +43,10 @@
           var done = false;
           hubConn.on('open', function () { done = true; hubConn.send({ t: 'me', p: state[myId] }); resolve(room); });
           hubConn.on('data', function (m) { if (m && m.t === 'all' && m.s) { var mine = state[myId]; state = m.s; state[myId] = mine; changed(); } });
-          hubConn.on('close', function () { Object.keys(state).forEach(function (k) { if (k !== myId) delete state[k]; }); changed(); });
+          hubConn.on('close', function () { Object.keys(state).forEach(function (k) { if (k !== myId) delete state[k]; }); room.lost = true; changed(); });
           setTimeout(function () { if (!done) reject(new Error('timeout')); }, 15000);
         });
-        me.on('error', function (e) { if (!myId) reject(e); });
+        me.on('error', function (e) { if (!myId || !hubConn || !hubConn.open) reject(e); });
       }
       // prøv å bli nav; er navnet opptatt finnes rommet allerede, og vi kobler oss til det
       me = new Peer(hubId, OPTS);
@@ -51,6 +54,7 @@
       me.on('error', function (e) {
         if (e && e.type === 'unavailable-id' && !isHub) { try { me.destroy(); } catch (x) {} asGuest(); }
         else if (!isHub && !myId) reject(e);
+        else if (isHub && e && e.type === 'unavailable-id') { room.lost = true; changed(); }   // noen andre har tatt over navnet
       });
     });
   }

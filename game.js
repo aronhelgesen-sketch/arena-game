@@ -646,11 +646,11 @@ function rankCanvas(level) {
     for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const a = Math.PI / 2 - s * (0.28 + i * 0.36), e = new Path2D(); e.ellipse(0, 0, 13, 6, 0, 0, 7); P.addPath(e, new DOMMatrix().translate(64 + Math.cos(a) * 51, 62 + Math.sin(a) * 51).rotate(a * 180 / Math.PI - s * 62)); }
   }
   x.translate(5, 5); x.scale(0.92, 0.92); 
-  x.fillStyle = '#f6c945'; x.fill(P);
+  x.fillStyle = '#ffe31a'; x.fill(P);
   return rankArt[level] = c;
 }
 function rankMat(level) {
-  if (!rankMats[level]) { const t = new THREE.CanvasTexture(rankCanvas(level)); t.encoding = THREE.sRGBEncoding; rankMats[level] = new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false }); }
+  if (!rankMats[level]) { const t = new THREE.CanvasTexture(rankCanvas(level)); t.encoding = THREE.sRGBEncoding; rankMats[level] = new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }); }
   return rankMats[level];
 }
 const rankImg = level => level > 1 ? `<img class="rk" alt="" src="${rankCanvas(level).toDataURL()}">` : '';
@@ -1709,7 +1709,20 @@ function trebAnim(model, e, dt) {
 // ---------- Ranger: bueskyting ----------
 // Én jevn runde som følger nedtellingen i kampen: slipp, hent ny pil i koggeret, legg den på strengen, spenn buen, hold. Skuddet går når buen er helt spent.
 // q er hvor langt i runden figuren er (0 = akkurat sluppet, 1 = helt spent). Når den går mot fienden, holder den buen spent.
-const BOW = { slip: 0.08, reach: 0.27, nock: 0.42, full: 0.92, rest: -0.1, draw: -0.38, arm: 0.265 }, bowUp = new THREE.Vector3(0, -1, 0), bA = new THREE.Vector3(), bB = new THREE.Vector3(), bC = new THREE.Vector3(), bQ = new THREE.Quaternion(), bE = new THREE.Euler();
+const BOW = { slip: 0.08, reach: 0.27, nock: 0.42, full: 0.92, rest: -0.1, draw: -0.38, arm: 0.265 }, bowUp = new THREE.Vector3(0, -1, 0), bA = new THREE.Vector3(), bB = new THREE.Vector3(), bC = new THREE.Vector3(), bQ = new THREE.Quaternion(), bLow = new THREE.Quaternion(), bE = new THREE.Euler();
+// Ranger og Marksman går med våpenet senket, og løfter det først når de nesten er framme og skal skyte (Aron 23.12). 0 = løftet, 1 = senket.
+function weaponLow(ud, e, dt, on) {
+  if (ud.wl === undefined) { ud.wl = 0; ud.wlT = 0; }
+  if (!e.alive) return ud.wl;
+  let walk = on && e.moving; const t = e.target;
+  if (walk && t) {   // under 0,4 s igjen å gå: løft våpenet, så det er oppe til første skudd
+    const x = t.castle ? Math.max(t.x - A.castleHalf, Math.min(t.x + A.castleHalf, e.x)) : t.x;
+    if (Math.hypot(x - e.x, t.z - e.z) - (e.range + t.radius + e.radius * 0.5) < e.speed * 0.4) walk = false;
+  }
+  ud.wlT = walk ? ud.wlT + dt : 0;   // korte steg mellom to skudd senker det ikke
+  ud.wl = walk && ud.wlT > 0.3 ? Math.min(1, ud.wl + dt / 0.35) : walk ? ud.wl : Math.max(0, ud.wl - dt / 0.3);
+  return ud.wl;
+}
 function bowAnim(model, e, dt) {
   const ud = model.userData, B = BOW, on = fightTime() && e.alive;
   if (ud.q === undefined) { ud.q = B.nock; ud.handDir = bowUp.clone().setLength(1).applyAxisAngle(new THREE.Vector3(1, 0, 0), Math.atan2(0.05, 0.26) * -1); }
@@ -1717,14 +1730,15 @@ function bowAnim(model, e, dt) {
   ud.prevAtk = e.atk;
   if (e.alive) { const want = on ? Math.max(0, Math.min(1, 1 - e.cdT / (e.cd || 1))) : B.nock, step = dt / (e.cd || 1) * 2; ud.q = want > ud.q ? Math.min(want, ud.q + step) : on ? ud.q : Math.max(want, ud.q - step); }
   const q = ud.q, seg = (a, b) => ease(Math.max(0, Math.min(1, (q - a) / (b - a))));
-  const pull = q < B.nock ? 0 : seg(B.nock, B.full), snap = q < B.slip ? 1 : 1 - seg(B.slip, B.reach);   // snap: overkroppen står igjen et øyeblikk etter skuddet
-  const tw = -0.15 - 0.95 * Math.max(pull, snap), arrow = q >= (B.reach + B.nock) / 2;
+  const low = ease(weaponLow(ud, e, dt, on)), up = 1 - low;
+  const pull = (q < B.nock ? 0 : seg(B.nock, B.full)) * up, snap = (q < B.slip ? 1 : 1 - seg(B.slip, B.reach)) * up;   // snap: overkroppen står igjen et øyeblikk etter skuddet
+  const tw = -0.15 - 0.95 * Math.max(pull, snap), arrow = q >= (B.reach + B.nock) / 2 && low < 0.5;
   ud.body.rotation.y = tw; ud.body.rotation.x = 0; if (ud.head) ud.head.rotation.y = -tw * 0.92;
   // buearmen peker rett fram uansett hvor mye overkroppen er vridd, og buen står loddrett
   const inv = bQ.setFromEuler(bE.set(0, -tw, 0)), kick = q < B.slip ? (1 - q / B.slip) * 0.12 : 0;
-  bA.set(-0.17, 0.12 + kick, 1).normalize().applyQuaternion(inv);
+  bA.set(-0.17 - low * 0.1, 0.12 + kick - low * 1.25, 1 - low * 0.55).normalize().applyQuaternion(inv);
   ud.swing.quaternion.setFromUnitVectors(ud.handDir, bA);
-  ud.hand.quaternion.copy(ud.swing.quaternion).invert().multiply(inv);
+  ud.hand.quaternion.copy(ud.swing.quaternion).invert().multiply(inv); if (low) ud.hand.quaternion.multiply(bLow.setFromEuler(bE.set(low * 1.05, 0, low * 0.15)));   // senket: buen ligger skrått langs siden
   // strengen og pila
   const buzz = q < 0.2 ? Math.sin(q * 160) * 0.03 * (1 - q / 0.2) : 0, z = B.rest + (B.draw - B.rest) * pull + buzz;
   for (const [s, o] of [[1, ud.strT], [-1, ud.strB]]) { bB.set(0, -s * 0.37 * (ud.bowK || 1), z + 0.04); o.scale.y = bB.length() / 0.08; o.quaternion.setFromUnitVectors(bowUp, bB.normalize()); }
@@ -1737,6 +1751,7 @@ function bowAnim(model, e, dt) {
     bE.set(-0.2, 0.86, -0.17); const a = seg(B.slip, B.reach), b = seg(B.reach, B.nock);
     bA.lerp(bB.set(bE.x, bE.y, bE.z), a); nock.lerpVectors(bA, nock, b);
   }
+  if (low) { bE.set(0.04, -0.26, 0.05 + Math.sin(e.x * 3 + e.z * 3) * 0.05); nock.lerp(bB.set(sh.x + bE.x, sh.y + bE.y, sh.z + bE.z), low); }   // trekkarmen henger
   bA.copy(nock).sub(sh); const d = bA.length(); L.quaternion.setFromUnitVectors(bowUp, bA.normalize()); L.scale.set(1, Math.max(0.9, Math.min(1.5, d / 0.27)), 1);
 }
 // ---------- Marksman: armbrøst ----------
@@ -1752,7 +1767,7 @@ function xbowAnim(model, e, dt) {
   ud.prevAtk = e.atk;
   if (e.alive) { const want = on ? Math.max(0, Math.min(1, 1 - e.cdT / (e.cd || 1))) : B.idle, step = dt / (e.cd || 1) * 2; ud.q = want > ud.q ? Math.min(want, ud.q + step) : on ? ud.q : Math.max(want, ud.q - step); }
   const q = ud.q, seg = (a, b) => ease(Math.max(0, Math.min(1, (q - a) / (b - a))));
-  const low = q < B.up ? seg(B.down, B.pull) : 1 - seg(B.up, B.aim), kick = q < B.kick ? q / B.kick : 1 - seg(B.kick, B.down), drawn = q < B.kick * 0.5 ? 0 : seg(B.pull, B.back);
+  const low = Math.max(ease(weaponLow(ud, e, dt, on)), q < B.up ? seg(B.down, B.pull) : 1 - seg(B.up, B.aim)), kick = q < B.kick ? q / B.kick : 1 - seg(B.kick, B.down), drawn = q < B.kick * 0.5 ? 0 : seg(B.pull, B.back);
   const tug = q > B.pull && q < B.back ? Math.sin((q - B.pull) / (B.back - B.pull) * Math.PI) : 0, k = q < B.down ? kick : 0;
   xG.lerpVectors(XAIM.g, XLOW.g, low); xG.z -= k * 0.14; xG.y += k * 0.05; const p = XLOW.p * low - k * 0.55;   // tydelig rekyl: armbrøsten slår opp og bakover, og hele kroppen får et dytt (Aron 23.12)
   ud.body.rotation.set(XAIM.ln + (XLOW.ln - XAIM.ln) * low - tug * 0.12 - k * 0.3, XAIM.tw + (XLOW.tw - XAIM.tw) * low, 0);
@@ -1829,7 +1844,6 @@ const rayTex = (() => { const c = document.createElement('canvas'); c.width = 12
 // Grønt kors med mørk kant: healing, både på uniten og på HP-baren
 const HEALBAR = 1.3;   // hvor lenge HP-baren viser at uniten blir healet
 // HP-baren under healing: grønn glød rundt baren, et kors ved siden av, og biten som kom tilbake lyser hvitt mens baren fylles
-const healBeamGeo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).translate(0, 0.5, 0);
 function healBar(ud, f, dt) {
   if (!(ud.healB > 0)) return f;
   ud.healB = Math.max(0, ud.healB - dt); const p = 1 - ud.healB / HEALBAR, hb = ud.hb, len = hb.scale.x;
@@ -1853,8 +1867,7 @@ function healFx(a, to, n) {
   // lyssøylen: strålene faller ned, blir stående et øyeblikk og blekner
   const ray = new THREE.Mesh(rayGeo, new THREE.MeshBasicMaterial({ map: rayTex, color: 0xa6ffab, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   add(ray, 0.95, p => { const q = Math.min(1, p * 5); ray.position.y = y0() + (1 - q) * 1.6; ray.scale.set(k * (1.35 + p * 0.15), 3.6, k * (1.35 + p * 0.15)); ray.rotation.y = p * 1.2; ray.material.opacity = q * Math.min(1, (1 - p) * 1.8); });
-  // stråle fra staven til den som blir healet, og en grønn lysflekk på bakken
-  if (a !== to && am) { const mz = am.userData.model.userData.muzzle, p0 = mz ? mz.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(a.x, 1.6, a.z); for (const [w, c, o] of [[0.05, 0xf2fff0, 1], [0.17, 0x3dff6a, 0.55]]) { const b = new THREE.Mesh(healBeamGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); b.userData.keep = true; scene.add(b); fx.push({ o: b, t: 0, life: 0.5, upd: (f, p) => { const p1 = new THREE.Vector3(to.x, y0() + 0.8, to.z), d = p1.clone().sub(p0), q = Math.min(1, p * 4); b.position.copy(p0); b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); b.scale.set(w * (1 - p * 0.5), d.length() * q, w * (1 - p * 0.5)); b.material.opacity = o * Math.min(1, (1 - p) * 2); } }); } }
+  // en grønn lysflekk på bakken (strålen fra staven er fjernet, Aron 23.12)
   const spot = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: 0x3dff6a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); spot.rotation.x = -Math.PI / 2;
   add(spot, 1.1, p => { spot.position.y = stepY(to.x, to.z) + 0.09; spot.scale.setScalar(k * 2.6); spot.material.opacity = Math.min(1, p * 6) * Math.min(1, (1 - p) * 1.6); });
   // to lysringer som stiger opp rundt figuren
@@ -2584,7 +2597,7 @@ function renderDmgTip() {
   const arm = ['Heavy', 'Medium', 'Light'], cell = v => `<td class="${v >= 1 ? 'hi' : v <= 0.6 ? 'lo' : 'mid'}">${Math.round(v * 100)}%</td>`;
   let h = '<table><tr><th></th>' + arm.map(a => `<th>${chip(a, a)}</th>`).join('') + `<th>${chip('Magic', 'Magic')}</th></tr>`;
   h += `<tr><th style="text-align:left">${chip('Physical', 'Physical')}</th>` + arm.map(a => cell(DATA.matrix.Physical[a])).join('') + `<td class="mid">—</td></tr>`;
-  h += `<tr><th style="text-align:left">${chip('Spell', 'Spell')}</th>` + arm.map(a => cell(DATA.matrix.Spell[a])).join('') + cell(1 - DATA.magicArmor) + '</tr>';
+  h += `<tr><th style="text-align:left">${chip('Spell', 'Spell')}</th>` + arm.map(a => DATA.matrix.Spell[a] === 1 ? '<td class="mid">—</td>' : cell(DATA.matrix.Spell[a])).join('') + cell(1 - DATA.magicArmor) + '</tr>';
   h += `</table><p>Damage dealt. Heavy, Medium and Light armor only reduce Physical damage (−${Math.round((1 - DATA.matrix.Physical.Heavy) * 100)}% / −${Math.round((1 - DATA.matrix.Physical.Medium) * 100)}% / −${Math.round((1 - DATA.matrix.Physical.Light) * 100)}%). Spell damage hits everything fully, except units with Magic armor (−${Math.round(DATA.magicArmor * 100)}%).</p>`;
   $('dmgTip').innerHTML = h;
 }
@@ -2646,8 +2659,8 @@ function toMenu() { netLeave(quitOnline() ? 700 : 0); clearMatch(); }
 // Tilbake til samme lobby etter en online-kamp. Alle må trykke Ready på nytt.
 function toLobby() {
   if (!NET.room) { toMenu(); netStatus('The lobby is closed.'); return; }
-  clearMatch(); $('start').hidden = true; $('lobby').hidden = false; NET.view = ''; NET.lready = false; NET.hadHost = true;
-  NET.room.presence(Object.assign({ at: 'lobby', lready: false, ready: false, round: -1, army: null, plan: null }, NET.role === 'host' ? { go: false } : {}));
+  clearMatch(); $('start').hidden = true; $('lobby').hidden = false; NET.view = ''; NET.lready = true; NET.hadHost = true;   // Play again: du er klar med en gang
+  NET.room.presence(Object.assign({ at: 'lobby', lready: true, ready: false, round: -1, army: null, plan: null }, NET.role === 'host' ? { go: false } : {}));
   netCheck();
 }
 function clearMatch() {
@@ -2776,7 +2789,7 @@ function endMatch() {
   $('eGrid').innerHTML = st.map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
   // Online: rommet lever videre, så alle kan gå tilbake til samme lobby. Er verten borte, finnes ikke lobbyen lenger.
   const back = G.online && !!NET.room && (NET.role === 'host' || !!netHost());
-  $('end').hidden = false; $('bSame').hidden = G.online; $('bLobby').hidden = !back;
+  $('end').hidden = false; $('bSame').hidden = G.online; $('bLobby').hidden = !back; $('bQAgain').hidden = !G.online || !NET.queued;
   $('bNew').textContent = G.online ? 'Main menu' : 'New match'; $('bNew').classList.toggle('primary', !back);
   if (G.online && !back) netLeave();
   refresh();
@@ -2895,7 +2908,7 @@ if (PATCH[0] && store.get('arenaPatch') !== PATCH[0].v) $('bPatch').classList.ad
 const NET = { api: null, room: null, role: null, code: null, mode: '1v1', lostT: 0, seats: [], wants: {}, me: {}, view: '' };
 // Online-boksen vises alltid. Knappene virker først når forbindelsen er klar (det kan ta litt tid).
 (async () => {
-  const btns = ['bHost', 'bJoin'].map($);
+  const btns = ['bHost', 'bJoin', 'bQ1', 'bQ2'].map($);
   btns.forEach(b => b.disabled = true); netStatus('Connecting to the online service…');
   // I Claude brukes Claudes rom-tjeneste. På en vanlig nettside (f.eks. GitHub Pages) brukes WebRTC via PeerJS (net-web.js).
   try { NET.api = window.claude && window.claude.use ? await window.claude.use('room') : null; } catch (e) { NET.api = null; }
@@ -2925,22 +2938,27 @@ async function copyCode(b) {
 }
 function netStatus(t) { $('netMsg').textContent = t; }
 async function netLeave(wait) {   // wait: ms å vente, så siste beskjed rekker fram før forbindelsen lukkes
-  NET.token = (NET.token || 0) + 1; $('lobby').hidden = true; NET.role = null; if (NET.room) { const r = NET.room; NET.room = null; if (wait) await new Promise(f => setTimeout(f, wait)); try { await r.leave(); } catch (e) {} } }
+  NET.token = (NET.token || 0) + 1; NET.auto = null; $('lobby').hidden = true; NET.role = null; if (NET.room) { const r = NET.room; NET.room = null; if (wait) await new Promise(f => setTimeout(f, wait)); try { await r.leave(); } catch (e) {} } }
 const inLobby = () => !G.online && !$('lobby').hidden;
 // Åpner lobbyen: verten lager rommet, gjestene kommer inn med koden. Kampen starter først når verten trykker Start.
-async function netOpen(role, code) {
+// auto: kampen kommer fra køen ({ mode, need }): alle er klare med en gang, og verten starter når alle er inne
+async function netOpen(role, code, auto) {
   if (!NET.api) return;
   await netLeave();
   code = String(code || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8);
   if (!code) { netStatus('Type the code your friend gave you.'); return; }
   const token = NET.token; netStatus('');
-  NET.role = role; NET.code = code; NET.mode = '1v1'; NET.seats = []; NET.wants = {}; NET.view = ''; NET.hadHost = false; NET.lready = false;
+  NET.role = role; NET.code = code; NET.mode = auto ? auto.mode : '1v1'; NET.auto = auto || null; NET.queued = auto ? auto.mode : null; NET.seats = []; NET.wants = {}; NET.view = ''; NET.hadHost = false; NET.lready = !!auto;
   $('start').hidden = true; $('lobby').hidden = false; $('lName').value = NET.name = NET.name || loadName();
   renderLobby('Connecting…');
-  let room; try { room = await NET.api.join('arena-' + code); } catch (e) { if (token === NET.token) { toMenu(); netStatus('Could not open the lobby. Try again.'); } return; }
+  let room = null;
+  for (let k = auto ? 4 : 1; k > 0 && !room && token === NET.token; k--) {   // fra køen åpner alle rommet samtidig, så det kan trengs et nytt forsøk
+    try { room = await NET.api.join('arena-' + code); } catch (e) { if (k > 1) await new Promise(f => setTimeout(f, 700)); }
+  }
+  if (!room) { if (token === NET.token) { if (auto) queueRetry(auto); else { toMenu(); netStatus('Could not open the lobby. Try again.'); } } return; }
   if (token !== NET.token) { try { await room.leave(); } catch (e) {} return; }   // spilleren gikk ut mens det koblet til
   NET.room = room; STAT.sent = ''; STAT.heard = {};
-  room.presence({ v: 1, at: 'lobby', role, name: NET.name, elo: myElo().r, bid: browserId(), mode: NET.mode, seats: [], want: null, lready: false, go: false, round: -1, ready: false, ver: window.GAME_VERSION || '' });
+  room.presence({ v: 1, at: 'lobby', role, name: NET.name, elo: myElo().r, bid: browserId(), mode: NET.mode, seats: [], want: null, lready: NET.lready, go: false, round: -1, ready: false, ver: window.GAME_VERSION || '' });
   room.onPeers(() => netCheck());
   netCheck();
 }
@@ -2998,6 +3016,7 @@ function renderLobby(msg) {
   const wait = host ? lobbyWait() : '';
   $('bNetGo').hidden = !host; $('bNetGo').disabled = !NET.room || !!wait;
   $('bLReady').hidden = host; $('bLReady').disabled = !hostId; $('bLReady').textContent = NET.lready ? 'Not ready' : 'Ready';
+  if (NET.auto) { $('bNetGo').hidden = $('bLReady').hidden = true; msg = 'Match found! Connecting the players…'; }
   $('lMsg').textContent = msg || (host ? wait || 'Everyone is ready. Press Start match.' : '');
 }
 // Rangert: ekte spiller på hver plass, og ikke samme nettleser på to plasser
@@ -3018,6 +3037,7 @@ function netStart() {
 }
 function startOnlineMatch(d) {
   const me = netSelf(); if (!me) return;
+  NET.auto = null; if (document.hidden) document.title = 'Match found!';
   G.online = true; G.left = false; G.quitter = null; G.mode = d.mode === '2v2' ? '2v2' : '1v1';
   G.roster = d.roster; G.me = d.roster.indexOf(me.peer);
   G.human = d.roster.map((p, i) => p ? i : -1).filter(i => i >= 0);
@@ -3073,7 +3093,11 @@ function netCheck() {
     return;
   }
   if (!inLobby()) return;
-  if (NET.role === 'host') { hostSeats(); renderLobby(); return; }
+  if (NET.role === 'host') {
+    hostSeats(); renderLobby();
+    if (NET.auto && netGuests().length >= NET.auto.need - 1 && !lobbyWait()) { NET.auto = null; netStart(); }   // auto nulles først: netStart utløser netCheck på nytt
+    return;
+  }
   const h = netHost(), me = netSelf();
   if (!h) { NET.seats = []; renderLobby(NET.hadHost ? 'The host left the lobby.' : 'Looking for the lobby… Check the code if nothing happens.'); return; }
   NET.hadHost = true; NET.mode = h.presence.mode === '2v2' ? '2v2' : '1v1';
@@ -3086,6 +3110,56 @@ function netCheck() {
   renderLobby(odd ? 'You and the host have different game versions. Both reload the page with Cmd + Shift + R (Ctrl + F5 on Windows).'
     : me && !NET.seats.includes(me.peer) ? 'The lobby is full. You can take a place when one is free.' : h.presence.at === 'match' ? 'Waiting for the host to come back to the lobby.' : NET.lready ? 'Waiting for the host to start.' : 'Press Ready when you are set.');
 }
+
+// ---------- Kø ----------
+// Alle som venter, står i samme rom og viser når de begynte å vente. Den som har ventet lengst, lager en lobby og sier fra til
+// de neste i køen, og så går alle dit. Køen har versjonen i navnet, så bare spillere med samme versjon møtes.
+const QUEUE = { room: null, mode: null, t: 0, token: 0, busy: false, key: '', since: 0, timer: 0 };
+const queueNeed = m => m === '2v2' ? 4 : 2;
+function queueStart(mode, t) {
+  if (!NET.api) return;
+  queueStop(); netLeave(); clearQueueTitle();
+  QUEUE.mode = mode; QUEUE.t = t || Date.now(); QUEUE.key = '';
+  $('start').hidden = true; $('queue').hidden = false; $('qMode').textContent = mode === '2v2' ? '2 vs 2' : '1 vs 1'; $('qMsg').textContent = 'Connecting…'; $('qCount').textContent = '';
+  QUEUE.timer = setInterval(queueCheck, 500);
+  queueJoin();
+}
+function queueStop() { QUEUE.token++; clearInterval(QUEUE.timer); $('queue').hidden = true; const r = QUEUE.room; QUEUE.room = null; QUEUE.busy = false; if (r) Promise.resolve(r.leave()).catch(() => {}); }
+async function queueJoin() {
+  if (QUEUE.busy) return; QUEUE.busy = true; const token = QUEUE.token;
+  let room = null; try { room = await NET.api.join('arena-queue-' + QUEUE.mode + '-' + String(window.GAME_VERSION || '').replace(/[^0-9]/g, '')); } catch (e) {}
+  if (token !== QUEUE.token) { if (room) Promise.resolve(room.leave()).catch(() => {}); return; }
+  if (!room) { $('qMsg').textContent = 'Reconnecting…'; await new Promise(f => setTimeout(f, 600 + Math.random() * 1400)); if (token === QUEUE.token) { QUEUE.busy = false; queueJoin(); } return; }
+  QUEUE.busy = false; QUEUE.room = room;
+  room.presence({ v: 1, q: QUEUE.mode, t: QUEUE.t, match: null }); room.onPeers(() => { if (QUEUE.room === room) queueCheck(); }); queueCheck();
+}
+function queueCheck() {
+  if (!QUEUE.mode || $('queue').hidden) return;
+  const s = Math.max(0, Math.floor((Date.now() - QUEUE.t) / 1000)), n = queueNeed(QUEUE.mode);
+  if (!QUEUE.room) return;
+  $('qMsg').textContent = `Waiting ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  if (QUEUE.room.lost) { const r = QUEUE.room; QUEUE.room = null; QUEUE.key = ''; Promise.resolve(r.leave()).catch(() => {}); queueJoin(); return; }   // den som holdt rommet, gikk ut
+  const all = QUEUE.room.peers().filter(p => p.kind !== 'agent' && p.presence && p.presence.v === 1 && p.presence.q === QUEUE.mode), me = all.find(p => p.sameTab); if (!me) return;
+  // har noen laget en kamp med meg?
+  const call = all.map(p => p.sameTab ? null : p.presence.match).find(m => m && typeof m.code === 'string' && /^[a-z0-9]{4,8}$/.test(m.code) && Array.isArray(m.ids) && m.ids.length === n && m.ids.includes(me.peer));
+  if (call) { queueGo('guest', call.code, { code: '', ids: [] }); return; }   // opptatt: ikke regn meg med i køen lenger
+  const wait = all.filter(p => !p.presence.match).sort((a, b) => (+a.presence.t || 0) - (+b.presence.t || 0) || (a.peer < b.peer ? -1 : 1)), group = wait.slice(0, n).map(p => p.peer);
+  $('qCount').textContent = `${Math.min(n, wait.length)} of ${n} players found`;
+  if (group.length < n) { QUEUE.key = ''; return; }
+  // gruppen må være den samme en liten stund, så alle rekker å se de samme spillerne
+  const key = group.join(); if (key !== QUEUE.key) { QUEUE.key = key; QUEUE.since = Date.now(); return; }
+  if (Date.now() - QUEUE.since < 1200 || group[0] !== me.peer) return;
+  const code = Math.random().toString(36).slice(2, 7).padEnd(5, 'x'); queueGo('host', code, { code, ids: group });
+}
+function queueGo(role, code, match) {
+  const room = QUEUE.room, mode = QUEUE.mode, t = QUEUE.t; QUEUE.room = null; queueStop(); room.presence({ match });   // etter at QUEUE.room er tømt, for presence kaller queueCheck med en gang
+  setTimeout(() => Promise.resolve(room.leave()).catch(() => {}), 6000);   // bli litt til, så alle rekker å se beskjeden
+  const auto = { mode, need: queueNeed(mode), t }; netOpen(role, code, auto);
+  setTimeout(() => { if (NET.auto === auto) queueRetry(auto); }, 25000);   // noen kom aldri inn: tilbake i køen
+}
+function queueRetry(auto) { netLeave(); queueStart(auto.mode, auto.t); }
+function clearQueueTitle() { if (document.title === 'Match found!') document.title = 'Arena prototype'; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) clearQueueTitle(); });
 
 // ---------- Input ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
@@ -3242,6 +3316,10 @@ document.addEventListener('click', ev => {
     if (b.id === 'bQuit') toMenu(); else startMatch(newSeed(), G.mode || '1v1');
   }
   else if (b.id === 'bLobby') toLobby();
+  else if (b.id === 'bQ1') queueStart('1v1');
+  else if (b.id === 'bQ2') queueStart('2v2');
+  else if (b.id === 'bQStop') { queueStop(); $('start').hidden = false; }
+  else if (b.id === 'bQAgain') { const m = NET.queued; toMenu(); queueStart(m); }
   else if (b.id === 'bNew') toMenu();
   else if ((b.id === 'bUp' || b.id === 'bSell' || b.dataset.tech) && G.ready) return;
   else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); for (const p of ME().placed) if (p.type === b.dataset.ttype) p.calm = G.round; G.battle.reset(); refresh(); } }

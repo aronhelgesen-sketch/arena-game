@@ -351,6 +351,9 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 .bc b{font-size:22px;line-height:1.1}.bc small{font-size:13px;color:var(--dim)}.bc span{font-size:16px;font-weight:500;line-height:1.35;margin-top:6px}
 .cds{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.cds i{width:26px;height:26px;padding:3px;box-sizing:border-box;border:1px solid #33373e;border-radius:3px;background:#0c0d0f}.cds svg{width:100%;height:100%;display:block}.cds svg path{stroke-width:2}
 @media(max-width:700px){.bcs{grid-template-columns:1fr;gap:8px}#unlock .bc{min-height:0;display:grid;grid-template-columns:44px 1fr;column-gap:12px;row-gap:1px;text-align:left;padding:12px;justify-items:start}.bc svg{width:40px;height:40px;grid-row:1/4;margin:0;align-self:center}.bc b{font-size:19px}.bc span{font-size:15px;margin-top:2px}}
+
+/* ko */
+#queue .box{text-align:center;width:min(560px,100%)}#queue h1{font-size:clamp(30px,5vw,44px)}#queue p{margin:6px 0;font-size:18px;color:var(--dim)}#queue #qMode{font-size:22px;font-weight:700;color:var(--ink)}#queue #qCount{color:var(--ink)}#queue .go{justify-content:center;margin-top:18px}
 /* == SKIN SLUTT == */
 </style>
 </head>
@@ -394,6 +397,8 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
       <div class="play">
         <button id="bGo" class="primary">Play 1 vs 1</button>
         <button id="bGo2">2 vs 2 with AI teammate</button>
+        <button id="bQ1">Find 1 vs 1 match</button>
+        <button id="bQ2">Find 2 vs 2 match</button>
         <button id="bToNet">Play with friends</button>
         <button id="bRates">Win rates</button>
         <button id="bPatch">Patch notes</button>
@@ -465,6 +470,16 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
   </div>
 </div>
 
+<div class="ov" id="queue" hidden>
+  <div class="box">
+    <h1>Finding a match</h1>
+    <p id="qMode"></p>
+    <p id="qCount"></p>
+    <p id="qMsg" aria-live="polite"></p>
+    <div class="go"><button id="bQStop">Cancel</button></div>
+  </div>
+</div>
+
 <div class="ov" id="end" hidden>
   <div class="box">
     <h1 id="eTitle">Victory</h1>
@@ -473,23 +488,24 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
     <div class="grid" id="eGrid"></div>
     <div class="go">
       <button id="bSame">Play again</button>
-      <button id="bLobby" class="primary" hidden>Back to lobby</button>
+      <button id="bLobby" class="primary" hidden>Play again</button>
+      <button id="bQAgain" hidden>Find new match</button>
       <button id="bNew" class="primary">New match</button>
     </div>
   </div>
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "23.12 23:46";</script>
-<script src="data.js?v=1798065987"></script>
-<script src="sim.js?v=1798065987"></script>
-<script src="battle.js?v=1798065987"></script>
+<script>var GAME_VERSION = "24.12 00:00";</script>
+<script src="data.js?v=1798066855"></script>
+<script src="sim.js?v=1798066855"></script>
+<script src="battle.js?v=1798066855"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1798065987"></script>
-<script src="patchnotes.js?v=1798065987"></script>
-<script src="stats.js?v=1798065987"></script>
-<script src="models.js?v=1798065987"></script>
-<script src="game.js?v=1798065987"></script>
+<script src="net-web.js?v=1798066855"></script>
+<script src="patchnotes.js?v=1798066855"></script>
+<script src="stats.js?v=1798066855"></script>
+<script src="models.js?v=1798066855"></script>
+<script src="game.js?v=1798066855"></script>
 </body>
 </html>
