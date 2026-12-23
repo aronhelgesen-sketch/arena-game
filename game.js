@@ -1454,13 +1454,13 @@ function syncMeshes(dt, t) {
       const bob = e.moving && e.alive ? Math.abs(Math.sin((t * 10 * (slow && !e.flying ? slow : 1) + (slow ? 0 : e.x * 3)) * gf)) * (slow ? 0.11 : 0.08) : 0;
       model.position.y = bob;
       const sw = e.atk > 0 ? Math.sin((1 - e.atk / 0.25) * Math.PI) : 0;
-      if (model.userData.anim === 'bear') bearAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
-      else if (model.userData.anim === 'talon') talonAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
-      else if (model.userData.anim === 'bow') bowAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
-      else if (model.userData.anim === 'cast') castAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
-      else if (model.userData.anim) swordAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
+      if (model.userData.anim === 'bear') bearAnim(model, e, dt * playSpeed());
+      else if (model.userData.anim === 'talon') talonAnim(model, e, dt * playSpeed());
+      else if (model.userData.anim === 'bow') bowAnim(model, e, dt * playSpeed());
+      else if (model.userData.anim === 'cast') castAnim(model, e, dt * playSpeed());
+      else if (model.userData.anim) swordAnim(model, e, dt * playSpeed());
       else if (model.userData.swing) model.userData.swing.rotation.x = (model.userData.swingBase || 0) - 1.6 * sw * (model.userData.swingAmt || 1);
-      healAnim(model, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
+      healAnim(model, dt * playSpeed());
       if (model.userData.flap) { const fl = model.userData.flap; fl.position.y = 0.55 + Math.sin(t * 3 + e.x) * 0.06; fl['wing1'].rotation.z = 0.4 + Math.sin(t * 16) * 0.4; fl['wing-1'].rotation.z = -0.4 - Math.sin(t * 16) * 0.4; }
       // ulven er midt i et hopp (Blood Hunt)
       if (e.leap) { m.position.y += Math.sin(Math.min(1, e.leap.t / e.leap.dur) * Math.PI) * 1.5; if (Math.random() < 0.8) SPARKS.add(e.x, m.position.y + 0.5, e.z, 0, 0, 0, 0.35, 0.3, 0xff5038, 0x900c08, 0, 0.7); }
@@ -1568,7 +1568,7 @@ function swordAnim(model, e, dt) {
   else if (ud.st < T1 + HOLD + BACK) { const f = ease((ud.st - T1 - HOLD) / BACK); pose = mixPose(P.strike, P.guard, f); lunge = 1 - f; }
   else {
     // står i kamp og venter på neste slag: løft sverdet mens nedtellingen går mot null
-    const fighting = e.alive && e.target && e.target.alive && !e.moving && G.phase === 'battle';
+    const fighting = e.alive && e.target && e.target.alive && !e.moving && fightTime();
     const w = fighting ? ease(Math.max(0, Math.min(1, 1 - e.cdT / WIND))) : 0;
     pose = mixPose(P.guard, P.raised, w);
   }
@@ -1612,7 +1612,7 @@ function talonAnim(model, e, dt) {
   else if ((t -= HOLD) < PUSH) p = mixTalon(P.hit, P.push, ease(t / PUSH));
   else if ((t -= PUSH) < BACK) p = mixTalon(P.push, P.fly, ease(t / BACK));
   else {
-    const fighting = e.alive && e.target && e.target.alive && !e.moving && G.phase === 'battle';
+    const fighting = e.alive && e.target && e.target.alive && !e.moving && fightTime();
     p = mixTalon(P.fly, P.rise, fighting ? ease(Math.max(0, Math.min(1, 1 - e.cdT / WIND))) : 0);
   }
   const air = e.target && e.target.flying, fc = e.face || 0;
@@ -1641,7 +1641,7 @@ function bearAnim(model, e, dt) {
   else if ((t -= HOLD) < BACK) k = mixTalon(now[1], BEAR.rest, ease(t / BACK));
   else {
     // reiser seg rett før neste slag, ut fra nedtellingen i kampen
-    const fighting = e.alive && e.target && e.target.alive && !e.moving && G.phase === 'battle', w = fighting ? ease(Math.max(0, Math.min(1, 1 - e.cdT / WIND))) : 0;
+    const fighting = e.alive && e.target && e.target.alive && !e.moving && fightTime(), w = fighting ? ease(Math.max(0, Math.min(1, 1 - e.cdT / WIND))) : 0;
     ud.left = ud.n % 3 === 1; k = mixTalon(BEAR.rest, ud.n % 3 === 2 ? BEAR.up2 : BEAR.up, w);
   }
   if (ud.dust && ud.st >= HIT && e.alive) { ud.dust = false; const x = model.parent.position.x + Math.sin(e.face || 0) * 0.95 * big, z = e.z + Math.cos(e.face || 0) * 0.95 * big; burst(x, 0.12, z, 0x9a8a74, 12 * big, 2.4 * big, 0.8, 0.5 * big, 1, false); if (big === 1) ringFx(x, z, 0.8, 0xd8c0a0); }
@@ -1665,7 +1665,7 @@ function bearLegs(u) {
 // q er hvor langt i runden figuren er (0 = akkurat sluppet, 1 = helt spent). Når den går mot fienden, holder den buen spent.
 const BOW = { slip: 0.08, reach: 0.27, nock: 0.42, full: 0.92, rest: -0.1, draw: -0.38, arm: 0.265 }, bowUp = new THREE.Vector3(0, -1, 0), bA = new THREE.Vector3(), bB = new THREE.Vector3(), bC = new THREE.Vector3(), bQ = new THREE.Quaternion(), bE = new THREE.Euler();
 function bowAnim(model, e, dt) {
-  const ud = model.userData, B = BOW, on = G.phase === 'battle' && e.alive;
+  const ud = model.userData, B = BOW, on = fightTime() && e.alive;
   if (ud.q === undefined) { ud.q = B.nock; ud.handDir = bowUp.clone().setLength(1).applyAxisAngle(new THREE.Vector3(1, 0, 0), Math.atan2(0.05, 0.26) * -1); }
   if (e.atk > (ud.prevAtk || 0) + 0.01) ud.q = 0;
   ud.prevAtk = e.atk;
@@ -1710,7 +1710,7 @@ function castAnim(model, e, dt) {
   if (ud.st === undefined) ud.st = 9;
   if (e.atk > (ud.prevAtk || 0) + 0.01) ud.st = 0;
   ud.prevAtk = e.atk; ud.st += dt;
-  const fighting = e.alive && e.target && e.target.alive && !e.moving && G.phase === 'battle', left = Math.max(0, e.cdT - 0.05);   // kastet er ferdig 0,05 s før skuddet, så kula kommer fra staven eller hånda der den faktisk er
+  const fighting = e.alive && e.target && e.target.alive && !e.moving && fightTime(), left = Math.max(0, e.cdT - 0.05);   // kastet er ferdig 0,05 s før skuddet, så kula kommer fra staven eller hånda der den faktisk er
   let a = C.guard, b = C.guard, f = 0, w = 0;
   if (ud.st < HOLD) a = b = C.strike;
   else if (fighting && left < HIT) { a = C.raised; b = C.strike; f = easeIn(1 - left / HIT); w = 1; }
@@ -2281,14 +2281,15 @@ function renderHud() {
   const me = ME(), ai = OPP(), K = G.maxHp || A.startHp;
   if (!me) return;
   $('hRound').textContent = 'Round ' + (G.round + 1);
-  $('hPhase').textContent = G.phase === 'deploy' ? (G.ready ? 'Waiting for the others' : 'Deploy · ' + Math.max(0, Math.ceil(G.timer)) + ' s') : G.phase === 'battle' ? 'Battle · ' + Math.max(0, Math.ceil(G.battle.maxT - G.battle.t)) + ' s' + (lateBoost() > 1 ? ' · ⏩ 2× speed' : '') : '';
+  $('hPhase').textContent = G.phase === 'deploy' ? (G.ready ? 'Waiting for the others' : 'Deploy · ' + Math.max(0, Math.ceil(G.timer)) + ' s') : G.phase === 'strike' ? 'Final strikes' : G.phase === 'battle' ? 'Battle · ' + Math.max(0, Math.ceil(G.battle.maxT - G.battle.t)) + ' s' + (lateBoost() > 1 ? ' · ⏩ 2× speed' : '') : '';
   $('hSup').textContent = Math.floor(me.supply) + ' gold';
   $('hud').classList.toggle('duo', G.mode === '2v2'); $('hInc').textContent = 'Next round +' + A.income(G.round);
   $('hOppL').textContent = G.mode === '2v2' ? 'Enemy team' : G.online ? 'Friend' : 'AI';
   $('hMeL').textContent = G.mode === '2v2' ? 'Your team' : 'You';
   $('bStart').textContent = G.online ? (G.ready ? 'Waiting…' : 'Ready') : 'Start battle';
-  $('hMe').style.width = Math.max(0, me.hp / K * 100) + '%'; $('hMeN').textContent = Math.max(0, me.hp);
-  $('hAi').style.width = Math.max(0, ai.hp / K * 100) + '%'; $('hAiN').textContent = Math.max(0, ai.hp);
+  const hp = a => G.strike ? G.strike.hp[a.side] : a.hp;   // under avslutningen faller HP-en slag for slag
+  $('hMe').style.width = Math.max(0, hp(me) / K * 100) + '%'; $('hMeN').textContent = Math.max(0, hp(me));
+  $('hAi').style.width = Math.max(0, hp(ai) / K * 100) + '%'; $('hAiN').textContent = Math.max(0, hp(ai));
   $('bStart').disabled = G.phase !== 'deploy' || G.ready;
   const hide = G.phase !== 'deploy';
   if ($('shop').hidden !== hide) $('shop').hidden = hide;
@@ -2298,12 +2299,12 @@ function renderHud() {
 const short = v => v >= 10000 ? Math.round(v / 1000) + 'k' : v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v));
 function renderDmg() {
   const box = $('dmg'), sums = [true, false].map(own => {
-    const by = {}; G.armies.forEach(a => { if ((a.side === SIDE()) === own) a.placed.forEach(p => { if (G.phase !== 'battle' && p.round === G.round) return; const o = by[p.type] || (by[p.type] = { id: p.type, n: 0, d: 0 }); o.n++; o.d += p.waveDmg || 0; }); });   // nye fiende-squads er hemmelige til kampen starter
+    const by = {}; G.armies.forEach(a => { if ((a.side === SIDE()) === own) a.placed.forEach(p => { if (!fightTime() && p.round === G.round) return; const o = by[p.type] || (by[p.type] = { id: p.type, n: 0, d: 0 }); o.n++; o.d += p.waveDmg || 0; }); });   // nye fiende-squads er hemmelige til kampen starter
     return Object.values(by).sort((a, b) => b.d - a.d);
   }), max = Math.max(1, ...sums.flat().map(o => o.d));
-  box.hidden = !(G.phase === 'battle' || (G.phase === 'deploy' && sums.flat().some(o => o.d > 0))); if (box.hidden) return;
+  box.hidden = !(fightTime() || (G.phase === 'deploy' && sums.flat().some(o => o.d > 0))); if (box.hidden) return;
   const rows = (L, cls) => L.map(o => { const d = DATA.units[o.id]; return `<div class="dr ${cls}" data-tip="${d.name}${o.n > 1 ? ' · ' + o.n + ' squads' : ''}: ${Math.round(o.d).toLocaleString('en-US')} damage"><i style="background-image:url(${d.art})"></i><span><b>${short(o.d)}</b><u><s style="width:${(o.d / max * 100).toFixed(1)}%"></s></u></span></div>`; }).join('');
-  box.innerHTML = `<h3>Damage</h3><small>${G.phase === 'battle' ? 'This round' : 'Last round'}</small><h4>${G.mode === '2v2' ? 'Your team' : 'You'}</h4>${rows(sums[0], 'me')}<h4>${G.mode === '2v2' ? 'Enemies' : 'Enemy'}</h4>${rows(sums[1], 'foe')}`;
+  box.innerHTML = `<h3>Damage</h3><small>${fightTime() ? 'This round' : 'Last round'}</small><h4>${G.mode === '2v2' ? 'Your team' : 'You'}</h4>${rows(sums[0], 'me')}<h4>${G.mode === '2v2' ? 'Enemies' : 'Enemy'}</h4>${rows(sums[1], 'foe')}`;
 }
 // Boksen med «Deploy your army» og «Battle!» er skjult (Aron 23.12). Sett SHOW_INFO til true for å få den tilbake.
 const SHOW_INFO = false;
@@ -2417,7 +2418,7 @@ function enterDeploy() {
   G.phase = 'deploy'; G.timer = A.deployTime; G.sel = null; G.ready = false;
   // AI-spillere bygger (online regner alle maskiner ut det samme fordi tilfeldighetene har samme seed)
   G.armies.forEach((a, i) => { if (!G.human.includes(i)) arenaAI(a, G.armies.filter(o => o.side !== a.side), G.round, G.rng, G.armies.filter(o => o !== a && o.side === a.side)); });
-  G.battle.reset(); G.battle.events = [];
+  clearStrike(); G.battle.reset(); G.battle.events = [];
   renderShop(); refresh();
 }
 function startBattle() {
@@ -2432,6 +2433,66 @@ function beginBattle() {
   toast('Round ' + (G.round + 1) + ': battle!');
   refresh();
 }
+// ---------- Avslutning: units som står igjen angriper motstanderens HP ----------
+// Skaden er nøyaktig den samme som battle.result() regner ut. Her vises den bare slag for slag: hver squad angriper på tur,
+// en lysende kule flyr fra hver figur til HP-baren, og tallet ved siden av bildet viser hva akkurat den squaden tok.
+const ORB = { Physical: '#ffd890', Spell: '#b79cff' };
+function startStrike() {
+  const b = G.battle, res = b.result(G.round), by = new Map();
+  for (const e of b.entities) {
+    e.target = null; e.moving = false; e.leap = null; e.atk = 0; e.hitT = 0; e.stealthT = 0;
+    const v = e.alive ? figureValue(e) : 0; if (!v) continue;
+    if (!by.has(e.pid)) by.set(e.pid, { es: [], side: e.side, id: e.type, x: 0 });
+    const q = by.get(e.pid); q.es.push({ e, dmg: Math.max(1, Math.ceil(v / 40)) }); q.x += e.x;
+  }
+  const L = [...by.values()].sort((p, q) => p.side - q.side || p.x / p.es.length - q.x / q.es.length);
+  if (!L.length) { endBattle(); return; }
+  const gap = Math.max(0.16, Math.min(0.7, 6 / L.length));
+  L.forEach((q, i) => { q.t = 0.55 + i * gap; });
+  if (res.winner >= 0) L.push({ bonus: G.round + 1, side: res.winner, es: [], t: 0.55 + L.length * gap + 0.35 });   // den som vinner slaget, tar i tillegg litt mer jo senere runden er
+  G.phase = 'strike'; G.strike = { t: 0, L, hp: {}, orbs: [], sum: [0, 0], box: [null, null], end: L[L.length - 1].t + 1.9 };
+  G.armies.forEach(a => { G.strike.hp[a.side] = a.hp; });
+  toast(res.winner < 0 ? 'Time is up: the remaining units strike' : res.winner === SIDE() ? 'Battle won! Your units strike the enemy' : 'Battle lost! The enemy units strike you');
+  G.selPid = null; refresh();
+}
+function stepStrike(dt) {
+  const S = G.strike, HIT = 0.42; S.t += dt;
+  for (const e of G.battle.entities) { if (!e.alive) e.deadT = (e.deadT || 0) + dt; else { e.atk -= dt; if (e.target) e.cdT -= dt; } }
+  for (const q of S.L) {
+    if (S.t < q.t) break;
+    if (!q.on) {
+      q.on = true; q.n = 0;
+      if (q.bonus) { strikeHit(q, q.bonus); continue; }
+      const z = q.side === 0 ? G.battle.castles[1].z : G.battle.castles[0].z;
+      q.es.forEach((o, i) => { o.at = q.t + HIT + Math.min(0.09, 0.4 / q.es.length) * i; o.e.face = Math.atan2(W / 2 - o.e.x, z - o.e.z); o.e.target = { alive: true, castle: true, flying: false, x: W / 2, z }; o.e.cdT = o.at - q.t; });
+    }
+    for (const o of q.es) if (!o.done && S.t >= o.at) { o.done = true; o.e.atk = 0.25; o.e.swings = (o.e.swings || 0) + 1; o.e.cdT = o.e.cd; o.e.target = null; launchOrb(q, o); }
+  }
+  for (const o of S.orbs) {
+    o.t += dt; const p = Math.min(1, o.t / 0.45), f = p * p * (3 - 2 * p), r = barRect(1 - o.q.side), x1 = r.left + r.width / 2, y1 = r.top + r.height / 2;
+    o.el.style.transform = `translate(${o.x + (x1 - o.x) * f}px,${o.y + (y1 - o.y) * f}px) translate(-50%,-50%) scale(${1.15 - 0.45 * p})`;
+    if (p >= 1) { o.el.remove(); o.dead = true; strikeHit(o.q, o.dmg); }
+  }
+  S.orbs = S.orbs.filter(o => !o.dead);
+  if (S.t >= S.end && !S.orbs.length) endBattle();
+}
+const barEl = side => (side === SIDE() ? $('hMe') : $('hAi')).parentElement, barRect = side => barEl(side).getBoundingClientRect();
+function launchOrb(q, o) {
+  const e = o.e, r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3(e.x, (e.flying ? 1.8 : 0.9) * (e.def.size || 1), e.z).project(camera), el = document.createElement('div');
+  el.className = 'orb'; el.style.setProperty('--c', ORB[e.dmgType] || ORB.Physical); $('strike').append(el);
+  G.strike.orbs.push({ q, el, dmg: o.dmg, t: 0, x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height });
+}
+// treff på HP-baren: baren faller og rister, og raden til squaden teller opp
+function strikeHit(q, dmg) {
+  const S = G.strike, side = 1 - q.side; S.hp[side] -= dmg; S.sum[side] += dmg; q.n += dmg; renderHud();
+  const bar = barEl(side); bar.classList.remove('hit'); void bar.offsetWidth; bar.classList.add('hit');
+  let box = S.box[side];
+  if (!box) { box = S.box[side] = document.createElement('div'); box.className = 'hits'; box.innerHTML = '<b class="sum"></b>'; $('strike').append(box); }
+  if (!q.el) { const d = DATA.units[q.id]; q.el = document.createElement('div'); q.el.className = 'hr'; q.el.innerHTML = (d ? `<i style="background-image:url(${d.art})"></i>` : '<i class="won"></i>') + `<b></b><span>${d ? d.name : 'Battle won'}</span>`; box.children[0].after(q.el); while (box.children.length > 7) box.lastChild.remove(); }
+  q.el.querySelector('b').textContent = '−' + q.n; box.querySelector('.sum').textContent = '−' + S.sum[side] + ' HP';
+  const r = bar.getBoundingClientRect(), w = box.offsetWidth; box.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px'; box.style.top = $('hud').getBoundingClientRect().bottom + 6 + 'px';
+}
+function clearStrike() { G.strike = null; $('strike').innerHTML = ''; document.querySelectorAll('.bar.hit').forEach(b => b.classList.remove('hit')); }
 function endBattle() {
   const b = G.battle, res = b.result(G.round);
   b.grow();
@@ -2449,6 +2510,7 @@ function endBattle() {
   enterDeploy();
 }
 function endMatch() {
+  clearStrike();
   G.phase = 'end';
   const me = ME(), ai = OPP();
   const title = me.hp > ai.hp ? 'Victory' : me.hp < ai.hp ? 'Defeat' : 'Draw';
@@ -2707,6 +2769,8 @@ document.addEventListener('keydown', ev => {
 
 // ---------- Hovedløkke ----------
 const STEP = 1 / 30;
+// Avslutningen etter slaget (phase 'strike') spilles av i samme fart som kampen
+const fightTime = () => G.phase === 'battle' || G.phase === 'strike', playSpeed = () => fightTime() ? G.speed * lateBoost() : 1;
 const lateBoost = () => G.phase === 'battle' && G.battle && G.battle.maxT - G.battle.t <= 15 ? 2 : 1;
 let last = performance.now(), clock = 0, hudT = 0;
 // Går spillet tregt i tre sekunder på rad, skrus kvaliteten ned ett hakk: først lavere oppløsning, så uten skygger
@@ -2739,13 +2803,13 @@ function frame(now) {
     let n = 0;
     while (G.acc >= STEP && n++ < 20) { G.acc -= STEP; G.battle.step(STEP); }
     G.battle.events.forEach(ev => spawnFx(0, ev)); G.battle.events = [];
-    if (!G.battle.active) endBattle();
-  }
+    if (!G.battle.active) startStrike();
+  } else if (G.phase === 'strike') stepStrike(dt * G.speed);
   autoQuality(now); stepZoom(Math.min(0.1, dt));
   syncMeshes(dt, clock);
   syncCastles(dt * (G.phase === 'battle' ? G.speed : 1));
   if (G.marks) G.marks.visible = G.phase !== 'battle';
-  updateFx(dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
+  updateFx(dt * playSpeed());
   hudT -= dt; if (hudT <= 0) { hudT = 0.25; renderHud(); if (G.phase === 'battle') { renderInfo(); if (G.selPid) renderSel(); } }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);

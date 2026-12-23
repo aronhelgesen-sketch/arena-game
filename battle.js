@@ -14,7 +14,7 @@ var ARENA = {
   startHp: 100,                         // Commander HP
   startSupply: 350,                     // Aron 21.12
   income: function (round) { return 150 + 40 * round; },   // supply etter hver runde (priser 100/200/300/400 siden 22.12)
-  deployTime: 45, battleTime: function (round) { return 90 + 5 * round; }, maxRounds: 12,
+  deployTime: 45, battleTime: function (round) { return 60 + 10 * round; }, maxRounds: 12,
   techCost: function (type, owned) { return squadCost(type) + 100 * owned; },   // pris på oppgraderinger (Aron 22.12): det samme som uniten koster, og 100 mer for hver oppgradering du allerede har
   maxUnlocked: 6, unlockCost: 75,       // alle units i én pool: start med én type, lås opp flere (maks 6)
   // hvor mange figurer en kjøpt squad har. Prisen (cost i data.js) gjelder hele squaden, og stats (hp, dmg) gjelder hver figur.
@@ -168,7 +168,7 @@ Battle.prototype.reset = function () {
   this.entities = out; this.born = []; this.bornN = 0; this.falling = [];   // falling = kometer på vei ned
   // borgene har full HP i hver kamp
   var round = 0; this.armies.forEach(function (A) { A.placed.forEach(function (p) { if (p.round > round) round = p.round; }); });
-  this.maxT = ARENA.battleTime(round);   // maks tid: 90 s i runde 1, 5 s mer for hver runde
+  this.maxT = ARENA.battleTime(round);   // maks tid: 60 s i runde 1, 10 s mer for hver runde
   var chp = ARENA.castleHp(round) * (ARENA.perSide || 1);
   this.castles = [0, 1].map(function (side) {
     return { castle: true, id: 'castle' + side, side: side, hp: chp, maxHp: chp, alive: true, x: ARENA.width / 2, z: side === 0 ? ARENA.depth + ARENA.castleZ : -ARENA.castleZ, radius: 0.4, flying: false, def: { armor: 'Medium' } };

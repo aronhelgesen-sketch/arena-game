@@ -215,6 +215,15 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 #dmg h4{margin:9px 0 5px;font-size:14px;font-weight:700;line-height:1;color:#7db2ff}#dmg h4~h4{color:#ff8a7a;border-top:1px solid #33373e;padding-top:9px}
 .dr{display:flex;align-items:center;gap:7px;margin-bottom:5px}.dr i{flex:none;width:32px;height:32px;background:#2a2f3a center 54%/175%;border:1px solid #3d8bfd}.dr.foe i{border-color:#e0453a}
 .dr span{flex:1}.dr b{display:block;font-size:15px;line-height:1.1}.dr u{display:block;height:6px;margin-top:3px;background:#0a0b0c;text-decoration:none}.dr s{display:block;height:100%;background:#3d8bfd}.dr.foe s{background:#e0453a}
+/* avslutningen etter slaget: kuler som flyr til HP-baren, og liste over skaden fra hver squad */
+#strike{position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden}
+.orb{position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 6px 3px var(--c),0 0 20px 8px var(--c);will-change:transform}
+.hits{position:absolute;width:176px;background:rgba(20,22,25,.94);border:1px solid #33373e;border-radius:4px;padding:7px 9px;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.hits .sum{display:block;text-align:center;font-size:22px;line-height:1.1;color:#ff6a5a;margin-bottom:4px}
+.hr{display:flex;align-items:center;gap:7px;padding:3px 0;font-size:13px;color:#c9ccd1;animation:hr .22s ease-out}.hr i{flex:none;width:26px;height:26px;background:#2a2f3a center 54%/175%;border:1px solid #454a53}.hr i.won{background:#d9b36a;border:0;height:22px;-webkit-mask:var(--i-swords) center/contain no-repeat;mask:var(--i-swords) center/contain no-repeat}
+.hr b{font-size:17px;color:#ff8a7a;min-width:1.7em}.hr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes hr{from{transform:translateY(-10px);opacity:0}}
+.bar.hit{animation:barhit .24s}@keyframes barhit{0%{box-shadow:0 0 0 2px #fff,0 0 14px #ff5a48;transform:translateX(-3px)}40%{transform:translateX(3px)}100%{transform:none}}
 /* topplinja og kortlinja: samme stein, med et metallbånd mot banen */
 #hud,#shop{background:#141619}
 #hud{border:0;padding:8px 14px 12px;box-shadow:inset 0 -1px #33373e,0 6px 16px rgba(0,0,0,.45)}
@@ -361,14 +370,15 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
   </div>
 </div>
 
-<script>var GAME_VERSION = "23.12 01:37";</script>
-<script src="data.js?v=1797986240"></script>
-<script src="sim.js?v=1797986240"></script>
-<script src="battle.js?v=1797986240"></script>
+<div id="strike"></div>
+<script>var GAME_VERSION = "23.12 01:47";</script>
+<script src="data.js?v=1797986821"></script>
+<script src="sim.js?v=1797986821"></script>
+<script src="battle.js?v=1797986821"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1797986240"></script>
-<script src="models.js?v=1797986240"></script>
-<script src="game.js?v=1797986240"></script>
+<script src="net-web.js?v=1797986821"></script>
+<script src="models.js?v=1797986821"></script>
+<script src="game.js?v=1797986821"></script>
 </body>
 </html>
