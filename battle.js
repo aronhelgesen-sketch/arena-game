@@ -478,7 +478,7 @@ Battle.prototype.step = function (dt) {
           var a = ents[h];
           if (a.alive && a.side === e.side && d2(a, e) < hr * hr && a.hp / a.maxHp < lr) { lr = a.hp / a.maxHp; low = a; }
         }
-        if (low) { low.hp = Math.min(low.maxHp, low.hp + e.heal); e.healT = e.def.healCd; this.events.push({ k: 'heal', from: e, to: low });
+        if (low) { var got = Math.min(low.maxHp - low.hp, e.heal); low.hp = Math.min(low.maxHp, low.hp + e.heal); e.healT = e.def.healCd; this.events.push({ k: 'heal', from: e, to: low, n: got });
           if (e.tech.ward) { low.ward = Math.max(low.ward, e.heal * e.tech.ward); low.wardMax = low.ward; low.wardT = e.tech.wardDur; }
          }
       }

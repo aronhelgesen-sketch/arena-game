@@ -1,6 +1,12 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 16:06', title: 'Clearer healing and Slayer thrusts', items: [
+    ['Slayer', 'With Giant Slayer, every attack is now a thrust.'],
+    ['Healing', 'A green beam from the Field Priest, a stronger light and green crosses on the healed unit.'],
+    ['HP bars', 'A healed unit shows its HP bar with a green cross and glow, and the healed part lights up as the bar fills.'],
+    ['Upgrade button', 'Back at the bottom of the squad panel, and blue when you can afford it.']
+  ] },
   { v: '23.12 15:58', title: 'Military ranks and a new Ogre', items: [
     ['Ranks', 'Military badges replace the yellow dots: chevrons for Private to Sergeant, stars for officers, and a star in a wreath for General.'],
     ['Ogre', 'Rebuilt with much more detail: a new face with tusks, fur collar, tooth necklace, studded bracers and proper hands.'],

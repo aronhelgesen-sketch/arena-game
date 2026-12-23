@@ -1539,9 +1539,9 @@ function syncMeshes(dt, t) {
       const hb = m.userData.hb;
       hb.quaternion.copy(camera.quaternion);
       const f = !e.alive && up ? m.userData.fSeen || 1 : Math.max(0, e.hp / e.maxHp); m.userData.fSeen = f;
-      m.userData.fg.scale.x = f; m.userData.fg.position.x = -(1 - f) / 2;
+      const fv = Math.max(0.001, healBar(m.userData, f, dt * playSpeed())); m.userData.fg.scale.x = fv; m.userData.fg.position.x = -(1 - fv) / 2;
       // HP-baren vises bare når figuren tar skade, og skjules 3 sekunder etter siste treff
-      const ud = m.userData; if (e.hitT > 0 || e.hp < ud.hpSeen) ud.barT = 3; else ud.barT = Math.max(0, (ud.barT || 0) - dt); ud.hpSeen = e.hp;
+      const ud = m.userData; if (e.hitT > 0 || e.hp < ud.hpSeen) ud.barT = 3; else if (ud.healB > 0) ud.barT = Math.max(ud.barT || 0, 1.2); else ud.barT = Math.max(0, (ud.barT || 0) - dt); ud.hpSeen = e.hp;
       hb.visible = up && G.phase === 'battle' && ud.barT > 0;
       m.userData.ring.material.color.setHex(e.charm > 0 ? COLORS.charm : mine(e) ? (own(e) && G.selPid === e.pid ? 0xf2c14e : own(e) ? COLORS.you : 0x7fd0c0) : COLORS.foe);
       m.userData.ring.visible = SHOW_RINGS || (own(e) && G.selPid === e.pid);   // uten ringer: bare squaden du har valgt er markert
@@ -1577,20 +1577,19 @@ const POSES = {
   // Greatsword: vannrett hugg fra siden. Armene holdes ut foran (x), og hele hugget er en sving rundt kroppen (y = armens vri, twist = overkroppen).
   // hx (0-1): hvor mye klingen legges i forlengelsen av armene, altså vannrett når armene er strakt ut. Hugget går fra høyre side til venstre.
   great: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -1.45, y: -1.25, z: 0, hx: 1, twist: -0.75, lean: -0.04 }, strike: { x: -1.45, y: 1.2, z: 0, hx: 1, twist: 0.75, lean: 0.12 } },
-  // Slayer med Giant Slayer: hvert slag gir ekstra skade (gyllent skjær), og hvert tredje er et stikk rett fram. Sverdet trekkes tilbake langs siden, så støtes det fram med hele kroppen.
+  // Slayer med Giant Slayer: hvert slag gir ekstra skade (gyllent skjær), og hvert slag er et stikk rett fram. Sverdet trekkes tilbake langs siden, så støtes det fram med hele kroppen.
   // out = hvor langt armene skyves fram fra skuldrene, step = hvor langt figuren går fram (minus = tilbake)
   stab: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -1.3, y: 0.7, z: 0, hx: 1, twist: -0.7, lean: -0.12, out: -0.42, step: -0.4 }, strike: { x: -1.5, y: -0.45, z: 0, hx: 1, twist: 0.45, lean: 0.24, out: 0.1, step: 0.22 } }
 };
 const ease = t => t * t * (3 - 2 * t), easeIn = t => t * t * t;
 function mixPose(a, b, f) { const m = k => (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * f; return { x: m('x'), y: m('y'), z: m('z'), hx: m('hx'), twist: m('twist'), lean: m('lean'), out: m('out'), step: m('step') }; }
 function swordAnim(model, e, dt) {
-  const ud = model.userData, every = e.tech && e.tech.maxHpHit && 3, foe = every && !(e.target && e.target.castle); let P = POSES[ud.anim] || POSES.sword;
+  const ud = model.userData, P = e.tech && e.tech.maxHpHit ? POSES.stab : POSES[ud.anim] || POSES.sword;   // Slayer med Giant Slayer stikker på hvert slag (Aron 23.12)
   if (ud.st === undefined) ud.st = 9;
   if (e.atk > (ud.prevAtk || 0) + 0.01) { ud.st = 0; ud.alt = !ud.alt; }     // nytt angrep startet akkurat nå (Berserker veksler mellom øksene)
   ud.prevAtk = e.atk; ud.st += dt;
   if (window.__animST !== undefined && e.alive) ud.st = window.__animST;   // bare for automatiske tester
   const T1 = ud.anim === 'great' ? 0.14 : 0.1, HOLD = 0.1, BACK = 0.35, WIND = ud.anim === 'great' ? 0.45 : 0.3;
-  if (foe && (ud.st < T1 + HOLD + BACK ? e.swings > 0 && e.swings % every === 0 : (e.swings + 1) % every === 0)) P = POSES.stab;
   let pose, lunge = 0;
   if (ud.st < T1) { const f = easeIn(ud.st / T1); pose = mixPose(P.raised, P.strike, f); lunge = f; }
   else if (ud.st < T1 + HOLD) { pose = P.strike; lunge = 1; }
@@ -1824,18 +1823,46 @@ function healAnim(model, dt) {
 }
 const healV = new THREE.Vector3(), rayGeo = new THREE.CylinderGeometry(0.5, 0.62, 1, 24, 1, true).translate(0, 0.5, 0);
 const rayTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d'), r = makeRng(12); for (let i = 0; i < 26; i++) { const X = r() * 128, w = 2 + r() * 9; x.fillStyle = `rgba(255,255,255,${0.12 + r() * 0.3})`; x.fillRect(X, 0, w, 128); } x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.55, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
-function healFx(a, to) {
+// Grønt kors med mørk kant: healing, både på uniten og på HP-baren
+const crossTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); for (const [col, o] of [['#0a3a18', 0], ['#5dff7e', 5], ['#eafff0', 11]]) { x.fillStyle = col; x.fillRect(21 + o * 0.7, 4 + o, 22 - o * 1.4, 56 - 2 * o); x.fillRect(4 + o, 21 + o * 0.7, 56 - 2 * o, 22 - o * 1.4); } const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; })();
+const crossSprite = () => new THREE.Sprite(new THREE.SpriteMaterial({ map: crossTex, transparent: true, depthTest: false, depthWrite: false }));
+const HEALBAR = 1.3;   // hvor lenge HP-baren viser at uniten blir healet
+// HP-baren under healing: grønn glød rundt baren, et kors ved siden av, og biten som kom tilbake lyser hvitt mens baren fylles
+const healBeamGeo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).translate(0, 0.5, 0);
+function healBar(ud, f, dt) {
+  if (!(ud.healB > 0)) return f;
+  ud.healB = Math.max(0, ud.healB - dt); const p = 1 - ud.healB / HEALBAR, hb = ud.hb, len = hb.scale.x;
+  if (!ud.healM) {
+    const mk = (c, z) => { const o = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false })); o.position.z = z; hb.add(o); return o; };
+    ud.healM = { glow: [0, 1, 2, 3].map(() => mk(0x6dff92, -0.002)), part: mk(0xffffff, 0.002), x: crossSprite() }; ud.healM.x.renderOrder = 11; hb.add(ud.healM.x);
+  }
+  const M = ud.healM, on = ud.healB > 0, from = Math.min(f, ud.healFrom), now = from + (f - from) * ease(Math.max(0, Math.min(1, (p - 0.25) / 0.6))), out = Math.min(1, (1 - p) * 4);
+  for (const o of [...M.glow, M.part, M.x]) o.visible = on;
+  // ramme rundt den svarte kanten (fire striper, så den aldri dekker selve baren)
+  const w = 0.055 + Math.sin(p * 19) * 0.012, hx = 0.5 + 0.028 / len, hy = 0.0765;
+  M.glow.forEach((o, i) => { const v = i > 1, d = i % 2 ? 1 : -1; o.scale.set(v ? w / len : 2 * (hx + w / len), (v ? 2 * hy : w) / 0.09, 1); o.position.set(v ? d * (hx + w / len / 2) : 0, v ? 0 : d * (hy + w / 2), -0.002); o.material.opacity = out; });
+  M.part.scale.x = Math.max(0.001, f - now); M.part.position.x = -0.5 + (f + now) / 2;
+  const s = 0.42 * (1 + 0.35 * Math.max(0, 1 - p * 5)); M.x.scale.set(s / len, s, 1); M.x.position.set(-0.5 - 0.3 / len, 0, 0.003); M.x.material.opacity = out;
+  return on ? now : f;
+}
+function healFx(a, to, n) {
+  // HP-baren: vis den også når uniten ikke tar skade
+  for (const [id, m] of meshes) if (m && id.startsWith(to.id + ':')) { const ud = m.userData; if (!(ud.healB > 0)) ud.healFrom = Math.max(0, (to.hp - (n || 0)) / to.maxHp); ud.healB = HEALBAR; }
   const am = meshes.get(a.id + ':' + (a.level || 0) + ':' + (a.growth || 0)); if (am) { const u = am.userData.model.userData; if (u.swing) u.healT = 0; }
   const k = Math.max(0.8, (to.def ? to.def.size : 1) * 1.15), y0 = () => to.flying ? 0.9 : stepY(to.x, to.z), add = (o, life, upd) => { o.userData.keep = true; scene.add(o); fx.push({ o, t: 0, life, upd: (f, p) => { o.position.x = to.x; o.position.z = to.z; upd(p); } }); };
   // lyssøylen: strålene faller ned, blir stående et øyeblikk og blekner
-  const ray = new THREE.Mesh(rayGeo, new THREE.MeshBasicMaterial({ map: rayTex, color: 0xffe9a0, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-  add(ray, 0.95, p => { const q = Math.min(1, p * 5); ray.position.y = y0() + (1 - q) * 1.6; ray.scale.set(k * (1 + p * 0.12), 3.1, k * (1 + p * 0.12)); ray.rotation.y = p * 1.2; ray.material.opacity = 0.75 * q * Math.min(1, (1 - p) * 1.8); });
+  const ray = new THREE.Mesh(rayGeo, new THREE.MeshBasicMaterial({ map: rayTex, color: 0xa6ffab, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  add(ray, 0.95, p => { const q = Math.min(1, p * 5); ray.position.y = y0() + (1 - q) * 1.6; ray.scale.set(k * (1.35 + p * 0.15), 3.6, k * (1.35 + p * 0.15)); ray.rotation.y = p * 1.2; ray.material.opacity = q * Math.min(1, (1 - p) * 1.8); });
+  // stråle fra staven til den som blir healet, og en grønn lysflekk på bakken
+  if (a !== to && am) { const mz = am.userData.model.userData.muzzle, p0 = mz ? mz.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(a.x, 1.6, a.z); for (const [w, c, o] of [[0.05, 0xf2fff0, 1], [0.17, 0x3dff6a, 0.55]]) { const b = new THREE.Mesh(healBeamGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); b.userData.keep = true; scene.add(b); fx.push({ o: b, t: 0, life: 0.5, upd: (f, p) => { const p1 = new THREE.Vector3(to.x, y0() + 0.8, to.z), d = p1.clone().sub(p0), q = Math.min(1, p * 4); b.position.copy(p0); b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); b.scale.set(w * (1 - p * 0.5), d.length() * q, w * (1 - p * 0.5)); b.material.opacity = o * Math.min(1, (1 - p) * 2); } }); } }
+  const spot = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: 0x3dff6a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); spot.rotation.x = -Math.PI / 2;
+  add(spot, 1.1, p => { spot.position.y = stepY(to.x, to.z) + 0.09; spot.scale.setScalar(k * 2.6); spot.material.opacity = Math.min(1, p * 6) * Math.min(1, (1 - p) * 1.6); });
   // to lysringer som stiger opp rundt figuren
   for (const d of [0, 0.28]) { const g = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40), new THREE.MeshBasicMaterial({ color: d ? 0xa8ff9a : 0xffe08a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); g.rotation.x = -Math.PI / 2; add(g, 1, p => { const q = Math.max(0, Math.min(1, (p - d) / (1 - 0.28))); g.position.y = y0() + 0.08 + ease(q) * 1.5 * k; g.scale.setScalar(k * (0.72 - q * 0.2)); g.material.opacity = q > 0 ? 0.9 * (1 - q) : 0; }); }
   // små kors som flyter opp, og gnister i spiral
-  for (let i = 0; i < 3; i++) { const s = textSprite('+', i % 2 ? '#fff0b8' : '#8dff9c'), an = i * 2.1 + Math.random(), z = 0.75 + Math.random() * 0.45; s.scale.multiplyScalar(z); s.material.depthTest = false; s.scale.z = 1; s.userData.keep = true; scene.add(s); fx.push({ o: s, t: 0, life: 0.9 + i * 0.12, upd: (f, p) => { s.position.set(to.x + Math.cos(an) * 0.42 * k, y0() + 0.5 + p * 1.5, to.z + Math.sin(an) * 0.42 * k); s.material.opacity = Math.min(1, p * 6) * (1 - p); } }); }
+  for (let i = 0; i < 4; i++) { const s = crossSprite(), an = i * 1.6 + Math.random(), z = i ? rnd(0.3, 0.45) : 0.75 * Math.max(1, k * 0.9), R = i ? 0.55 * k : 0; s.renderOrder = 9; s.userData.keep = true; scene.add(s); fx.push({ o: s, t: 0, life: 0.95 + i * 0.12, upd: (f, p) => { s.position.set(to.x + Math.cos(an) * R, y0() + 0.5 + p * (i ? 1.7 : 1.2) * Math.max(1, k * 0.8), to.z + Math.sin(an) * R); s.scale.setScalar(z * Math.min(1, 0.4 + p * 5)); s.material.opacity = Math.min(1, (1 - p) * 2.2); } }); }
   for (let i = many(26); i > 0; i--) { const q = Math.random() * 12, h = q / 12, R = 0.55 * k, g = Math.random() < 0.5; SPARKS.add(to.x + Math.cos(q) * R, y0() + 0.1 + h * 1.4, to.z + Math.sin(q) * R, -Math.sin(q) * 0.7, 0.8, Math.cos(q) * 0.7, rnd(0.5, 1.1), rnd(0.1, 0.2), g ? 0xb8ffb0 : 0xfff0b0, g ? 0x2faa50 : 0xc88a20, -0.4, 0.9); }
-  flash(to.x, y0() + 0.7, to.z, 0xffe08a, 0.8, 0.6);
+  flash(to.x, y0() + 0.7, to.z, 0x7dff8a, 1.1, 0.7);
 }
 // Tre lysende klospor på skrå over målet, og noen fjær som virvler
 const clawGeo = (() => { const g = new THREE.BufferGeometry(), v = []; for (let l = -1; l < 2; l++) for (let k = 0; k < 10; k++) { const q = i => { const u = i / 10 * 2 - 1, w = 0.05 * (1 - u * u), x = l * 0.2 + u * u * 0.12, y = u * (0.55 - Math.abs(l) * 0.1); return [x - w, y, x + w, y]; }, a = q(k), b = q(k + 1); v.push(a[0], a[1], 0, a[2], a[3], 0, b[2], b[3], 0, a[0], a[1], 0, b[2], b[3], 0, b[0], b[1], 0); } g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return g; })();
@@ -2187,7 +2214,7 @@ function spawnFx(li, ev) {
     burst(ox + e.x, y + 0.3, e.z, 0xffe6b0, 9, 2.6, 0.6, 0.16);
     if (FIRE[e.type]) { const c = firePal(e); flash(ox + e.x, y + 0.4, e.z, c.glow, 1.4, 1.5); embers(ox + e.x, y + 0.4, e.z, 26, 0.4, 0.2, c.hot, c.cool, 1.7); }
   } else if (ev.k === 'heal') {
-    healFx(ev.from, ev.to);
+    healFx(ev.from, ev.to, ev.n);
   } else if (ev.k === 'blast') {
     // eksplosjon når en Imp (eller Blast Demon) dør
     const b = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff7a20, transparent: true, depthWrite: false }));
@@ -2497,9 +2524,9 @@ function renderSel() {
     return `<div class="tech${own ? ' own' : ''}"><div><b>${t.name}</b><small>${t.desc}</small></div>` + (own ? `<div class="has">Active on all ${d.name} squads</div>`
       : act(`data-tech="${t.id}" data-ttype="${p.type}"`, me.canBuyTech(p.type, t.id), 'Upgrade', me.supply < cost ? few(cost) : `All ${d.name} squads`, cost)) + '</div>'; }).join('');
   const rank = up === null ? '' : act('id="bUp"', ready && me.supply >= up, `Rank up to ${RANKS[p.level + 1]}`, !ready ? `Needs a full XP bar (${Math.floor((p.xp || 0) / xpNeed(p) * 100)}%)` : me.supply < up ? few(up) : '+100% HP and damage', up);
-  box.innerHTML = head + `<div class="acts">${techs}${rank}</div><div class="chips">${unitChips(d)}</div>${stats}
-    <div class="st">Per figure: HP ${Math.round(s.hp / (d.pack || 1))} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type))}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>` +
-    (fresh ? '<div class="row"><button id="bSell">Refund</button></div>' : '');
+  box.innerHTML = head + (rank ? `<div class="acts">${rank}</div>` : '') + `<div class="chips">${unitChips(d)}</div>${stats}
+    <div class="st pf">Per figure: HP ${Math.round(s.hp / (d.pack || 1))} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type))}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>` + (fresh ? '<div class="row"><button id="bSell">Refund</button></div>' : '') +
+    (techs ? `<div class="acts up">${techs}</div>` : '');   // Upgrade nederst (Aron 23.12)
   const c = squadCenter(SIDE(), p, ME().slot);
   rangeRing.visible = true; sizeRings(p.type, rng); rangeRing.position.set(c.x, 0.05, c.z);
 }
