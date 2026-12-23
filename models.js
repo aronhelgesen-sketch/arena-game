@@ -468,7 +468,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     R.add(ball(0.056, 10, 8), 'matte', C.bone, 0, 0.35, 0.145, 0, 0, 0, 1, 1.05, 0.8).add(box(0.055, 0.035, 0.035, 0.01), 'matte', C.bone, 0, 0.3, 0.155); S2(s => R.add(ball(0.015, 6, 5), 'matte', 0x120c08, s * 0.021, 0.352, 0.182));
   }
   // Shieldbearer med Shield Wall
-  function towerShield(R) {   // rektangulært, i rent stål, like stort som det vanlige skjoldet (Aron 23.12)
+  function towerShield(R) {   // rektangulært, i rent stål, 15 % større enn det vanlige skjoldet (Aron 23.12)
     const w = 0.172, h = 0.26, z = x => -x * x * 1.1, o = mirror([[0, -h], [w * 0.5, -h], [w - 0.012, -h], [w, -h + 0.012], [w, 0], [w, h - 0.012], [w - 0.012, h], [w * 0.5, h], [0, h]]);
     R.add(plate(o, 0.034, 0.016, 1.1), 'metal', 0x7d8692).add(plate(o.map(p => [p[0] * 0.84, p[1] * 0.88]), 0.054, 0.01, 1.1), 'metal', 0xc3cbd6, 0, 0, 0.008);
     for (const y of [-h, h]) R.add(tube([[-w, y, z(w) + 0.022], [-w / 2, y, z(w / 2) + 0.022], [0, y, 0.022], [w / 2, y, z(w / 2) + 0.022], [w, y, z(w) + 0.022]], [0.013, 0.013], 5, 12), 'metal', 0x6b7480);
@@ -502,7 +502,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     greatHelm(R, C.steel, C.gold, false); R.cloth = 0x5c5852; tabard(R); cape(R, 'matte', 0x7f7d79, 0.54, 0.38);   // ingen blåfarger (Aron 23.12): grå kjortel, skjold i tre som på kortet
     pauldron(R, 'armR', 1, C.steel, C.gold, 1.05); pauldron(R, 'armL', -1, C.steel, C.gold, 1.05);
     R.on('weapon'); sword(R); R.joints.weapon.r = [PI / 2.3, 0, 0];
-    if (up) { R.joint('shield', 'body', -0.26, 0.45, 0.2, 0, -0.25, 0, 1.12); towerShield(R); }
+    if (up) { R.joint('shield', 'body', -0.265, 0.46, 0.215, 0, -0.25, 0, 1.288); towerShield(R); }
     else { R.joint('shield', 'body', -0.26, 0.45, 0.2, 0, -0.25, 0, 1.12); R.cloth = 0x7d4f2a; shieldPlate(R, C.steel, C.gold); }
     return { R, anim: 'sword' };
   };

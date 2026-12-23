@@ -2440,7 +2440,7 @@ function renderHud() {
   const me = ME(), ai = OPP(), K = G.maxHp || A.startHp;
   if (!me) return;
   $('hRound').textContent = 'Round ' + (G.round + 1);
-  $('hPhase').textContent = G.phase === 'deploy' ? (G.ready ? 'Waiting for the others' : 'Deploy · ' + Math.max(0, Math.ceil(G.timer)) + ' s') : G.phase === 'strike' ? 'Final strikes' : G.phase === 'battle' ? 'Battle · ' + Math.max(0, Math.ceil(G.battle.maxT - G.battle.t)) + ' s' + (lateBoost() > 1 ? ' · ⏩ 2× speed' : '') : '';
+  $('hPhase').textContent = G.phase === 'deploy' ? (G.ready ? 'Waiting for the others' : 'Deploy · ' + Math.max(0, Math.ceil(G.timer)) + ' s') : G.phase === 'strike' ? 'Final strikes' : G.phase === 'battle' ? 'Battle · ' + Math.max(0, Math.ceil(G.battle.maxT - G.battle.t)) + ' s' + (lateBoost() > 1 ? ' · ⏩ ' + playSpeed() + '× speed' : '') : '';
   $('hSup').textContent = Math.floor(me.supply) + ' gold';
   $('hud').classList.toggle('duo', G.mode === '2v2'); $('hInc').textContent = 'Next round +' + A.income(G.round);
   $('hOppL').textContent = G.mode === '2v2' ? 'Enemy team' : G.online ? 'Friend' : 'AI';
@@ -3181,8 +3181,8 @@ document.addEventListener('keydown', ev => {
 const STEP = 1 / 30;
 // Avslutningen etter slaget (phase 'strike') spilles av i samme fart som kampen
 const fightTime = () => G.phase === 'battle' || G.phase === 'strike', playSpeed = () => fightTime() ? G.speed * lateBoost() : 1;
-// Dobbel fart mot slutten av slaget: de siste LATE sekundene på klokka (Aron 23.12: 35, før 15). Bare avspillingen går fortere, utfallet er det samme.
-const LATE = 35, lateBoost = () => G.phase === 'battle' && G.battle && G.battle.maxT - G.battle.t <= LATE ? 2 : 1;
+// 4x fart mot slutten av slaget (Aron 23.12, før 2x; har du selv valgt 4x, går det i 8x som før): de siste LATE sekundene på klokka (Aron 23.12: 35, før 15). Bare avspillingen går fortere, utfallet er det samme.
+const LATE = 35, lateBoost = () => G.phase === 'battle' && G.battle && G.battle.maxT - G.battle.t <= LATE ? Math.max(4, G.speed * 2) / G.speed : 1;
 let last = performance.now(), clock = 0, hudT = 0;
 // Går spillet tregt i tre sekunder på rad, skrus kvaliteten ned ett hakk: først lavere oppløsning, så uten skygger
 const QUAL = { step: 0, from: 0, n: 0, prev: 0 };
@@ -3210,10 +3210,10 @@ function frame(now) {
     G.timer -= dt;
     if (G.timer <= 0 && !G.ready) startBattle();
   } else if (G.phase === 'battle') {
-    // de siste sekundene av kampen (LATE) går dobbelt så fort (bare avspillingen, selve kampen regnes likt)
+    // de siste sekundene av kampen (LATE) går i minst 4x (bare avspillingen, selve kampen regnes likt)
     G.acc += dt * G.speed * lateBoost();
     let n = 0;
-    while (G.acc >= STEP && n++ < 20) { G.acc -= STEP; G.battle.step(STEP); }
+    while (G.acc >= STEP && n++ < 40) { G.acc -= STEP; G.battle.step(STEP); }
     G.battle.events.forEach(ev => spawnFx(0, ev)); G.battle.events = [];
     if (!G.battle.active) startStrike();
   } else if (G.phase === 'strike') stepStrike(dt * G.speed);

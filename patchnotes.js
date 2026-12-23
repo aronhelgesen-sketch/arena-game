@@ -1,6 +1,11 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 16:23', title: 'Faster endings', items: [
+    ['Shieldbearer', 'The upgraded shield is 15% larger.'],
+    ['Upgrade button', 'Darker blue.'],
+    ['Battle', 'The automatic speed-up for the last 35 s of a battle is now 4x instead of 2x.']
+  ] },
   { v: '23.12 16:19', title: 'Unit and upgrade looks', items: [
     ['Pit Fiend', 'Cracked lava horns like on its card, and slightly lighter red skin. With Infernal Comet the horns are smaller and black.'],
     ['Dragon', 'Even slimmer body.'],
