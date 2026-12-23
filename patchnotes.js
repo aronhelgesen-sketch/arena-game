@@ -1,6 +1,11 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 00:26', title: 'Hide the bonus cards', items: [
+    ['Cards', 'Hide cards lets you look at your units before you choose. Choose a card brings them back.'],
+    ['Cards', 'Bonus cards now look like the unit cards.'],
+    ['Win rates', 'Back button at the top right.'],
+  ] },
   { v: '24.12 00:20', title: 'Card picture sizes', items: [
     ['Cards', 'Smaller pictures for Wolf Pack and Cinder Knight, larger for Slayer and Archmage.'],
   ] },

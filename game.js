@@ -2471,7 +2471,7 @@ function renderUnlock() {
   if (!me || box.hidden) return;
   box.classList.toggle('offer', !!me.offer); box.classList.toggle('pick', !me.offer && !!me.cardOffer);
   if (!me.offer && me.cardOffer) {
-    box.innerHTML = `<div class="uh"><h3>Choose a card</h3></div><div class="bcs">${me.cardOffer.map(id => { const c = cardOf(id); return `<button class="bc" data-card="${id}">${cardIcon(id)}<b>${c.name}</b><small>${c.kind}</small><span>${c.desc}</span></button>`; }).join('')}</div>`;
+    box.innerHTML = `<div class="uh"><h3>Choose a card</h3><button id="bCardHide">Hide cards</button></div><div class="bcs">${me.cardOffer.map(id => { const c = cardOf(id); return `<button class="card art bc" data-card="${id}"><span class="top"><span class="nm">${c.name}</span><span class="rl">${c.kind}</span></span>${cardIcon(id)}<span class="bot">${c.desc}</span></button>`; }).join('')}</div>`;
     return;
   }
   if (me.offer) {
@@ -2482,7 +2482,10 @@ function renderUnlock() {
     <div class="ug">${menuUnits().map(id => unitCard(id, me)).join('')}</div>`;
   updateShop();
 }
-function toggleUnlock(show) { $('unlock').hidden = !show; renderUnlock(); }
+function toggleUnlock(show) { $('unlock').hidden = !show; renderUnlock(); cardButton(); }
+// Bonuskortene kan skjules så man ser banen. Da ligger det en knapp øverst som henter dem fram igjen (Aron 24.12).
+const cardPending = () => { const me = ME(); return !!me && G.phase === 'deploy' && !G.ready && !me.offer && !!me.cardOffer; };
+function cardButton() { $('bCardShow').hidden = !cardPending() || !$('unlock').hidden; }
 function updateShop() {
   const me = ME(); if (!me) return;
   document.querySelectorAll('.card[data-unit]').forEach(c => {
@@ -2511,6 +2514,7 @@ function renderHud() {
   const hide = G.phase !== 'deploy';
   if ($('shop').hidden !== hide) $('shop').hidden = hide;
   if (hide && !$('unlock').hidden) $('unlock').hidden = true;
+  cardButton();
 }
 // Skadeboksen helt til høyre (som i TFT): hvor mye skade hver unit-type gjorde forrige runde. Under kampen teller den fortløpende.
 const short = v => v >= 10000 ? Math.round(v / 1000) + 'k' : v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v));
@@ -3283,18 +3287,19 @@ document.addEventListener('click', ev => {
     G.selPid = null; refresh();
   }
   else if (b.id === 'bPlus') toggleUnlock($('unlock').hidden);
-  else if (b.id === 'bClose') toggleUnlock(false);
+  else if (b.id === 'bClose' || b.id === 'bCardHide') toggleUnlock(false);
+  else if (b.id === 'bCardShow') toggleUnlock(true);
   else if (b.dataset.speed) { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b)); }
   else if (b.id === 'bZoomIn') zoomBy(1.4);
   else if (b.id === 'bZoomOut') zoomBy(1 / 1.4);
   else if (b.id === 'bZoom0') resetZoom();
-  else if (b.id === 'bStart') startBattle();
+  else if (b.id === 'bStart') { if (cardPending() && $('unlock').hidden) { toggleUnlock(true); toast('Choose a card first'); } else startBattle(); }   // skjulte kort skal ikke glemmes
   else if (b.id === 'bToNet') $('netHead').scrollIntoView({ behavior: 'smooth' });
   else if (b.id === 'bRnd') $('seed').value = newSeed();
   else if (b.id === 'bPatch') openPatch();
   else if (b.id === 'bPatchX' || b.id === 'bPatchTop') { $('patch').hidden = true; $('start').hidden = false; }
   else if (b.id === 'bRates') openRates();
-  else if (b.id === 'bRatesX') { $('rates').hidden = true; $('start').hidden = false; }
+  else if (b.id === 'bRatesX' || b.id === 'bRatesTop') { $('rates').hidden = true; $('start').hidden = false; }
   else if (b.dataset.rmode) { STAT.mode = b.dataset.rmode; renderRates(); }
   else if (b.dataset.rsort) { STAT.sort = b.dataset.rsort; renderRates(); }
   else if (b.id === 'bHost') netOpen('host', Math.random().toString(36).slice(2, 7));
@@ -3334,7 +3339,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key === '0') { resetZoom(); return; }
   const n = parseInt(ev.key, 10), un = G.armies.length ? ME().unlocked : [];
   if (n >= 1 && n <= un.length && G.phase === 'deploy') { G.sel = un[n - 1]; G.selPid = null; refresh(); }
-  else if (ev.key === 'Escape') { if (!G.armies.length || !ME().cardOffer) toggleUnlock(false); G.sel = null; G.selPid = null; hover.visible = false; refresh(); }
+  else if (ev.key === 'Escape') { toggleUnlock(false); G.sel = null; G.selPid = null; hover.visible = false; refresh(); }
   else if (ev.key === ' ' && G.phase === 'deploy') { ev.preventDefault(); startBattle(); }
 });
 

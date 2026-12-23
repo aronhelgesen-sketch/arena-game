@@ -346,12 +346,15 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 /* kort */
 #unlock.pick{width:min(820px,calc(100% - 20px));bottom:auto;top:50%;transform:translate(-50%,-50%);text-align:center}#unlock.pick .uh{justify-content:center;margin-bottom:12px}
 .bcs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-#unlock .bc{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;height:auto;min-height:230px;padding:22px 16px 18px;background:#0c0d0f;border:1px solid #33373e;border-radius:3px;color:#e6e8eb;white-space:normal;clip-path:none;box-shadow:none;text-align:center}
-#unlock .bc:hover{background:#1b1e23;border-color:#8d929b}#unlock .bc:focus-visible{outline:2px solid #c9ccd1}
-.bc svg{width:54px;height:54px;margin-bottom:6px}.bc svg path,.cds svg path{fill:none;stroke:#c9ccd1;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.bc b{font-size:22px;line-height:1.1}.bc small{font-size:13px;color:var(--dim)}.bc span{font-size:16px;font-weight:500;line-height:1.35;margin-top:6px}
+/* samme utseende som unit-kortene: navn øverst, motiv på blågrå bunn, svart stripe nederst. Ikonene er grå inntil videre (Aron 24.12). */
+#unlock .bc{height:auto;min-height:290px;color:#e6e8eb;white-space:normal;text-align:left;background-image:radial-gradient(circle at 50% 45%,#363c4d,#2b313f 55%,#1b1e2b)}
+#unlock .bc .nm{font-size:19px}#unlock .bc .rl{display:block;font-size:14px}
+#unlock .bc .bot{display:block;padding:10px 12px 12px;font-size:16px;font-weight:500;line-height:1.35;min-height:88px;box-sizing:border-box}
+.bc svg{width:92px;height:92px;align-self:center;margin:-6px 0 12px;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))}.bc svg path,.cds svg path{fill:none;stroke:#c9ccd1;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#unlock.pick .uh{position:relative;min-height:44px}#unlock #bCardHide{position:absolute;right:0;top:0;min-height:44px;padding:0 18px}
+#bCardShow{position:absolute;left:50%;top:62px;transform:translateX(-50%);z-index:3;min-height:46px;padding:0 24px;white-space:nowrap}
 .cds{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.cds i{width:26px;height:26px;padding:3px;box-sizing:border-box;border:1px solid #33373e;border-radius:3px;background:#0c0d0f}.cds svg{width:100%;height:100%;display:block}.cds svg path{stroke-width:2}
-@media(max-width:700px){.bcs{grid-template-columns:1fr;gap:8px}#unlock .bc{min-height:0;display:grid;grid-template-columns:44px 1fr;column-gap:12px;row-gap:1px;text-align:left;padding:12px;justify-items:start}.bc svg{width:40px;height:40px;grid-row:1/4;margin:0;align-self:center}.bc b{font-size:19px}.bc span{font-size:15px;margin-top:2px}}
+@media(max-width:700px){.bcs{grid-template-columns:1fr;gap:8px}#unlock .bc{min-height:0;position:relative}#unlock .bc .top{padding-bottom:20px}.bc svg{position:absolute;right:16px;top:6px;width:52px;height:52px;margin:0}#unlock .bc .bot{font-size:15px;min-height:0;padding:7px 10px 9px}#unlock.pick .uh{justify-content:flex-start;margin-bottom:8px}#unlock .bc .bot{line-height:1.25}#unlock .bc .top{padding-bottom:14px}.bc svg{width:44px;height:44px}}
 
 /* ko */
 #queue .box{text-align:center;width:min(560px,100%)}#queue h1{font-size:clamp(30px,5vw,44px)}#queue p{margin:6px 0;font-size:18px;color:var(--dim)}#queue #qMode{font-size:22px;font-weight:700;color:var(--ink)}#queue #qCount{color:var(--ink)}#queue .go{justify-content:center;margin-top:18px}
@@ -385,6 +388,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
     <div id="msg"></div>
     <div id="zoom"><button id="bZoomIn" title="Zoom in (mouse wheel or +)" aria-label="Zoom in">+</button><button id="bZoomOut" title="Zoom out (mouse wheel or -)" aria-label="Zoom out">−</button><button id="bZoom0" title="Show the whole field (0)" disabled>Reset zoom</button></div>
     <div id="unlock" hidden></div>
+    <button id="bCardShow" class="primary" hidden>Choose a card</button>
   </div>
   <div id="shop"></div>
 </div>
@@ -451,7 +455,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 
 <div class="ov" id="rates" hidden>
   <div class="box">
-    <h1>Win rates</h1>
+    <div class="phead"><h1>Win rates</h1><button id="bRatesTop">Back</button></div>
     <p id="rSum"></p>
     <div class="lrow"><button data-rmode="all" class="on">All</button><button data-rmode="1v1">1 vs 1</button><button data-rmode="2v2">2 vs 2</button></div>
     <table id="rTable"></table>
@@ -499,16 +503,16 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "24.12 00:20";</script>
-<script src="data.js?v=1798068020"></script>
-<script src="sim.js?v=1798068020"></script>
-<script src="battle.js?v=1798068020"></script>
+<script>var GAME_VERSION = "24.12 00:26";</script>
+<script src="data.js?v=1798068418"></script>
+<script src="sim.js?v=1798068418"></script>
+<script src="battle.js?v=1798068418"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1798068020"></script>
-<script src="patchnotes.js?v=1798068020"></script>
-<script src="stats.js?v=1798068020"></script>
-<script src="models.js?v=1798068020"></script>
-<script src="game.js?v=1798068020"></script>
+<script src="net-web.js?v=1798068418"></script>
+<script src="patchnotes.js?v=1798068418"></script>
+<script src="stats.js?v=1798068418"></script>
+<script src="models.js?v=1798068418"></script>
+<script src="game.js?v=1798068418"></script>
 </body>
 </html>
