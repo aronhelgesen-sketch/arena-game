@@ -1938,6 +1938,9 @@ function flakShell(ev) {
     px = x; py = y; pz = z;
   }, end: () => {
     flash(ev.x, 1.7, ev.z, 0xffa040, 1.9, 2.2); burst(ev.x, 1.7, ev.z, 0xffc060, 26, 5.5, 0.5, 0.22, 3); smoke(ev.x, 1.7, ev.z, 16, 0.9, 0x2a2624, 0.3); embers(ev.x, 1.7, ev.z, 16, 0.5, 0.2);
+    // splintene når alle flygende fiender innen ev.r
+    ringFx(ev.x, ev.z, ev.r, 0xffa040); burst(ev.x, 1.7, ev.z, 0xffa040, 30, ev.r * 3.4, 0.45, 0.17);
+    for (let k = 0; k < 7; k++) { const an = k / 7 * 6.283 + 0.4, x = ev.x + Math.cos(an) * ev.r * 0.62, z = ev.z + Math.sin(an) * ev.r * 0.62; flash(x, 1.7, z, 0xff8a30, 0.9, 1); smoke(x, 1.7, z, 4, 0.5, 0x2a2624, 0.3); }
   } });
 }
 const flakMat = new THREE.MeshBasicMaterial({ color: 0xffb050 });

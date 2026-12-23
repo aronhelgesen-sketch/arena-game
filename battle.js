@@ -210,11 +210,11 @@ Battle.prototype.start = function (round) {
 };
 
 // Skade-multiplikator: armor demper Physical, magic armor demper Spell (DATA.matrix + DATA.magicArmor)
-// sundered (Cinder Knight-tech): armor teller som ett hakk lettere (Heavy -> Medium -> Light -> ingen)
+// sundered (Cinder Knight-tech): all armor er borte (Aron 23.12). Magic armor er noe annet og virker fortsatt.
 // shattered (Catapult-tech): armor demper bare halvparten så mye. De to virker sammen.
 function dmgMult(type, def, sundered, shattered) {
   var row = DATA.matrix[type] || DATA.matrix.Physical, m = row[def.armor];
-  if (sundered) m = def.armor === 'Heavy' ? row.Medium : def.armor === 'Medium' ? row.Light : 1;
+  if (sundered) m = 1;
   if (shattered) m = 1 - (1 - m) / 2;
   if (type === 'Spell' && def.magicArmor) m *= 1 - DATA.magicArmor;
   return m;
@@ -380,13 +380,16 @@ Battle.prototype.step = function (dt) {
       for (var ta = 0; ta < ents.length; ta++) { var to = ents[ta]; if (to.alive && to.side !== e.side && to.tauntT <= 0 && canHit(to, e) && d2(to, e) <= rr2) called.push(to); }
       if (called.length) { called.forEach(function (o) { o.tauntT = e.tech.tauntDur; o.tauntBy = e; }); e.roarT = e.tech.tauntCd; e.guardT = e.tech.tauntDur; this.events.push({ k: 'roar', from: e, x: e.x, z: e.z, r: e.tech.taunt }); }
     }
-    // Airburst (Mortar-tech): et kraftig skudd mot én flygende fiende med jevne mellomrom, i tillegg til vanlige skudd
+    // Airburst (Mortar-tech): et kraftig skudd mot en flygende fiende med jevne mellomrom, i tillegg til vanlige skudd. Treffer alle flygende fiender innen airburstR.
     if (e.tech.airburst) {
       e.airT -= dt;
       if (e.airT <= 0) {
         var ab = null, abd = Math.pow(e.range * (e.tech.airburstRange || 1), 2);
         for (var ai2 = 0; ai2 < ents.length; ai2++) { var ao = ents[ai2]; if (ao.alive && ao.side !== e.side && ao.flying && !(ao.stealthT > 0) && d2(ao, e) <= abd) { abd = d2(ao, e); ab = ao; } }
-        if (ab) { e.airT = e.tech.airburstCd; e.atk = 0.25; this.events.push({ k: 'airburst', from: e, to: ab, x: ab.x, z: ab.z }); this.damage(e, ab, e.dmg * e.tech.airburst); }
+        if (ab) { e.airT = e.tech.airburstCd; e.atk = 0.25; this.events.push({ k: 'airburst', from: e, to: ab, x: ab.x, z: ab.z, r: e.tech.airburstR });
+          var abHit = ents.filter(function (o) { return o.alive && o.side !== e.side && o.flying && d2(o, ab) <= e.tech.airburstR * e.tech.airburstR; });   // samles først, så nye småfigurer (Gargoyles som deler seg) ikke treffes av samme skudd
+          for (var ah = 0; ah < abHit.length; ah++) this.damage(e, abHit[ah], e.dmg * e.tech.airburst);
+        }
       }
     }
 
