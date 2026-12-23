@@ -1,0 +1,22 @@
+# Poster patch notes til Discord når patchnotes.js endres på main.
+# Trenger en hemmelighet som heter DISCORD_WEBHOOK (Settings > Secrets and variables > Actions). Uten den gjør jobben ingenting.
+name: Patch notes to Discord
+on:
+  push:
+    branches: [main]
+    paths: [patchnotes.js]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: node .github/scripts/discord.js
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          BEFORE: ${{ github.event.before }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
