@@ -1456,6 +1456,8 @@ function syncMeshes(dt, t) {
       const sw = e.atk > 0 ? Math.sin((1 - e.atk / 0.25) * Math.PI) : 0;
       if (model.userData.anim === 'bear') bearAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
       else if (model.userData.anim === 'talon') talonAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
+      else if (model.userData.anim === 'bow') bowAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
+      else if (model.userData.anim === 'cast') castAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
       else if (model.userData.anim) swordAnim(model, e, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
       else if (model.userData.swing) model.userData.swing.rotation.x = (model.userData.swingBase || 0) - 1.6 * sw * (model.userData.swingAmt || 1);
       healAnim(model, dt * (G.phase === 'battle' ? G.speed * lateBoost() : 1));
@@ -1658,17 +1660,84 @@ function bearLegs(u) {
     L.rotation.order = 'YXZ'; L.rotation.set(L.rotation.x * (1 - k.w) + (hits ? k.p : k.q), k.y * out * (hits ? 1 : 0.3), 0);
   });
 }
+// ---------- Ranger: bueskyting ----------
+// Én jevn runde som følger nedtellingen i kampen: slipp, hent ny pil i koggeret, legg den på strengen, spenn buen, hold. Skuddet går når buen er helt spent.
+// q er hvor langt i runden figuren er (0 = akkurat sluppet, 1 = helt spent). Når den går mot fienden, holder den buen spent.
+const BOW = { slip: 0.08, reach: 0.27, nock: 0.42, full: 0.92, rest: -0.1, draw: -0.38, arm: 0.265 }, bowUp = new THREE.Vector3(0, -1, 0), bA = new THREE.Vector3(), bB = new THREE.Vector3(), bC = new THREE.Vector3(), bQ = new THREE.Quaternion(), bE = new THREE.Euler();
+function bowAnim(model, e, dt) {
+  const ud = model.userData, B = BOW, on = G.phase === 'battle' && e.alive;
+  if (ud.q === undefined) { ud.q = B.nock; ud.handDir = bowUp.clone().setLength(1).applyAxisAngle(new THREE.Vector3(1, 0, 0), Math.atan2(0.05, 0.26) * -1); }
+  if (e.atk > (ud.prevAtk || 0) + 0.01) ud.q = 0;
+  ud.prevAtk = e.atk;
+  if (e.alive) { const want = on ? Math.max(0, Math.min(1, 1 - e.cdT / (e.cd || 1))) : B.nock, step = dt / (e.cd || 1) * 2; ud.q = want > ud.q ? Math.min(want, ud.q + step) : on ? ud.q : Math.max(want, ud.q - step); }
+  const q = ud.q, seg = (a, b) => ease(Math.max(0, Math.min(1, (q - a) / (b - a))));
+  const pull = q < B.nock ? 0 : seg(B.nock, B.full), snap = q < B.slip ? 1 : 1 - seg(B.slip, B.reach);   // snap: overkroppen står igjen et øyeblikk etter skuddet
+  const tw = -0.15 - 0.95 * Math.max(pull, snap), arrow = q >= (B.reach + B.nock) / 2;
+  ud.body.rotation.y = tw; ud.body.rotation.x = 0; if (ud.head) ud.head.rotation.y = -tw * 0.92;
+  // buearmen peker rett fram uansett hvor mye overkroppen er vridd, og buen står loddrett
+  const inv = bQ.setFromEuler(bE.set(0, -tw, 0)), kick = q < B.slip ? (1 - q / B.slip) * 0.12 : 0;
+  bA.set(-0.17, 0.12 + kick, 1).normalize().applyQuaternion(inv);
+  ud.swing.quaternion.setFromUnitVectors(ud.handDir, bA);
+  ud.hand.quaternion.copy(ud.swing.quaternion).invert().multiply(inv);
+  // strengen og pila
+  const buzz = q < 0.2 ? Math.sin(q * 160) * 0.03 * (1 - q / 0.2) : 0, z = B.rest + (B.draw - B.rest) * pull + buzz;
+  for (const [s, o] of [[1, ud.strT], [-1, ud.strB]]) { bB.set(0, -s * 0.37, z + 0.04); o.scale.y = bB.length() / 0.08; o.quaternion.setFromUnitVectors(bowUp, bB.normalize()); }
+  ud.arrow.visible = arrow; ud.arrow.position.z = z;
+  // trekkhånda: strengen (nock) -> bakover etter slippet -> koggeret -> strengen igjen
+  const L = ud.armL, sh = L.position; bB.copy(bA).multiplyScalar(B.arm).add(ud.swing.position);                       // buehånda
+  bC.set(0, 0, z - 0.02).applyQuaternion(inv).add(bB); const nock = bC;
+  if (q < B.nock) {
+    bA.set(0, 0, B.draw - 0.1).applyQuaternion(inv).add(bB);                                                          // der hånda var da den slapp
+    bE.set(-0.2, 0.86, -0.17); const a = seg(B.slip, B.reach), b = seg(B.reach, B.nock);
+    bA.lerp(bB.set(bE.x, bE.y, bE.z), a); nock.lerpVectors(bA, nock, b);
+  }
+  bA.copy(nock).sub(sh); const d = bA.length(); L.quaternion.setFromUnitVectors(bowUp, bA.normalize()); L.scale.set(1, Math.max(0.9, Math.min(1.5, d / 0.27)), 1);
+}
+// ---------- Archmage, Field Priest og Pit Fiend: kaster magi ----------
+// Lader opp før skuddet (raised), kaster idet nedtellingen når null (strike), og går rolig tilbake (guard).
+// ax/ay/az = høyre arm, s = hvor mye staven heller framover, lx/lz = venstre arm, tw = vri, ln = lene, hd = hodet, out = steg fram, wz/ww = vinger
+const CAST = {
+  flamepriest: { wind: 0.62, hot: 0x9ad4ff, cool: 0x5a30ff,   // løfter staven med begge armer mot himmelen og drar kometene ned
+    guard: { ax: -0.45, az: 0.05, s: 0.04, lx: -0.25, lz: -0.12 }, raised: { ax: -2.75, az: 0.12, s: -0.2, lx: -2.6, lz: -0.55, ln: -0.17, hd: -0.35, out: -0.06 }, strike: { ax: -1.3, az: -0.1, s: 1.0, lx: -1.2, lz: -0.3, ln: 0.22, hd: 0.12, out: 0.14 } },
+  priest: { wind: 0.5, hot: 0xfff0b0, cool: 0xe0a030,         // trekker staven bak skulderen og svinger den fram mot fienden
+    guard: { ax: -0.45, az: 0.05, s: 0.04, lx: -0.25, lz: -0.12 }, raised: { ax: -1.0, az: 0.55, s: -0.6, lx: -1.35, lz: 0.2, tw: 0.6, ln: -0.1, hd: -0.05, out: -0.1 }, strike: { ax: -1.5, az: -0.15, s: 0.95, lx: 0.35, lz: -0.5, tw: -0.45, ln: 0.16, hd: 0.05, out: 0.18 } },
+  pitfiend: { wind: 0.8, hot: 0xffc050, cool: 0xe02a04,       // kaster ildkula over skulderen som et spyd, med hele kroppen
+    guard: { ax: -0.35, az: 0.12, lx: -0.05, lz: -0.12 }, raised: { ax: -3.35, az: 0.3, lx: -1.45, lz: -0.05, tw: 0.6, ln: -0.2, hd: -0.12, out: -0.18, wz: 0.8, ww: 0.8 }, strike: { ax: -1.05, az: -0.35, lx: 0.55, lz: -0.45, tw: -0.6, ln: 0.3, hd: 0.05, out: 0.32, wz: -0.45, ww: 0.8 } }
+};
+const CASTK = ['ax', 'az', 's', 'lx', 'lz', 'tw', 'ln', 'hd', 'out', 'wz', 'ww'], castV = new THREE.Vector3();
+function castAnim(model, e, dt) {
+  const ud = model.userData, C = CAST[e.type] || CAST.priest, sp = Math.min(1, (e.cd || 1) / 1.2), HIT = 0.1 * sp, HOLD = 0.16 * sp, BACK = 0.4 * sp, WIND = C.wind * sp;
+  if (ud.st === undefined) ud.st = 9;
+  if (e.atk > (ud.prevAtk || 0) + 0.01) ud.st = 0;
+  ud.prevAtk = e.atk; ud.st += dt;
+  const fighting = e.alive && e.target && e.target.alive && !e.moving && G.phase === 'battle', left = Math.max(0, e.cdT - 0.05);   // kastet er ferdig 0,05 s før skuddet, så kula kommer fra staven eller hånda der den faktisk er
+  let a = C.guard, b = C.guard, f = 0, w = 0;
+  if (ud.st < HOLD) a = b = C.strike;
+  else if (fighting && left < HIT) { a = C.raised; b = C.strike; f = easeIn(1 - left / HIT); w = 1; }
+  else if (fighting && left < HIT + WIND) { b = C.raised; f = w = ease(Math.min(1, (HIT + WIND - left) / (WIND * 0.8))); if (ud.st < HOLD + BACK) a = mixCast(C.strike, C.guard, ease((ud.st - HOLD) / BACK)); }
+  else if (ud.st < HOLD + BACK) { a = C.strike; f = ease((ud.st - HOLD) / BACK); }
+  const P = mixCast(a, b, f), N = ud.cp || (ud.cp = Object.assign({}, P)), k = 1 - Math.exp(-dt * 32); for (const i of CASTK) N[i] += (P[i] - N[i]) * k;
+  ud.swing.rotation.set(N.ax, 0, N.az); if (ud.hand) ud.hand.rotation.set(N.s - N.ax, 0, 0);
+  if (ud.armL) ud.armL.rotation.set(N.lx, 0, N.lz);
+  if (ud.body) { ud.body.rotation.y = N.tw; ud.body.rotation.x = N.ln; }
+  if (ud.head) { ud.head.rotation.x = N.hd; ud.head.rotation.y = -N.tw * 0.75; }
+  const fc = e.face || 0; model.position.x = Math.sin(fc) * N.out; model.position.z = Math.cos(fc) * N.out;
+  if (e.type === 'pitfiend') { ud.wingPose = { z: N.wz, y: 0, w: N.ww }; ud.muzzle.scale.setScalar(ud.st < 0.5 ? 0.15 + 0.85 * ease(ud.st / 0.5) : 1 + 0.9 * w); }   // ilden slipper hånda, vokser fram igjen og sveller før neste kast
+  // kraften samles rundt staven eller hånda mens den lader
+  if (w > 0.15 && e.alive && Math.random() < 0.9) { ud.muzzle.getWorldPosition(castV); embers(castV.x, castV.y, castV.z, 2.2 * w, 0.22 * (1.2 - w), 0.1 + 0.1 * w, C.hot, C.cool, 0.6); }
+}
+function mixCast(a, b, f) { const o = {}; for (const i of CASTK) o[i] = (a[i] || 0) + ((b[i] || 0) - (a[i] || 0)) * f; return o; }
 // ---------- Field Priest: velsignelse ----------
 // Presten løfter staven mot himmelen og den andre hånden ut, staven lyser opp, og lyset faller ned over den som blir helbredet.
 const HEAL = { UP: 0.18, HOLD: 0.42, DOWN: 0.35 };
 function healAnim(model, dt) {
   const ud = model.userData; if (!(ud.healT < HEAL.UP + HEAL.HOLD + HEAL.DOWN)) return;
   const t = ud.healT += dt, f = t < HEAL.UP ? ease(t / HEAL.UP) : t < HEAL.UP + HEAL.HOLD ? 1 : ease(Math.max(0, 1 - (t - HEAL.UP - HEAL.HOLD) / HEAL.DOWN)), sway = Math.sin(t * 14) * 0.05 * f;
-  ud.swing.rotation.x += (-2.5 + sway - ud.swing.rotation.x) * f; ud.swing.rotation.z = 0.15 * f;
-  if (ud.hand) ud.hand.rotation.x = 2.5 * f;                              // staven holdes loddrett mens armen går opp
-  if (ud.armL) { if (ud.aL0 === undefined) ud.aL0 = [ud.armL.rotation.x, ud.armL.rotation.z]; ud.armL.rotation.x = ud.aL0[0] + (-1.9 - ud.aL0[0]) * f; ud.armL.rotation.z = ud.aL0[1] + (-0.55 - ud.aL0[1]) * f; }
-  if (ud.body) ud.body.rotation.x = -0.13 * f;
-  if (ud.head) ud.head.rotation.x = -0.25 * f;
+  ud.swing.rotation.x += (-2.5 + sway - ud.swing.rotation.x) * f; ud.swing.rotation.z += (0.15 - ud.swing.rotation.z) * f;
+  if (ud.hand) ud.hand.rotation.x += (2.5 - ud.hand.rotation.x) * f;                              // staven holdes loddrett mens armen går opp
+  if (ud.armL) { ud.armL.rotation.x += (-1.9 - ud.armL.rotation.x) * f; ud.armL.rotation.z += (-0.55 - ud.armL.rotation.z) * f; }   // castAnim setter grunnstillingen hvert bilde
+  if (ud.body) { ud.body.rotation.x += (-0.13 - ud.body.rotation.x) * f; ud.body.rotation.y *= 1 - f; }
+  if (ud.head) { ud.head.rotation.x += (-0.25 - ud.head.rotation.x) * f; ud.head.rotation.y *= 1 - f; }
   if (f > 0.5 && ud.hand && Math.random() < 0.8) { const p = ud.hand.localToWorld(healV.set(0, 0.66, 0)); embers(p.x, p.y, p.z, 2, 0.1, 0.13, 0xfff0b0, 0xe0a030, 0.8); }
 }
 const healV = new THREE.Vector3(), rayGeo = new THREE.CylinderGeometry(0.5, 0.62, 1, 24, 1, true).translate(0, 0.5, 0);

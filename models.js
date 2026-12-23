@@ -320,8 +320,10 @@ window.ArenaModels = (() => {
     const arc = s => tube([[0, 0, 0.05], [0, s * 0.13, 0.065], [0, s * 0.27, 0.01], [0, s * 0.34, -0.05], [0, s * 0.39, -0.03]], [0.021, 0.021, 0.015, 0.009], 7, 14);
     S2(s => R.add(arc(s), 'matte', C.wood).add(box(0.036, 0.05, 0.045, 0.01), 'metal', C.steelD, 0, s * 0.16, 0.062, -s * 0.15).add(cone(0.014, 0.05, 6), 'metal', C.steel, 0, s * 0.39, -0.03, s > 0 ? 0.5 : PI - 0.5));
     for (let k = 0; k < 5; k++) R.add(ring(0.022, 0.007, 4, 8), 'matte', C.red, 0, -0.045 + k * 0.022, 0.053, PI / 2);
-    R.add(tube([[0, 0.37, -0.04], [0, 0, -0.1], [0, -0.37, -0.04]], [0.004, 0.004], 4, 6), 'matte', C.white);
-    R.add(cyl(0.007, 0.007, 0.36, 6), 'matte', C.wood, 0, 0, 0.06, PI / 2).add(cone(0.02, 0.06, 5), 'metal', C.steel, 0, 0, 0.26, PI / 2);
+    // strengen er to løse biter (øvre og nedre), og pila er et eget ledd, så bowAnim i game.js kan spenne buen
+    for (const [n, s] of [['strT', 1], ['strB', -1]]) R.joint(n, 'weapon', 0, s * 0.37, -0.04).add(cyl(0.0045, 0.0045, 0.08, 5), 'matte', C.white, 0, -0.04, 0);
+    R.joint('arrow', 'weapon', 0, 0, -0.1).add(cyl(0.008, 0.008, 0.46, 6), 'matte', C.cream, 0, 0, 0.23, PI / 2).add(cone(0.022, 0.07, 5), 'metal', C.steel, 0, 0, 0.49, PI / 2);
+    for (let k = 0; k < 3; k++) R.add(plate(leafShape(0.022, 0.08), 0.006, 0.003), 'matte', k ? C.white : C.red, 0, 0, 0.02, PI / 2, 0, k * 2.094);
   }
   const shaft = (R, hex, cls = 'matte') => { R.add(cyl(0.018, 0.021, 0.98, 8), cls, hex, 0, 0.13, 0).add(cone(0.024, 0.08, 7), 'metal', C.bronze, 0, -0.39, 0, PI); };
   function crossStaff(R) {
@@ -401,7 +403,8 @@ window.ArenaModels = (() => {
     R.add(tube([[-0.13, 0.67, 0.06], [0, 0.55, 0.15], [0.13, 0.4, 0.09]], [0.016, 0.016], 5, 10), 'matte', C.leatherD); S2(s => R.add(box(0.07, 0.07, 0.045, 0.015), 'matte', C.leather, s * 0.11, 0.34, 0.1, 0, s * 0.6));
     pauldron(R, 'armL', -1, C.leather, C.bronze, 0.92, 0, 'matte');
     R.on('weapon'); bow(R); R.joints.weapon.r = [0, 0, 0]; R.joints.weapon.p = [0, 0, 0.02]; R.joints.armR.r = [-1.15, 0, 0]; R.joints.hand.r = [1.15, 0, 0]; R.joints.armL.r = [-1.0, 0, 0.45];
-    return { R, swingBase: -1.15, swingAmt: 0.22 };
+    R.joint('muzzle', 'weapon', 0, -0.05, 0.1);
+    return { R, anim: 'bow', muzzle: 'muzzle' };
   };
   DEF.priest = () => {
     const R = human({ torso: 'cloth', cloth: C.white, arms: 'sleeve', sleeve: C.white, boots: C.leather });
@@ -414,7 +417,8 @@ window.ArenaModels = (() => {
     R.on('head').add(plate(mirror([[0, 0], [0.085, 0], [0.105, 0.1], [0, 0.25]]), 0.03, 0.014, 2.6), 'matte', C.white, 0, 0.085, 0.066, -0.1).add(plate(mirror([[0, 0], [0.085, 0], [0.105, 0.1], [0, 0.25]]), 0.03, 0.014, -2.6), 'matte', C.cream, 0, 0.085, -0.06, 0.1).add(ring(0.1, 0.019, 6, 18), 'metal', C.gold, 0, 0.085, 0, PI / 2).add(box(0.016, 0.14, 0.016, 0.004), 'metal', C.gold, 0, 0.195, 0.09, -0.1).add(box(0.075, 0.016, 0.016, 0.004), 'metal', C.gold, 0, 0.2, 0.09, -0.1);
     R.add(ball(0.07, 10, 8), 'matte', 0xd8d2c8, 0, -0.045, 0.05, 0, 0, 0, 0.95, 1.1, 0.7);
     R.on('weapon'); crossStaff(R);
-    return { R };
+    R.joint('muzzle', 'weapon', 0, 0.62, 0);
+    return { R, anim: 'cast', muzzle: 'muzzle' };
   };
   DEF.mortar = () => {
     // tykk kanonér med smedforkle, hjelm og skjegg, ved en kraftig bombekaster på hjul
@@ -503,7 +507,7 @@ window.ArenaModels = (() => {
     R.on('head').add(tube([[0, -0.02, 0.07], [0, -0.13, 0.12], [0.01, -0.28, 0.11]], [0.068, 0.07, 0.006], 8, 10), 'matte', 0xe6e2ea); S2(s => R.add(tube([[0, 0.0, 0.105], [s * 0.05, -0.03, 0.11], [s * 0.085, -0.09, 0.1]], [0.018, 0.016, 0.003], 6, 6), 'matte', 0xf2eff4).add(ball(0.05, 8, 6), 'matte', 0xe6e2ea, s * 0.075, 0.0, -0.02, 0, 0, 0, 0.7, 1.3, 1));
     R.add(lathe([[0.235, 0], [0.225, 0.012], [0.13, 0.03], [0.115, 0.05]], 24), 'matte', pu, 0, 0.075, 0, -0.08).add(ring(0.23, 0.01, 5, 26), 'metal', C.gold, 0, 0.082, 0, PI / 2 - 0.08).add(tube([[0, 0.1, 0], [0, 0.21, -0.01], [0.015, 0.32, -0.05], [0.05, 0.38, -0.13]], [0.118, 0.085, 0.045, 0.008], 12, 14), 'matte', pu).add(cyl(0.114, 0.12, 0.04, 16), 'metal', C.gold, 0, 0.12, 0, -0.05).add(gem(0.03, 1.2), 'glow', 0x58b8ff, 0, 0.125, 0.122);
     R.on('weapon'); arcaneStaff(R); R.joint('muzzle', 'weapon', 0, 0.75, 0).add(gem(0.058, 1.55), 'glow', 0x58b8ff);
-    return { R, muzzle: 'muzzle', spin: 'muzzle' };
+    return { R, anim: 'cast', muzzle: 'muzzle', spin: 'muzzle' };
   };
   DEF.grove = () => {
     const gr = 0x47682a, R = human({ torso: 'cloth', cloth: gr, arms: 'sleeve', sleeve: 0x3a5524, trim: 0x8a6a3a });
@@ -625,7 +629,7 @@ window.ArenaModels = (() => {
     for (const n of ['armL', 'armR']) { const s = n === 'armL' ? -1 : 1; R.on(n); for (let k = 0; k < 3; k++) R.add(cone(0.028, 0.12 - k * 0.02, 6), 'matte', d, s * (0.05 + k * 0.03), 0.07 - k * 0.045, 0, 0, 0, -s * (0.5 + k * 0.45), 1, 1, 1, { tip: 0xff7a30 }); for (let k = -1; k < 2; k++) R.add(cone(0.014, 0.07, 5), 'matte', 0x1d1210, k * 0.032, -0.33, 0.055, PI - 0.2); R.add(ring(0.082, 0.014, 5, 14), 'metal', C.black, 0, -0.18, 0.018, PI / 2); }
     R.joint('muzzle', 'armR', 0, -0.36, 0.13).add(ball(0.062, 12, 9), 'glow', 0xff6a14).add(cone(0.05, 0.13, 7), 'glow', 0xffa52a, 0, 0.07, 0).add(cone(0.026, 0.09, 6), 'glow', 0xffa52a, 0.04, 0.05, 0.01, 0, 0, -0.4).add(cone(0.026, 0.09, 6), 'glow', 0xffa52a, -0.04, 0.05, 0.01, 0, 0, 0.4);
     S2(s => { R.joint('wing' + s, 'body', s * 0.1, 0.7, -0.15); R.joint('wingIn' + s, 'wing' + s, 0, 0, 0, 0.55, s * 0.35, s * 0.35); skinWing(R, s, 0.72, d, 0x6a1a12, C.bone); });
-    return { R, muzzle: 'muzzle', wings: true, swingBase: -0.35, slow: 0.25 }   // slow: farten på vinger og bein, 0.25 = 75 % roligere;
+    return { R, anim: 'cast', muzzle: 'muzzle', wings: true, swingBase: -0.35, slow: 0.25 }   // slow: farten på vinger og bein, 0.25 = 75 % roligere;
   };
   // Gargoyle: levende steinstatue. Lutende kropp, flaggermusvinger, horn, hale og glødende røde øyne (muzzle = mellom øynene, laseren kommer derfra)
   DEF.gargoyle = () => {
@@ -707,7 +711,7 @@ window.ArenaModels = (() => {
   const cache = {};
   function make(id) {
     const d = cache[id] || (cache[id] = (() => { const x = DEF[id](); x.R.bake(); return x; })()), j = d.R.instance(), g = j.root, u = g.userData;
-    u.hd = true; u.body = j.body; u.swing = j[d.swing || 'armR']; u.armL = j.armL; u.hand = j.hand; u.head = j.head; u.claws = j.claws; u.load = j.load;
+    u.hd = true; u.body = j.body; u.swing = j[d.swing || 'armR']; u.armL = j.armL; u.hand = j.hand; u.head = j.head; u.claws = j.claws; u.load = j.load; u.arrow = j.arrow; u.strT = j.strT; u.strB = j.strB;
     if (d.swingAmt !== undefined) u.swingAmt = d.swingAmt; if (d.swingBase !== undefined) u.swingBase = d.swingBase; if (d.anim) u.anim = d.anim;
     if (d.flail) u.flail = j[d.flail]; if (d.recoil) u.recoil = j[d.recoil]; if (d.muzzle) u.muzzle = j[d.muzzle]; if (d.spin) u.spin = j[d.spin]; if (j.handL) u.handL = j.handL;
     if (d.wings) for (const s of [-1, 1]) j.body['wing' + s] = j['wing' + s];
