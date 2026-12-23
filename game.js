@@ -629,7 +629,7 @@ function makeIcon(type) {
 function textSprite(txt, color) {
   const c = document.createElement('canvas'); c.width = 128; c.height = 64;
   const x = c.getContext('2d');
-  x.font = 'bold 40px "Alegreya Sans", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = 'bold 40px "Barlow", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText(txt, 64, 32); x.fillStyle = color; x.fillText(txt, 64, 32);
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
