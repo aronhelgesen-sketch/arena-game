@@ -102,7 +102,7 @@ var DATA = {
     // Pit Fiend: demon som kaster store ildkuler (range magic)
     pitfiend: { name: 'Pit Fiend', role: 'Ranged summoner DPS', dmgType: 'Spell', armor: 'Medium', magicArmor: true, cost: 400,
       hp: 1090, dmg: 56, cd: 2.0, range: 8.25, speed: 1.36, size: 1.7, radius: 0.8, model: 'pitfiend', art: 'art/pitfiend-horns.jpg',
-      imps: { type: 'imp', count: 3, every: 5, max: 12, hp: 0.12, dmg: 0.17 },   // hp og dmg er andeler av Pit Fiendens egne, max = levende samtidig per Pit Fiend
+      imps: { type: 'imp', count: 3, every: 5, max: 12, hp: 0.09, dmg: 0.2125 },   // hp og dmg er andeler av Pit Fiendens egne, max = levende samtidig per Pit Fiend
       techs: [{ id: 'infernal', name: 'Infernal Comet', desc: 'Every 10 s a green comet strikes the largest group of enemies for 6% of their max HP (radius 2.5) and leaves an Infernal. The Infernal burns all enemies within 2.5 squares',
         comet: 10, cometFirst: 4, cometFall: 0.9, cometR: 2.5, cometHp: 0.06, cometReach: 14 }],   // hvert 10. s, første etter 4 s. cometHp = andel av målets max HP
       infernal: { hp: 0.22, dmg: 0.1, burn: 0.036, burnR: 2.5 } },   // andeler av Pit Fiendens egne. burn = skade per sekund i auraen
