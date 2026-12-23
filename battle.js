@@ -10,7 +10,7 @@ var ARENA = {
   castleGuard: 6,                       // figurer som alt slår på borgen, snur bare for fiender så nær
   castleZ: 2.7,                         // hvor langt utenfor banen borgen står
   castleHalf: 3,                        // borgen er 6 m bred, midt på muren. Bare den kan angripes, ikke muren ved siden av
-  broken: { speed: 0.2, dmg: 0.1, taken: 1.5 },   // borgen ødelagt: -80 % fart, -90 % skade, tar 50 % mer skade resten av kampen
+  broken: { speed: 0.4, dmg: 0.325, taken: 1.375 },   // borgen ødelagt: -60 % fart, -67,5 % skade, tar 37,5 % mer skade resten av kampen (Aron 23.12: 25 % svakere enn -80/-90/+50)
   startHp: 150,                         // HP per lag i 1 mot 1 (Aron 23.12)
   startHp2v2: 300,                      // HP per lag i 2 mot 2, delt av de to på laget (Aron 23.12)
   startSupply: 375,                     // Aron 21.12
