@@ -460,7 +460,7 @@ window.ArenaModels = (() => {
     pauldron(R, 'armR', 1, C.iron, C.bronze, 1.12, 3); R.on('armL').add(ring(0.075, 0.012, 5, 14), 'metal', C.iron, 0, -0.05, 0, PI / 2);
     R.on('weapon'); axe(R); R.joints.weapon.r = [PI / 2.3, 0, 0];
     R.joint('handL', 'armL', 0, -0.26, 0.05).joint('weaponL', 'handL', 0, 0, 0, PI / 2.3); axe(R);
-    return { R, anim: 'dual' };
+    return { R, anim: 'dual', gaitF: 0.6 };
   };
   DEF.cinderknight = () => {
     const m = 0x4a474e, m2 = 0x2b292e, tr = 0xa8522a, R = human({ legs: 'plate', torso: 'plate', arms: 'plate', face: false, metal: m, metal2: m2, trim: tr });
