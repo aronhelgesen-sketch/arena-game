@@ -35,8 +35,8 @@ window.ArenaModels = (() => {
     metal: new T.MeshStandardMaterial({ vertexColors: true, map: scratchTex, roughness: 0.36, metalness: 0.78, envMapIntensity: 1.15 }),
     team: new T.MeshStandardMaterial({ vertexColors: true, map: brushTex, roughness: 0.75, color: CLOTH })
   };
-  const glowMats = {}, HALF = new Set([0xff2c17]);   // HALF: farger som lyser halvparten så sterkt (ulveklør, Aron 23.12)
-  const glowMat = hex => glowMats[hex] || (glowMats[hex] = new T.MeshStandardMaterial({ color: new T.Color(hex).convertSRGBToLinear().multiplyScalar(0.35), emissive: new T.Color(hex).convertSRGBToLinear(), emissiveIntensity: HALF.has(hex) ? 0.5 : 1, roughness: 0.5, userData: { k: HALF.has(hex) ? 0.5 : 1 } }));
+  const glowMats = {}, DIM = { [0xff2c17]: 0.25, [0xffb021]: 0.5 };   // DIM: farger som lyser svakere enn normalt (klørne til oppgraderte ulver og øynene til vanlige ulver, Aron 23.12)
+  const glowMat = hex => glowMats[hex] || (glowMats[hex] = new T.MeshStandardMaterial({ color: new T.Color(hex).convertSRGBToLinear().multiplyScalar(0.35), emissive: new T.Color(hex).convertSRGBToLinear(), emissiveIntensity: (DIM[hex] || 1) ** 1.8, roughness: 0.5, userData: { k: (DIM[hex] || 1) } }));
   // Speiling i metall: et lite, malt himmelrom som bare brukes til refleksjoner
   function makeEnv(renderer) {
     const sc = new T.Scene();
@@ -360,20 +360,17 @@ window.ArenaModels = (() => {
     R.joint('arrow', 'weapon', 0, 0.07, 0).add(cyl(0.011, 0.011, 0.36, 6), 'matte', C.cream, 0, 0, 0.18, PI / 2).add(cone(0.026, 0.08, 5), 'metal', C.steel, 0, 0, 0.39, PI / 2);
     for (let k = 0; k < 3; k++) R.add(plate(leafShape(0.024, 0.08), 0.006, 0.003), 'matte', C.red, 0, 0, 0.02, PI / 2, 0, k * 2.094);
   }
-  // Marksman med Opening Shot: tung arbalest i svart stål og gull med doble buearmer, kikkert og grove bolter. Strengen har samme mål som på den vanlige.
+  // Marksman med Opening Shot: tung arbalest i svart og grått stål med doble buearmer, kikkert og grove bolter. Strengen har samme mål som på den vanlige.
   function arbalest(R) {
     const K = 0x33363e;
     R.add(box(0.062, 0.075, 0.56, 0.016), 'matte', 0x3b2416, 0, 0.012, 0.1).add(box(0.06, 0.12, 0.13, 0.022, 0.85), 'matte', 0x3b2416, 0, -0.008, -0.165, 0.1).add(box(0.066, 0.135, 0.024, 0.006), 'metal', C.gold, 0, -0.014, -0.235, 0.1)
       .add(box(0.032, 0.014, 0.44, 0.004), 'metal', C.steel, 0, 0.055, 0.15).add(tube([[0, -0.01, -0.02], [0, -0.075, 0.0], [0, -0.062, 0.08]], [0.01, 0.01, 0.007], 5, 8), 'metal', C.gold)
       .add(cyl(0.028, 0.028, 0.08, 10), 'metal', C.gold, 0, 0.045, -0.02, 0, 0, PI / 2).add(box(0.09, 0.1, 0.085, 0.016), 'metal', K, 0, 0.02, 0.35);
-    for (const z of [0.05, 0.15, 0.25]) R.add(box(0.07, 0.082, 0.022, 0.005), 'metal', C.gold, 0, 0.012, z);
     // kikkert på en liten bro
     R.add(cyl(0.022, 0.022, 0.17, 12), 'metal', K, 0.045, 0.125, 0.0, PI / 2).add(cyl(0.029, 0.024, 0.04, 12), 'metal', C.gold, 0.045, 0.125, 0.09, PI / 2).add(cyl(0.02, 0.02, 0.012, 10), 'metal', C.steel, 0.045, 0.125, 0.112, PI / 2).add(box(0.014, 0.08, 0.03, 0.004), 'metal', K, 0.045, 0.08, 0.0);
-    // doble stålarmer med pigger og et ulvetannblad foran
+    // doble stålarmer, glatte uten pigger og blader (Aron 23.12)
     S2(s => {
       R.add(tube([[0, 0.035, 0.36], [s * 0.12, 0.035, 0.37], [s * 0.25, 0.035, 0.3], [s * 0.33, 0.035, 0.17]], [0.036, 0.034, 0.026, 0.013], 7, 14), 'metal', K).add(tube([[s * 0.03, 0.02, 0.41], [s * 0.15, 0.02, 0.42], [s * 0.29, 0.03, 0.33], [s * 0.4, 0.035, 0.22]], [0.024, 0.024, 0.017, 0.004], 7, 14), 'metal', C.gold);
-      for (const [x, z] of [[0.14, 0.4], [0.24, 0.345]]) R.add(cone(0.017, 0.09, 6), 'metal', C.steel, s * x, 0.035, z + 0.045, PI / 2, 0, -s * 0.35);
-      R.add(ball(0.024, 8, 6), 'metal', C.gold, s * 0.33, 0.035, 0.17).add(plate([[0, 0], [0.05, 0.02], [0.02, 0.15]], 0.014, 0.007), 'metal', C.steel, s * 0.012, -0.035, 0.4, PI / 2, s > 0 ? 0 : PI, 0);
     });
     for (const [n, s] of [['strT', 1], ['strB', -1]]) R.joint(n, 'weapon', s * 0.33, 0.05, 0.17).add(cyl(0.008, 0.008, 0.08, 5), 'matte', C.white, 0, -0.04, 0);
     R.joint('arrow', 'weapon', 0, 0.078, 0).add(cyl(0.02, 0.02, 0.42, 8), 'matte', 0x4a2d1a, 0, 0, 0.21, PI / 2).add(cone(0.05, 0.15, 4), 'metal', 0xdfe6ee, 0, 0, 0.48, PI / 2).add(ring(0.022, 0.008, 5, 10), 'metal', C.gold, 0, 0, 0.4);
@@ -785,7 +782,7 @@ window.ArenaModels = (() => {
     R.add(box(0.062, 0.024, 0.17, 0.01), 'matte', d, 0, -0.098, 0.16, 0.42).add(box(0.044, 0.012, 0.15, 0.005), 'matte', 0x7d1f1f, 0, -0.082, 0.165, 0.42).add(box(0.05, 0.05, 0.08, 0.01), 'matte', 0x3a0d0d, 0, -0.05, 0.085);
     S2(s => {
       R.add(plate(mirror([[0, 0.17], [0.03, 0.08], [0.046, 0.0]].reverse()), 0.022, 0.008), 'matte', d, s * 0.066, 0.075, -0.015, -0.45, s * 0.35, -s * 0.22).add(plate(mirror([[0, 0.11], [0.024, 0.0]].reverse()), 0.012, 0.004), 'matte', li, s * 0.066, 0.085, 0.004, -0.45, s * 0.35, -s * 0.22);
-      if (up) R.joint('eye' + s, 'head', s * 0.064, 0.042, 0.12).add(gem(0.031, 0.65), 'glow', 0xff1408, 0, 0, 0, 0, s * 0.6, s * 0.45).on('head'); else R.add(gem(0.025, 0.6), 'matte', 0xd99a2a, s * 0.062, 0.042, 0.118, 0, s * 0.6, s * 0.45);
+      if (up) R.joint('eye' + s, 'head', s * 0.064, 0.042, 0.12).add(gem(0.031, 0.65), 'glow', 0xff1408, 0, 0, 0, 0, s * 0.6, s * 0.45).on('head'); else R.add(gem(0.025, 0.6), 'glow', 0xffb021, s * 0.062, 0.042, 0.118, 0, s * 0.6, s * 0.45);
       R.add(box(0.07, 0.016, 0.034, 0.006), 'matte', d, s * 0.05, 0.073, 0.1, 0.3, s * 0.3, s * 0.42);   // skrå bryn gir et sint blikk
       R.add(cone(0.0125, 0.062, 6), 'matte', C.white, s * 0.03, -0.062, 0.252, PI).add(cone(0.011, 0.05, 6), 'matte', C.white, s * 0.024, -0.1, 0.228, 0.25);
       for (let k = 0; k < 3; k++) R.add(cone(0.009, 0.032, 5), 'matte', C.white, s * (0.036 + k * 0.005), -0.052, 0.215 - k * 0.032, PI);

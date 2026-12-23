@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 17:04', title: 'Small touch-ups', items: [
+    ['Wolf Pack', 'Normal wolves have a faint glow in the eyes again. The upgraded claws glow half as much as before.'],
+    ['Marksman', 'Cleaner upgraded crossbow without spikes and blades.']
+  ] },
   { v: '23.12 17:00', title: 'Easier to click flyers', items: [
     ['Flying units', 'Click the figure itself to select it, not only the square below it.']
   ] },
