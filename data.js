@@ -92,7 +92,7 @@ var DATA = {
       techs: [{ id: 'sunder', name: 'Sunder Armor', desc: 'Enemies within 5 squares lose all their armor. Melee attackers take 90% of their damage back', sunder: 5, thorns: 0.9 }] },
     // Ogre: stor og treg, svinger en kølle som treffer flere fiender rundt målet
     ogre: { name: 'Ogre', role: 'Melee AoE DPS', dmgType: 'Physical', armor: 'Medium', cost: 400,
-      hp: 2070, dmg: 140, cd: 1.6, range: 1.2, speed: 1.44, size: 1.8, splash: 1.2, radius: 0.8, model: 'ogre', art: 'art/ogre-club.jpg',
+      hp: 2070, dmg: 140, cd: 1.6, range: 1.2, speed: 1.44, size: 1.98, splash: 1.2, radius: 0.8, model: 'ogre', art: 'art/ogre-club.jpg',
       techs: [{ id: 'quake', name: 'Earthshaker', desc: '+60% damage, and every smash hits a 50% larger radius', splashMult: 1.5, dmgMult: 1.6 }] },
     flamepriest: { name: 'Archmage', role: 'Ranged AoE DPS', dmgType: 'Spell', armor: 'Light', cost: 300,
       hp: 630, dmg: 73, cd: 1.6, range: 6.75, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest', art: 'art/archmage-staff.jpg',

@@ -387,17 +387,13 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     R.add(plate(mirror([[0, 0], [0.066, 0], [0.066, 0.62], [0.05, 0.75], [0, 0.88]]), 0.014, 0.018), 'metal', 0xc3cad4, 0, 0.12, 0).add(box(0.022, 0.55, 0.05, 0.006), 'metal', C.steelD, 0, 0.4, 0);
   }
   // Mange tynne ringer langs en kurve: riller på horn, viklinger på skaft
-  // Pit Fiend-horn som på kortet: en C av kantete, mørkerød stein med lava i sprekkene og tagger på yttersiden
+  // Pit Fiend-horn som på kortet: en C av mørkerød stein
   function lavaHorn(R, s) {
     const pts = [[0.075, 0.075, 0.02], [0.185, 0.05, 0.0], [0.285, 0.115, -0.01], [0.315, 0.235, 0.0], [0.265, 0.34, 0.035], [0.2, 0.425, 0.075]].map(q => [q[0] * s, q[1], q[2]]), rad = [0.05, 0.058, 0.06, 0.05, 0.034, 0.004];
-    const cv = new T.CatmullRomCurve3(pts.map(q => new V3(...q))), Y = new V3(0, 1, 0), mid = new V3(0.12 * s, 0.24, 0.02), N = 10;
-    R.add(tube(pts, rad.map(q => q * 0.93), 8, 24), 'glow', 0xff5a14);
-    for (let k = 0; k < N; k++) {
-      const f = (k + 0.5) / N, c = cv.getPointAt(f), t = cv.getTangentAt(f), q = f * (rad.length - 1), i = Math.min(rad.length - 2, Math.floor(q)), rr = rad[i] + (rad[i + 1] - rad[i]) * (q - i), e = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(Y, t));
-      R.add(cyl(rr * (k ? 1.0 : 0.9), rr * 1.2, 0.041, 6), 'matte', k % 2 ? 0x34120f : 0x451a14, c.x, c.y, c.z, e.x, e.y, e.z, 1, 1, 1, { tip: 0x7a2a1c });
-      if (k < N - 1) { const out = c.clone().sub(mid).setZ(0).normalize().addScaledVector(t, 0.55).normalize(), b = c.clone().addScaledVector(out, rr * 1.15), o = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(Y, out)); R.add(cone(rr * 0.5, rr * (k % 2 ? 1.3 : 2.0), 4), 'matte', 0x4a1a15, b.x, b.y, b.z, o.x, o.y, o.z, 1, 1, 1, { tip: 0xff7a2a }); }
-    }
-    const tp = cv.getPointAt(0.985), tt = cv.getTangentAt(0.98), te = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(Y, tt)); R.add(cone(0.022, 0.1, 5), 'matte', 0x34120f, tp.x, tp.y, tp.z, te.x, te.y, te.z, 1, 1, 1, { tip: 0xff7a2a });
+    // roligere (Aron 23.12): glatt, mørkt horn med noen få riller, to tynne lavasprekker ved roten og tre små tagger
+    R.add(tube(pts, rad, 9, 28), 'matte', 0x431812, 0, 0, 0, 0, 0, 0, 1, 1, 1, { tip: 0x5a2118 });
+    ridges(R, pts, rad, 'matte', 0x34120f, 7, 0.007, 0.12, 0.8); ridges(R, pts, rad.map(q => q * 0.985), 'glow', 0xff5a14, 2, 0.0045, 0.18, 0.32);
+    for (const [x, y, l, a] of [[0.29, 0.07, 0.07, 2.2], [0.365, 0.16, 0.075, 1.75], [0.355, 0.275, 0.06, 1.2]]) R.add(cone(0.02, l, 5), 'matte', 0x34120f, s * x, y, 0, 0, 0, -s * a);
   }
   function ridges(R, points, radii, cls, hex, n, t = 0.006, from = 0.06, to = 0.8) {
     const cv = new T.CatmullRomCurve3(points.map(p => new V3(...p))), up = new V3(0, 0, 1);
@@ -658,7 +654,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     R.joints.head.p = [0, 0.71, 0.1]; R.joints.head.s = 1.08;
     // vom med lysere hud og fold, brystmuskler, nakke, arr og vorter
     R.on('body').add(ball(0.2, 20, 14), 'matte', G, 0, 0.44, 0.075, 0, 0, 0, 1.18, 0.98, 0.92).add(ball(0.165, 18, 12), 'matte', GL, 0, 0.43, 0.118, 0, 0, 0, 1.08, 0.95, 0.9).add(ball(0.012, 6, 5), 'matte', 0x5a3e24, 0, 0.42, 0.266).add(ball(0.15, 14, 9), 'matte', G, 0, 0.66, -0.06, 0, 0, 0, 1.5, 0.7, 0.9);
-    S2(s => R.add(ball(0.105, 14, 10), 'matte', G, s * 0.1, 0.595, 0.115, 0.15, 0, s * 0.18, 1.12, 0.72, 0.7).add(ball(0.013, 6, 5), 'matte', GD, s * 0.125, 0.575, 0.188).add(ball(0.085, 12, 8), 'matte', G, s * 0.14, 0.72, -0.03, 0, 0, -s * 0.5, 1.35, 0.7, 1));
+    S2(s => R.add(ball(0.105, 14, 10), 'matte', G, s * 0.1, 0.595, 0.115, 0.15, 0, s * 0.18, 1.12, 0.72, 0.7).add(ball(0.013, 6, 5), 'matte', GD, s * 0.125, 0.575, 0.188));
     for (const [x, y, z, r] of [[0.16, 0.5, 0.19, 0.011], [0.19, 0.46, 0.165, 0.008], [-0.19, 0.4, 0.165, 0.01], [0.09, 0.7, 0.07, 0.009]]) R.add(ball(r, 5, 4), 'matte', GD, x, y, z);
     for (const [x, y, z, l, a] of [[0.1, 0.505, 0.243, 0.075, 0.7], [0.127, 0.485, 0.23, 0.055, 0.7]]) R.add(box(0.008, l, 0.008, 0.002), 'matte', 0xd9b393, x, y, z, -0.1, 0.4, a);   // arr over vommen
     // oransje krigsmaling på mage, bryst, rygg og armer (Aron 23.12): [vinkel rundt kroppen (0 = foran), høyde] langs hvert strøk
@@ -701,7 +697,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     }
     // leggene er surret med skinn og pels
     for (const n of ['legL', 'legR']) { R.on(n); for (let k = 0; k < 3; k++) R.add(ring(0.066 - k * 0.003, 0.01, 5, 14), 'matte', k % 2 ? 0x8a6a45 : C.leather, 0, -0.17 - k * 0.028, 0.006, PI / 2 + (k % 2 ? 0.2 : -0.2)); for (let k = 0; k < 8; k++) { const a = k * PI / 4; R.add(cone(0.026, 0.07, 5), 'matte', k % 2 ? F1 : F2, Math.sin(a) * 0.062, -0.265, Math.cos(a) * 0.062, PI - Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35, 1.1, 1, 0.7); } }
-    R.on('weapon'); if (up) warClub(R); else club(R); R.joints.weapon.r = [PI / 2.3, 0, 0]; R.joints.weapon.s = up ? 0.8 : 1.15;
+    R.on('weapon'); if (up) warClub(R); else club(R); R.joints.weapon.r = [PI / 2.3, 0, 0]; R.joints.weapon.s = (up ? 0.8 : 1.15) / 1.1;   // figuren er 10 % større, klubba like stor som før (Aron 23.12)
     return { R, anim: 'sword' };
   };
   DEF.flamepriest = up => {

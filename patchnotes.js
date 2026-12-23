@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 16:55', title: 'Ogre and Pit Fiend touch-up', items: [
+    ['Ogre', '10% larger with the same club, and a smooth neck. Looks only.'],
+    ['Pit Fiend', 'Calmer horns with fewer spikes and less lava.']
+  ] },
   { v: '23.12 16:52', title: 'Higher flight, hotter fire', items: [
     ['Flying units', 'Fly twice as high. Range is unchanged.'],
     ['Dragon', '15% smaller, and dark red instead of black when upgraded.'],
