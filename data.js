@@ -83,12 +83,12 @@ var DATA = {
       hp: 300, dmg: 245, cd: 4.21, range: 15, speed: 1.8, size: 1.0, model: 'marksman', art: 'art/marksman-crossbow2.jpg',
       techs: [{ id: 'opening', name: 'Opening Shot', desc: 'The first shot each Marksman fires at a new target deals +100% damage', firstShot: 1 }] },
     owl: { name: 'Great Eagle', role: 'Flying melee DPS (attacks flying units first, +50% damage vs flying)', dmgType: 'Physical', armor: 'Light', cost: 300, flying: true,
-      hp: 525, dmg: 54, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, huntsFlying: true, model: 'owl', art: 'art/greateagle-grip.jpg',
+      hp: 525, dmg: 54, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, huntsFlying: true, model: 'owl', art: 'art/greateagle-claws.jpg',
       techs: [{ id: 'vanish', name: 'Vanish', desc: 'At 25% HP the eagle fades and regains 60% of its HP: all enemies lose it as a target and cannot pick it for 5 s. Once per battle', vanish: 0.25, vanishDur: 5, vanishHeal: 0.6 }] },
 
     // ---- Ash Order ----
     cinderknight: { name: 'Cinder Knight', role: 'Tank (thorns: melee attackers take 30% back)', dmgType: 'Spell', armor: 'Heavy', magicArmor: true, cost: 300, xpMult: 1.5,
-      hp: 860, dmg: 22, cd: 1.0, range: 0.9, speed: 1.9, size: 1.0, thorns: 0.3, model: 'cinderknight', art: 'art/cinderknight-shield.jpg',
+      hp: 860, dmg: 22, cd: 1.0, range: 0.9, speed: 1.9, size: 1.0, thorns: 0.3, model: 'cinderknight', art: 'art/cinderknight-crest.jpg',
       techs: [{ id: 'sunder', name: 'Sunder Armor', desc: 'Enemies within 5 squares lose all their armor. Melee attackers take 90% of their damage back', sunder: 5, thorns: 0.9 }] },
     // Ogre: stor og treg, svinger en kølle som treffer flere fiender rundt målet
     ogre: { name: 'Ogre', role: 'Melee AoE DPS', dmgType: 'Physical', armor: 'Medium', cost: 400,

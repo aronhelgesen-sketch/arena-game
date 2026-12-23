@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 00:15', title: 'Main menu and card pictures', items: [
+    ['Main menu', 'Play 1 vs 1, Find 1 vs 1 and Find 2 vs 2 are side by side at the top.'],
+    ['Great Eagle, Cinder Knight', 'The pictures on the cards match the size of the others.'],
+  ] },
   { v: '24.12 00:11', title: 'New Gargoyle picture', items: [
     ['Gargoyle', 'Another new picture on the unit card, lighter and easier to see.'],
   ] },

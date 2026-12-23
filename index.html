@@ -310,6 +310,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 .ov h1{font-size:clamp(42px,6.5vw,66px);font-weight:600;line-height:1.05;letter-spacing:.14em;margin-right:-.14em;text-transform:uppercase;color:#e6c27a;padding-bottom:.12em}
 .ver{margin:2px 0 8px;font-size:14px}
 .hero .play{flex-direction:column;align-items:center}.hero .play button{width:min(236px,100%);margin:0}
+.hero .play .top3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(620px,100%)}.hero .play .top3 button{width:100%}
 .hero .sub{margin:0 auto 16px;color:#c9ccd1}
 .play{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .play button{min-height:54px!important;font-size:18px;padding:0 12px!important}
@@ -337,7 +338,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
  #dmg{width:96px;padding:6px 7px;top:8px}#dmg h3{font-size:16.5px}.dr{gap:5px;margin-bottom:4px}.dr i{width:26px;height:26px}.dr b{font-size:13px}.dr u{height:4px}
  #view:has(#sel[style*=block]) #dmg{visibility:hidden}
  #info{padding:8px 12px}#info h2{font-size:24px}#sel,#unlock{padding:10px}
- .ov{padding:8px}.hero .play button{width:min(236px,100%)}.hero::before{width:44px;height:44px}#shop{padding-top:12px}
+ .ov{padding:8px}.hero .play button{width:min(236px,100%)}.hero .play .top3{gap:6px}.hero .play .top3 button{width:100%;font-size:15px;padding:0 4px!important;white-space:nowrap}.hero .play .top3 #bGo::before{display:none}.hero::before{width:44px;height:44px}#shop{padding-top:12px}
 }
 
 .xp i{background:#c9942b}
@@ -395,10 +396,12 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
       <p class="ver" id="ver"></p>
       <p class="sub">Two armies, one battlefield. Spend gold on squads, place them in your half, and watch both armies fight on their own. Your squads stay for the whole match and come back at full health every round.</p>
       <div class="play">
-        <button id="bGo" class="primary">Play 1 vs 1</button>
+        <div class="top3">
+          <button id="bGo" class="primary">Play 1 vs 1</button>
+          <button id="bQ1">Find 1 vs 1</button>
+          <button id="bQ2">Find 2 vs 2</button>
+        </div>
         <button id="bGo2">2 vs 2 with AI teammate</button>
-        <button id="bQ1">Find 1 vs 1 match</button>
-        <button id="bQ2">Find 2 vs 2 match</button>
         <button id="bToNet">Play with friends</button>
         <button id="bRates">Win rates</button>
         <button id="bPatch">Patch notes</button>
@@ -496,16 +499,16 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "24.12 00:11";</script>
-<script src="data.js?v=1798067510"></script>
-<script src="sim.js?v=1798067510"></script>
-<script src="battle.js?v=1798067510"></script>
+<script>var GAME_VERSION = "24.12 00:15";</script>
+<script src="data.js?v=1798067707"></script>
+<script src="sim.js?v=1798067707"></script>
+<script src="battle.js?v=1798067707"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1798067510"></script>
-<script src="patchnotes.js?v=1798067510"></script>
-<script src="stats.js?v=1798067510"></script>
-<script src="models.js?v=1798067510"></script>
-<script src="game.js?v=1798067510"></script>
+<script src="net-web.js?v=1798067707"></script>
+<script src="patchnotes.js?v=1798067707"></script>
+<script src="stats.js?v=1798067707"></script>
+<script src="models.js?v=1798067707"></script>
+<script src="game.js?v=1798067707"></script>
 </body>
 </html>
