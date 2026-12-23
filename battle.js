@@ -309,19 +309,21 @@ function tooClose(a, t) { return !!a.def.minRange && !t.castle && d2(a, t) < a.d
 function canHit(a, t) { return !t.flying || a.flying || (a.range >= 2 && !a.def.groundOnly); }   // flyvende kan treffes av ranged og av andre flyvende (f.eks. Great Owl i nærkamp)
 // XP: 50 % til den som drepte, 50 % delt på alle andre som skadet målet.
 // Drept av en effekt (eksplosjon eller thorns): XP deles likt på alle overlevende squads på drapssiden.
+// Tanks gjør lite skade og fikk minst XP av alle, så de får litt ekstra: xpMult i data.js (Aron 23.12)
+function addXp(p, xp) { p.xp = (p.xp || 0) + xp * (DATA.units[p.type].xpMult || 1); }
 Battle.prototype.giveXp = function (t, src, effect) {
   if (!t.share) return;
   var xp = xpValue(t.type, t.level) * t.share, side = src.side;
   if (effect) {
     var alive = [];
     this.entities.forEach(function (e) { if (e.alive && e.side === side && alive.indexOf(e.place) < 0) alive.push(e.place); });
-    alive.forEach(function (p) { p.xp = (p.xp || 0) + xp / alive.length; });
+    alive.forEach(function (p) { addXp(p, xp / alive.length); });
     return;
   }
   var killer = src.place, assists = (t.hitBy || []).filter(function (p) { return p !== killer; });
-  if (!assists.length) { killer.xp = (killer.xp || 0) + xp; return; }
-  killer.xp = (killer.xp || 0) + xp / 2;
-  assists.forEach(function (p) { p.xp = (p.xp || 0) + xp / 2 / assists.length; });
+  if (!assists.length) { addXp(killer, xp); return; }
+  addXp(killer, xp / 2);
+  assists.forEach(function (p) { addXp(p, xp / 2 / assists.length); });
 };
 // Etter kampen: squads med nok XP går opp i rank (kan bli flere ranks på én gang)
 Battle.prototype.rankUps = function () {
