@@ -3,6 +3,7 @@
 
 var ARENA = {
   cols: 24, rows: 10, cell: 1,          // utplasseringssone per spiller: 24 x 10 ruter à 1 x 1 meter, én figur per rute (Aron 22.12: prøvde 36, gikk tilbake til 24)
+  cols1v1: 24, cols2v2: 18,             // ruter i bredden per spiller. 2 mot 2 er 36 totalt (Aron 23.12, var 48)
   width: 24, depth: 35,                 // hele slagmarken i meter
   // Borger (Aron 22.12): når en side av banen er ryddet, angriper figurene der motstanderens borg.
   castleHp: function (round) { return 600 + 500 * round; },   // vokser med rundene, fordi hærene gjør det (x antall spillere på laget)
@@ -54,8 +55,8 @@ function allUnits() { var out = []; DATA.factions.forEach(function (f) { out = o
 // Units som kan velges som første unit (tårn som står stille kan ikke holde stand alene)
 function startChoices() { return allUnits().filter(function (id) { return DATA.units[id].speed > 0; }); }
 
-// 1 mot 1 eller 2 mot 2: i 2 mot 2 får hver spiller sin egen halvdel av lagets sone, og slagmarken blir dobbelt så bred
-function setPlayersPerSide(n) { ARENA.perSide = n; ARENA.width = ARENA.cols * ARENA.cell * n; }
+// 1 mot 1 eller 2 mot 2: i 2 mot 2 får hver spiller sin egen halvdel av lagets sone, og slagmarken blir 36 ruter bred
+function setPlayersPerSide(n) { ARENA.perSide = n; ARENA.cols = n === 2 ? ARENA.cols2v2 : ARENA.cols1v1; ARENA.width = ARENA.cols * ARENA.cell * n; }
 
 function Army(side, startUnit, slot) {
   this.side = side;                     // lag: 0 = nederst, 1 = øverst

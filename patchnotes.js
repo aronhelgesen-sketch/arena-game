@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 20:45', title: 'Narrower 2v2 field', items: [
+    ['2v2', 'The field is 36 squares wide instead of 48, so each player has 18. 1v1 is unchanged.'],
+  ] },
   { v: '23.12 20:03', title: 'Same speed for everyone online', items: [
     ['Online', 'The speed buttons are gone in online matches. Battles still speed up on their own near the end.'],
   ] },
