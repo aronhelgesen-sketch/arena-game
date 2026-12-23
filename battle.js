@@ -527,7 +527,7 @@ Battle.prototype.step = function (dt) {
         this.hitCastle(e, t3, e.dmg * (e.def.castleMult || 1));
         continue;
       }
-      // Giant Slayer (Greatsword-tech): hvert tredje slag gjør i tillegg en andel av målets maks-HP i skade
+      // Giant Slayer (Greatsword-tech): slagene (hvert maxHpEvery-te) gjør i tillegg en andel av målets maks-HP i skade
       var bonus = 0;
       if (e.tech.maxHpHit && ++e.swings % e.tech.maxHpEvery === 0) { bonus = t3.maxHp * e.tech.maxHpHit; this.events.push({ k: 'giant', from: e, to: t3, x: t3.x, z: t3.z, n: Math.round(bonus) }); }
       if (e.def.splash) {

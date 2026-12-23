@@ -1547,14 +1547,14 @@ const POSES = {
   // Greatsword: vannrett hugg fra siden. Armene holdes ut foran (x), og hele hugget er en sving rundt kroppen (y = armens vri, twist = overkroppen).
   // hx (0-1): hvor mye klingen legges i forlengelsen av armene, altså vannrett når armene er strakt ut. Hugget går fra høyre side til venstre.
   great: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -1.45, y: -1.25, z: 0, hx: 1, twist: -0.75, lean: -0.04 }, strike: { x: -1.45, y: 1.2, z: 0, hx: 1, twist: 0.75, lean: 0.12 } },
-  // Slayer med Giant Slayer: hvert tredje slag er et stikk rett fram. Sverdet trekkes tilbake langs siden, så støtes det fram med hele kroppen.
+  // Slayer med Giant Slayer: hvert slag gir ekstra skade (gyllent skjær), og hvert tredje er et stikk rett fram. Sverdet trekkes tilbake langs siden, så støtes det fram med hele kroppen.
   // out = hvor langt armene skyves fram fra skuldrene, step = hvor langt figuren går fram (minus = tilbake)
   stab: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -1.3, y: 0.7, z: 0, hx: 1, twist: -0.7, lean: -0.12, out: -0.42, step: -0.4 }, strike: { x: -1.5, y: -0.45, z: 0, hx: 1, twist: 0.45, lean: 0.24, out: 0.1, step: 0.22 } }
 };
 const ease = t => t * t * (3 - 2 * t), easeIn = t => t * t * t;
 function mixPose(a, b, f) { const m = k => (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * f; return { x: m('x'), y: m('y'), z: m('z'), hx: m('hx'), twist: m('twist'), lean: m('lean'), out: m('out'), step: m('step') }; }
 function swordAnim(model, e, dt) {
-  const ud = model.userData, every = e.tech && e.tech.maxHpEvery, foe = every && !(e.target && e.target.castle); let P = POSES[ud.anim] || POSES.sword;
+  const ud = model.userData, every = e.tech && e.tech.maxHpHit && 3, foe = every && !(e.target && e.target.castle); let P = POSES[ud.anim] || POSES.sword;
   if (ud.st === undefined) ud.st = 9;
   if (e.atk > (ud.prevAtk || 0) + 0.01) { ud.st = 0; ud.alt = !ud.alt; }     // nytt angrep startet akkurat nå (Berserker veksler mellom øksene)
   ud.prevAtk = e.atk; ud.st += dt;
