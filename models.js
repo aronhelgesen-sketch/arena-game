@@ -572,17 +572,47 @@ window.ArenaModels = (() => {
     R.joint('head', 'body', 0, y + T0 * o.headY, L * 0.52);
     return { R, y };
   }
-  // Pelsdotter langs ryggen og halsen
-  function tufts(R, n, fn, a, b) { for (let k = 0; k < n; k++) { const [x, y, z, rx, rz, s] = fn(k); R.add(plate(leafShape(0.05, 0.16), 0.012, 0.007), 'matte', k % 2 ? a : b, x, y, z, rx, 0, rz, s); } }
+  // Pelstust: en smal, bøyd pigg. a = vinkel rundt ryggraden (0 = rett opp), lean = hvor mye den ligger bakover.
+  function furSpike(R, x, y, z, a, lean, len, w, col, tip) {
+    const e = new T.Euler().setFromQuaternion(new T.Quaternion().setFromAxisAngle(new V3(0, 0, 1), -a).multiply(new T.Quaternion().setFromAxisAngle(new V3(1, 0, 0), -lean)));
+    R.add(tube([[0, -0.02, 0], [0, len * 0.5, len * 0.1], [0, len, -len * 0.06]], [w, w * 0.8, 0.002], 5, 4), 'matte', col, x, y, z, e.x, e.y, e.z, 1.25, 1, 0.7, { tip });
+  }
   DEF.wolf = () => {
-    const f = 0x7e8794, d = 0x3a3f48, li = 0xc3c6c6, { R, y } = beast({ fur: f, dark: d, len: 0.78, w: 0.15, h: 0.31, girth: 0.15, leg: 0.036, headY: 1.35, scale: 1.12 });
-    // man, hale og lys buk
-    R.on('body').add(ball(0.13, 12, 8), 'matte', li, 0, y - 0.01, 0.24, 0, 0, 0, 0.95, 1.1, 0.9);
-    tufts(R, 22, k => { const a = (k % 11 - 5) * 0.36, row = k < 11 ? 0 : 1; return [Math.sin(a) * 0.12, y + 0.04 + Math.cos(a) * 0.12, 0.36 - row * 0.14, -1.25 - Math.cos(a) * 0.35, -a, 1.05]; }, f, d); tufts(R, 7, k => [0, y + 0.13, 0.12 - k * 0.075, -1.15, 0, 0.8], d, f);
-    R.add(tube([[0, y + 0.02, -0.38], [0, y + 0.05, -0.52], [0, y - 0.06, -0.68], [0, y - 0.1, -0.78]], [0.04, 0.075, 0.06, 0.006], 9, 12), 'matte', f, 0, 0, 0, 0, 0, 0, 1, 1, 1, { tip: f }).add(ring(0.118, 0.026, 6, 18), 'team', C.W, 0, y + 0.075, 0.33, 0.35).add(gem(0.028, 1.2), 'metal', C.gold, 0, y - 0.045, 0.4);
-    R.on('head').add(ball(0.105, 14, 10), 'matte', f, 0, 0, 0.03, 0, 0, 0, 0.98, 0.92, 1.1).add(box(0.085, 0.07, 0.17, 0.028, 1), 'matte', li, 0, -0.022, 0.155).add(box(0.066, 0.028, 0.13, 0.012), 'matte', d, 0, -0.072, 0.135, 0.18).add(ball(0.024, 8, 6), 'matte', 0x15110f, 0, 0.012, 0.245).add(box(0.05, 0.03, 0.15, 0.012), 'matte', d, 0, 0.022, 0.13, 0.12);
-    S2(s => { R.add(ball(0.056, 8, 6), 'matte', li, s * 0.065, -0.03, 0.05, 0, 0, 0, 0.7, 1.1, 1).add(plate(mirror([[0, 0.13], [0.042, 0.0]].reverse()), 0.022, 0.008), 'matte', d, s * 0.063, 0.065, -0.005, -0.15, s * 0.3, -s * 0.18).add(gem(0.017, 0.75), 'glow', 0xffc53a, s * 0.052, 0.03, 0.118); for (let k = 0; k < 3; k++) R.add(cone(0.0085, 0.036 - k * 0.006, 5), 'matte', C.white, s * 0.034, -0.066, 0.225 - k * 0.035, PI); });
-    return { R, swing: 'head', anim: 'bear', beast: true, hip: [0, 0.35, -0.78 * 0.34] };
+    const f = 0x474a4f, d = 0x303236, li = 0x757a81, tip = 0x55595f, H = 0.35, L = 0.8, y = 0.47, R = new Rig();
+    R.joint('body', 'root', 0, 0, 0, 0, 0, 0, 1.08).joint('legs', 'root', 0, 0, 0, 0, 0, 0, 1.08);
+    // bein: kraftige skuldre og lår, smale legger, store poter med klør
+    [['legA', -1, 1], ['legB', 1, 1], ['legC', -1, -1], ['legD', 1, -1]].forEach(([n, sx, sz]) => {
+      R.joint(n, 'legs', sx * 0.1, H + 0.04, sz * L * 0.34);
+      if (sz > 0) R.add(tube([[-sx * 0.01, 0.1, -0.02], [sx * 0.012, -0.06, -0.02], [sx * 0.012, -0.2, 0.01], [sx * 0.01, -H - 0.01, 0.0]], [0.075, 0.066, 0.036, 0.032], 8, 10), 'matte', f);
+      else R.add(tube([[-sx * 0.015, 0.09, 0.03], [sx * 0.012, -0.05, 0.055], [sx * 0.012, -0.17, -0.055], [sx * 0.01, -0.22, -0.075], [sx * 0.01, -H - 0.01, -0.01]], [0.08, 0.082, 0.036, 0.03, 0.03], 8, 12), 'matte', f);
+      furSpike(R, sx * 0.02, sz > 0 ? -0.1 : -0.02, sz > 0 ? -0.06 : -0.03, sx * 0.5, 2.3, 0.1, 0.022, d, f);
+      R.add(box(0.088, 0.045, 0.12, 0.018), 'matte', d, sx * 0.01, -H - 0.015, 0.03);
+      for (let k = -1; k < 2; k++) R.add(cone(0.011, 0.05, 5), 'matte', C.bone, sx * 0.01 + k * 0.028, -H - 0.02, 0.105, PI / 2 + 0.35);
+    });
+    // kropp: dyp brystkasse, smal midje og høye skuldre
+    R.on('body').add(tube([[0, y + 0.02, -0.42], [0, y + 0.035, -0.27], [0, y + 0.045, -0.06], [0, y + 0.03, 0.17], [0, y + 0.06, 0.34], [0, y + 0.13, 0.45]], [0.06, 0.122, 0.105, 0.165, 0.15, 0.095], 14, 20), 'matte', f, 0, 0, 0, 0, 0, 0, 0.92, 1, 1);
+    // man i fire rader, lengst øverst, og en bust langs hele ryggen
+    [[0.4, 0.125, 0.17], [0.31, 0.145, 0.2], [0.21, 0.15, 0.2], [0.11, 0.135, 0.17]].forEach(([z, r, l], row) => {
+      const n = row % 2 ? 8 : 9; for (let k = 0; k < n; k++) { const a = (k - (n - 1) / 2) * 0.5; furSpike(R, Math.sin(a) * r * 0.88, y + 0.08 - row * 0.012 + Math.cos(a) * r * 0.92, z, a, 1.05 + Math.abs(a) * 0.16, l * (1.1 - Math.abs(a) * 0.16), 0.036, (k + row) % 2 ? d : f, (k + row) % 2 ? f : tip); }
+    });
+    for (let k = 0; k < 8; k++) furSpike(R, (k % 2 - 0.5) * 0.03, y + 0.145 - k * 0.002, 0.04 - k * 0.055, (k % 2 - 0.5) * 0.4, 1.05, 0.13 - k * 0.005, 0.026, d, f);
+    for (let k = 0; k < 5; k++) furSpike(R, (k % 2 - 0.5) * 0.07, y - 0.085 + k * 0.012, 0.2 + k * 0.05, PI + (k % 2 - 0.5) * 0.7, 0.95, 0.11, 0.03, li, tip);   // lys brystpels
+    // buskete hale
+    R.add(tube([[0, y + 0.03, -0.4], [0, y + 0.06, -0.53], [0, y - 0.03, -0.63], [0, y - 0.13, -0.74]], [0.045, 0.075, 0.07, 0.004], 9, 12), 'matte', f, 0, 0, 0, 0, 0, 0, 1, 1, 1, { tip: d });
+    for (let k = 0; k < 9; k++) { const a = k * 2.4; furSpike(R, Math.sin(a) * 0.04, y + 0.045 - (k / 9) * 0.12 + Math.cos(a) * 0.035, -0.49 - k * 0.019, a, 1.3, 0.12, 0.028, k % 2 ? d : f, k % 2 ? f : tip); }
+    // hode: lavt og framstrakt, med åpent gap
+    R.joint('head', 'body', 0, y + 0.17, 0.47, 0.12);
+    R.add(tube([[0, -0.02, -0.08], [0, 0.015, 0.02], [0, 0.005, 0.11], [0, -0.012, 0.19], [0, -0.018, 0.275]], [0.085, 0.1, 0.075, 0.048, 0.034], 10, 14), 'matte', f, 0, 0, 0, 0, 0, 0, 1.08, 0.95, 1);
+    R.add(box(0.05, 0.026, 0.2, 0.011), 'matte', d, 0, 0.035, 0.165, 0.16).add(ball(0.023, 8, 6), 'matte', 0x0d0c0c, 0, 0.0, 0.283, 0, 0, 0, 1.15, 0.85, 0.9);
+    R.add(box(0.062, 0.024, 0.17, 0.01), 'matte', d, 0, -0.098, 0.16, 0.42).add(box(0.044, 0.012, 0.15, 0.005), 'matte', 0x7d1f1f, 0, -0.082, 0.165, 0.42).add(box(0.05, 0.05, 0.08, 0.01), 'matte', 0x3a0d0d, 0, -0.05, 0.085);
+    S2(s => {
+      R.add(plate(mirror([[0, 0.17], [0.03, 0.08], [0.046, 0.0]].reverse()), 0.022, 0.008), 'matte', d, s * 0.066, 0.075, -0.015, -0.45, s * 0.35, -s * 0.22).add(plate(mirror([[0, 0.11], [0.024, 0.0]].reverse()), 0.012, 0.004), 'matte', li, s * 0.066, 0.085, 0.004, -0.45, s * 0.35, -s * 0.22);
+      R.add(gem(0.025, 0.6), 'glow', 0xffb020, s * 0.062, 0.042, 0.118, 0, s * 0.6, s * 0.45).add(box(0.07, 0.016, 0.034, 0.006), 'matte', d, s * 0.05, 0.073, 0.1, 0.3, s * 0.3, s * 0.42);   // skrå bryn gir et sint blikk
+      R.add(cone(0.0125, 0.062, 6), 'matte', C.white, s * 0.03, -0.062, 0.252, PI).add(cone(0.011, 0.05, 6), 'matte', C.white, s * 0.024, -0.1, 0.228, 0.25);
+      for (let k = 0; k < 3; k++) R.add(cone(0.009, 0.032, 5), 'matte', C.white, s * (0.036 + k * 0.005), -0.052, 0.215 - k * 0.032, PI);
+      for (let k = 0; k < 3; k++) furSpike(R, s * 0.075, 0.0 - k * 0.035, 0.03 - k * 0.012, s * (1.45 + k * 0.4), 1.0, 0.12 - k * 0.012, 0.028, k % 2 ? f : li, tip);
+    });
+    return { R, swing: 'head', anim: 'bear', beast: true, hip: [0, 0.38, -L * 0.34] };
   };
   DEF.barkbear = () => {
     const f = 0x6a452a, d = 0x2c1c12, { R, y } = beast({ fur: f, dark: d, len: 0.92, w: 0.3, h: 0.27, girth: 0.28, leg: 0.074, headY: 0.55, scale: 1.12 });
