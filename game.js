@@ -48,6 +48,7 @@ const oppName = () => G.online ? 'Your friend' : 'The AI';
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85 }, o));
 
 // Myk rund lysflekk (brukes til glød, gnister og røyk)
+const FLY = 2.4, AIRY = FLY + 0.3;   // flyhøyde, og midt på en flygende figur der skudd treffer (dobbel høyde, Aron 23.12)
 const glowTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
   const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -1400,7 +1401,7 @@ function createMesh(e) {
   blob.scale.setScalar(scale * (e.flying ? 0.9 : 1.1));
   const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: mine(e) ? COLORS.you : COLORS.foe, transparent: true, opacity: 0.9, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.055; ring.scale.setScalar(scale); root.add(ring); root.userData.ring = ring;
-  const top = (e.type === 'watchtower' ? 2.4 : e.type === 'catapult' ? (model.userData.sling ? 2.1 : 1.5) : 1.45) * scale + 0.35 + (e.flying ? 1.2 : 0);   // HP-baren godt over hodet (Aron: mer synlig)
+  const top = (e.type === 'watchtower' ? 2.4 : e.type === 'catapult' ? (model.userData.sling ? 2.1 : 1.5) : 1.45) * scale + 0.35 + (e.flying ? FLY : 0);   // HP-baren godt over hodet (Aron: mer synlig)
   const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTex[e.dmgType], depthWrite: false }));
   icon.scale.setScalar(0.34); icon.position.y = top + 0.22; if (SHOW_TYPE_ICONS && !e.by) root.add(icon);
   const hb = new THREE.Group(); hb.position.y = top;
@@ -1471,9 +1472,9 @@ function syncMeshes(dt, t) {
       if (!m) { m = createMesh(e); m.userData.looks = looks; meshes.set(key, m); }
       // tunge skapninger beveger seg rolig. Flygende løftes i takt med hvert vingeslag.
       const slow = m.userData.model.userData.slow, flapT = t * 18 * (slow || 1) + (slow ? parseInt(e.pid) || 0 : 0) * 1.7;
-      const fy = e.flying ? 1.2 + (slow ? Math.cos(flapT) * 0.13 : Math.sin(t * 4 + e.x) * 0.12) : stepY(e.x, e.z), gy = e.flying ? stepY(e.x, e.z) : fy;
+      const fy = e.flying ? FLY + (slow ? Math.cos(flapT) * 0.13 : Math.sin(t * 4 + e.x) * 0.12) : stepY(e.x, e.z), gy = e.flying ? stepY(e.x, e.z) : fy;
       m.position.set(ox + e.x, fy, e.z);
-      m.userData.blob.position.y = 0.045 + gy - fy; m.userData.blob.material.opacity = 1; m.userData.blob.visible = e.alive || e.holdT > 0;
+      m.userData.blob.position.y = 0.045 + gy - fy; m.userData.ring.position.y = 0.055 + gy - fy; m.userData.blob.material.opacity = 1; m.userData.blob.visible = e.alive || e.holdT > 0;
       const model = m.userData.model;
       if (e.held) { const s = dt * playSpeed(); if (e.holdT > 0) e.holdT -= s; else e.fallT += s; }
       const up = e.alive || e.holdT > 0, gone = up ? 0 : e.held ? e.fallT : e.deadT || 0;   // up: står fortsatt (også når et skudd som feller den, er på vei)
@@ -1630,7 +1631,7 @@ const TALON = {
 };
 function mixTalon(a, b, f) { const o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * f; return o; }
 function talonAnim(model, e, dt) {
-  const ud = model.userData, P = TALON, HIT = 0.1, HOLD = 0.1, PUSH = 0.16, BACK = 0.2, WIND = 0.32;
+  const ud = model.userData, P = TALON, HIT = 0.13, HOLD = 0.1, PUSH = 0.24, BACK = 0.16, WIND = 0.26;
   if (ud.st === undefined) ud.st = 9;
   if (e.atk > (ud.prevAtk || 0) + 0.01) ud.st = 0;
   ud.prevAtk = e.atk; ud.st += dt;
@@ -1645,7 +1646,7 @@ function talonAnim(model, e, dt) {
     p = mixTalon(P.fly, P.rise, fighting ? ease(Math.max(0, Math.min(1, 1 - e.cdT / WIND))) : 0);
   }
   const air = e.target && e.target.flying, fc = e.face || 0;
-  model.position.x = Math.sin(fc) * p.out; model.position.z = Math.cos(fc) * p.out; model.position.y += p.y * (air && p.y < 0 ? 0.15 : 1);   // mot flygende stuper den ikke ned
+  model.position.x = Math.sin(fc) * p.out; model.position.z = Math.cos(fc) * p.out; model.position.y += p.y * (p.y >= 0 ? 1 : air ? 0.15 : (FLY - 0.6) / 0.6);   // mot flygende stuper den ikke ned
   if (ud.body) ud.body.rotation.x = p.tilt;
   if (ud.claws) ud.claws.rotation.x = p.claw;
   if (ud.head) ud.head.rotation.x = p.head;
@@ -1848,7 +1849,7 @@ function healFx(a, to, n) {
   // HP-baren: vis den også når uniten ikke tar skade
   for (const [id, m] of meshes) if (m && id.startsWith(to.id + ':')) { const ud = m.userData; if (!(ud.healB > 0)) ud.healFrom = Math.max(0, (to.hp - (n || 0)) / to.maxHp); ud.healB = HEALBAR; }
   const am = meshes.get(a.id + ':' + (a.level || 0) + ':' + (a.growth || 0)); if (am) { const u = am.userData.model.userData; if (u.swing) u.healT = 0; }
-  const k = Math.max(0.8, (to.def ? to.def.size : 1) * 1.15), y0 = () => to.flying ? 0.9 : stepY(to.x, to.z), add = (o, life, upd) => { o.userData.keep = true; scene.add(o); fx.push({ o, t: 0, life, upd: (f, p) => { o.position.x = to.x; o.position.z = to.z; upd(p); } }); };
+  const k = Math.max(0.8, (to.def ? to.def.size : 1) * 1.15), y0 = () => to.flying ? FLY - 0.3 : stepY(to.x, to.z), add = (o, life, upd) => { o.userData.keep = true; scene.add(o); fx.push({ o, t: 0, life, upd: (f, p) => { o.position.x = to.x; o.position.z = to.z; upd(p); } }); };
   // lyssøylen: strålene faller ned, blir stående et øyeblikk og blekner
   const ray = new THREE.Mesh(rayGeo, new THREE.MeshBasicMaterial({ map: rayTex, color: 0xa6ffab, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   add(ray, 0.95, p => { const q = Math.min(1, p * 5); ray.position.y = y0() + (1 - q) * 1.6; ray.scale.set(k * (1.35 + p * 0.15), 3.6, k * (1.35 + p * 0.15)); ray.rotation.y = p * 1.2; ray.material.opacity = q * Math.min(1, (1 - p) * 1.8); });
@@ -1884,8 +1885,8 @@ function eyeLaser(a, ev) {
   const mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false }), up = !!(a.tech && a.tech.id), C = up ? { core: 0x60ff40, glow: 0x10e010, flash: 0x30ff20, hit: 0x50ff38, a: 0xa0ff80, b: 0x0a9a10 } : { core: 0xff3a28, glow: 0xff0804, flash: 0xff2010, hit: 0xff3018, a: 0xff7050, b: 0xb00404 }, core = mat(C.core, 1), glow = mat(C.glow, 0.6), g = new THREE.Group(), th = up ? 1.35 : 1;   // Burning Gaze: grønn og litt tykkere
   const beams = [-1, 1].map(s => { const b = new THREE.Group(), c = new THREE.Mesh(beamGeo, core), h = new THREE.Mesh(beamGeo, glow); c.scale.set(0.014 * th, 1, 0.014 * th); h.scale.set(0.055 * th, 1, 0.055 * th); b.add(c, h); b.userData.s = s; g.add(b); return b; });
   const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), d = new THREE.Vector3(); scene.add(g);
-  const eye = (s, v) => { if (mz) { mz.updateWorldMatrix(true, false); return mz.localToWorld(v.set(s * 0.046, 0, 0)); } return v.set(a.x + s * 0.05, 1.9, a.z); };
-  const aim = v => v.set(to ? to.x : ev.x, to && to.flying ? 1.5 : 0.6, to ? to.z : ev.z);
+  const eye = (s, v) => { if (mz) { mz.updateWorldMatrix(true, false); return mz.localToWorld(v.set(s * 0.046, 0, 0)); } return v.set(a.x + s * 0.05, FLY + 0.7, a.z); };
+  const aim = v => v.set(to ? to.x : ev.x, to && to.flying ? AIRY : 0.6, to ? to.z : ev.z);
   eye(0, p0); aim(p1); flash(p0.x, p0.y, p0.z, C.flash, 0.5, 0.5); flash(p1.x, p1.y, p1.z, C.flash, 0.7, 0.7); hitSparks(p1.x, p1.y, p1.z, C.hit, a.dmgType);
   fx.push({ o: g, t: 0, life: 0.28, upd: (f, p) => {
     aim(p1); const w = (p < 0.15 ? p / 0.15 : 1 - (p - 0.15) / 0.85) * (0.9 + Math.random() * 0.2);
@@ -1953,7 +1954,7 @@ function comets(a, ev) {
   fx.push({ o: rune, t: 0, life: FALL + 0.4, upd: (f, p) => { f.o.rotation.z = p * 1.2; f.o.scale.setScalar(R * (0.7 + 0.3 * Math.min(1, p * 4))); f.o.material.opacity = Math.min(1, p * 5) * Math.min(1, (1 - p) * 2.5); } });
   const side = Math.random() < 0.5 ? -1 : 1;
   for (let k = 0; k < 3; k++) {
-    const big = k === 0, q0 = Math.random() * 6.28, off = big ? 0 : R * 0.65, x1 = tx + Math.cos(q0) * off, z1 = tz + Math.sin(q0) * off, y1 = air ? 1.5 : 0.15, sz = big ? 1.5 : 0.7;
+    const big = k === 0, q0 = Math.random() * 6.28, off = big ? 0 : R * 0.65, x1 = tx + Math.cos(q0) * off, z1 = tz + Math.sin(q0) * off, y1 = air ? AIRY : 0.15, sz = big ? 1.5 : 0.7;
     const x0 = x1 + side * rnd(3, 4), y0 = 11, z0 = z1 - rnd(1.5, 2.5);
     const c = new THREE.Mesh(cometGeo, new THREE.MeshBasicMaterial({ color: 0xcbb8ff })); c.scale.setScalar(sz); c.visible = false;
     const halo = new THREE.Sprite(glowMat(ARC.glow, 1)); halo.scale.setScalar(1.7); c.add(halo); scene.add(c); let px = x0, py = y0, pz = z0;
@@ -2006,14 +2007,14 @@ function flakShell(ev) {
   const a = ev.from, t = ev.to, x0 = a.x, y0 = 1.1, z0 = a.z, c = boulder(0.16); c.material = flakMat; scene.add(c); let px = x0, py = y0, pz = z0;
   flash(x0, y0 + 0.2, z0, 0xffc060, 1.4, 1.8); smoke(x0, y0 + 0.2, z0, 12, 0.7, 0x8a847c, 1.4);
   fx.push({ o: c, t: 0, life: Math.max(0.3, Math.hypot(ev.x - x0, ev.z - z0) / 16), upd: (f, q) => {
-    const tx = t.alive ? t.x : ev.x, tz = t.alive ? t.z : ev.z, x = x0 + (tx - x0) * q, y = y0 + (1.6 - y0) * q + Math.sin(q * Math.PI) * 1.4, z = z0 + (tz - z0) * q; f.o.position.set(x, y, z); f.ex = tx; f.ez = tz; ev.x = tx; ev.z = tz;
+    const tx = t.alive ? t.x : ev.x, tz = t.alive ? t.z : ev.z, x = x0 + (tx - x0) * q, y = y0 + (AIRY + 0.1 - y0) * q + Math.sin(q * Math.PI) * 1.4, z = z0 + (tz - z0) * q; f.o.position.set(x, y, z); f.ex = tx; f.ez = tz; ev.x = tx; ev.z = tz;
     for (let i = many(9); i > 0; i--) { const u = Math.random(); SPARKS.add(px + (x - px) * u, py + (y - py) * u, pz + (z - pz) * u, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(0.2, 0.45), rnd(0.16, 0.34), 0xffd080, 0xe03804, 0, 0.9); }
     px = x; py = y; pz = z;
   }, end: () => {
-    flash(ev.x, 1.7, ev.z, 0xffa040, 1.9, 2.2); burst(ev.x, 1.7, ev.z, 0xffc060, 26, 5.5, 0.5, 0.22, 3); smoke(ev.x, 1.7, ev.z, 16, 0.9, 0x2a2624, 0.3); embers(ev.x, 1.7, ev.z, 16, 0.5, 0.2);
+    flash(ev.x, AIRY + 0.2, ev.z, 0xffa040, 1.9, 2.2); burst(ev.x, AIRY + 0.2, ev.z, 0xffc060, 26, 5.5, 0.5, 0.22, 3); smoke(ev.x, AIRY + 0.2, ev.z, 16, 0.9, 0x2a2624, 0.3); embers(ev.x, AIRY + 0.2, ev.z, 16, 0.5, 0.2);
     // splintene når alle flygende fiender innen ev.r
-    ringFx(ev.x, ev.z, ev.r, 0xffa040); burst(ev.x, 1.7, ev.z, 0xffa040, 30, ev.r * 3.4, 0.45, 0.17);
-    for (let k = 0; k < 7; k++) { const an = k / 7 * 6.283 + 0.4, x = ev.x + Math.cos(an) * ev.r * 0.62, z = ev.z + Math.sin(an) * ev.r * 0.62; flash(x, 1.7, z, 0xff8a30, 0.9, 1); smoke(x, 1.7, z, 4, 0.5, 0x2a2624, 0.3); }
+    ringFx(ev.x, ev.z, ev.r, 0xffa040); burst(ev.x, AIRY + 0.2, ev.z, 0xffa040, 30, ev.r * 3.4, 0.45, 0.17);
+    for (let k = 0; k < 7; k++) { const an = k / 7 * 6.283 + 0.4, x = ev.x + Math.cos(an) * ev.r * 0.62, z = ev.z + Math.sin(an) * ev.r * 0.62; flash(x, AIRY + 0.2, z, 0xff8a30, 0.9, 1); smoke(x, AIRY + 0.2, z, 4, 0.5, 0x2a2624, 0.3); }
   } });
 }
 const flakMat = new THREE.MeshBasicMaterial({ color: 0xffb050 });
@@ -2036,12 +2037,12 @@ function arcaneBeam(ev) {
   const a = ev.from, key = a.id + ':' + (a.level || 0) + ':' + (a.growth || 0), p0 = new THREE.Vector3(a.x, 1.6, a.z), life = BEAM.grow + BEAM.hold + BEAM.fade;
   const aim = () => { const am = meshes.get(key), mz = am && am.userData.model.userData.muzzle; if (mz && a.alive) { mz.updateWorldMatrix(true, false); mz.getWorldPosition(p0); } };
   aim();
-  const p1 = new THREE.Vector3(ev.x, ev.to.flying ? 1.5 : 0.7, ev.z), d = new THREE.Vector3(), g = new THREE.Group();
+  const p1 = new THREE.Vector3(ev.x, ev.to.flying ? AIRY : 0.7, ev.z), d = new THREE.Vector3(), g = new THREE.Group();
   const mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false }), core = mat(0xffffff, 1), glow = mat(0xa070ff, 0.75), wide = mat(ARC.glow, 0.4), haze = mat(ARC.glow, 0.16);
   for (const [m, w] of [[core, 0.09], [glow, 0.24], [wide, 0.52], [haze, 0.95]]) { const b = new THREE.Mesh(beamGeo, m); b.scale.set(w, 1, w); g.add(b); }
   const orbs = [p0, p1].map((p, k) => { const o = new THREE.Sprite(glowMat(0xa070ff, 1)); o.userData.s = k ? 2 : 1.5; scene.add(o); return o; });
   scene.add(g); flash(p0.x, p0.y, p0.z, ARC.hot, 1.8, 2.4); ringFx(p1.x, p1.z, 1.1, ARC.hot);
-  for (const h of ev.hits) { const y = h.flying ? 1.5 : 0.7; flash(h.x, y, h.z, ARC.hot, 1.3, 1.2); burst(h.x, y, h.z, 0xc8b0ff, 14, 3.4, 0.6, 0.22); }
+  for (const h of ev.hits) { const y = h.flying ? AIRY : 0.7; flash(h.x, y, h.z, ARC.hot, 1.3, 1.2); burst(h.x, y, h.z, 0xc8b0ff, 14, 3.4, 0.6, 0.22); }
   let pulse = 0;
   fx.push({ o: g, t: 0, life, upd: (f, p) => {
     aim(); d.subVectors(p1, p0); const L = d.length() || 0.01, t = p * life, k = t < BEAM.grow ? t / BEAM.grow : t < BEAM.grow + BEAM.hold ? 1 : Math.max(0, 1 - (t - BEAM.grow - BEAM.hold) / BEAM.fade), w = k * (0.88 + Math.random() * 0.24);
@@ -2049,7 +2050,7 @@ function arcaneBeam(ev) {
     core.opacity = Math.min(1, k * 1.5); glow.opacity = 0.75 * k; wide.opacity = 0.4 * k; haze.opacity = 0.16 * k;
     orbs.forEach((o, n) => { o.position.copy(n ? p1 : p0); o.scale.setScalar(Math.max(0.001, o.userData.s * w)); });
     for (let i = many(L * 0.9 * k); i > 0; i--) { const u = Math.random(); SPARKS.add(p0.x + d.x * u, p0.y + d.y * u, p0.z + d.z * u, rnd(-1.1, 1.1), rnd(-0.6, 1.2), rnd(-1.1, 1.1), rnd(0.4, 1), rnd(0.12, 0.3), ARC.hot, ARC.cool, 0, 0.9); }
-    if (t >= pulse && k === 1) { pulse = t + 0.16; for (const h of ev.hits) burst(h.x, h.flying ? 1.5 : 0.7, h.z, 0xc8b0ff, 4, 2.6, 0.45, 0.18); }
+    if (t >= pulse && k === 1) { pulse = t + 0.16; for (const h of ev.hits) burst(h.x, h.flying ? AIRY : 0.7, h.z, 0xc8b0ff, 4, 2.6, 0.45, 0.18); }
   }, end: () => { [core, glow, wide, haze].forEach(m => m.dispose()); orbs.forEach(o => { scene.remove(o); o.material.dispose(); }); } });
   // glødende spor på bakken under strålen
   const x0 = a.x, z0 = a.z, gx = p1.x - x0, gz = p1.z - z0, G2 = Math.hypot(gx, gz) || 0.01, line = new THREE.Mesh(new THREE.PlaneGeometry(1, G2), new THREE.MeshBasicMaterial({ map: runeStripe, color: 0x7a44ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -2061,17 +2062,39 @@ function arcaneBeam(ev) {
 }
 // myk stripe: sterkest i midten, tynner ut mot sidene
 const runeStripe = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 4; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 64, 0); [[0, 0], [0.3, 0.25], [0.44, 0.7], [0.5, 1], [0.56, 0.7], [0.7, 0.25], [1, 0]].forEach(([p, o]) => g.addColorStop(p, `rgba(255,255,255,${o})`)); x.fillStyle = g; x.fillRect(0, 0, 64, 4); return new THREE.CanvasTexture(c); })();
+// ---------- Drageild ----------
+// En kort ildsprut ut av munnen mot målet, så lenge ildkula er på vei (Aron 23.12: kraftigere og lengre)
+function dragonBreath(a, pal, mz, tx, ty, tz) {
+  const o = new THREE.Object3D(), p0 = new THREE.Vector3(), d = new THREE.Vector3(); scene.add(o);
+  fx.push({ o, t: 0, life: 0.55, upd: (f, p) => {
+    if (mz) mz.getWorldPosition(p0); else p0.set(a.x, FLY + 0.9, a.z);
+    d.set(tx - p0.x, ty - p0.y, tz - p0.z).normalize(); const w = 1 - p * 0.7;
+    for (let i = many(13 * w); i > 0; i--) { const v = rnd(5, 11), q = 1.7; SPARKS.add(p0.x, p0.y, p0.z, d.x * v + rnd(-q, q), d.y * v + rnd(-q, q), d.z * v + rnd(-q, q), rnd(0.25, 0.55), rnd(0.35, 0.9), Math.random() < 0.35 ? pal.core : pal.hot, pal.cool, -1, 0.9); }
+  } });
+}
+// Bålet der ildkula treffer: brenner i halvannet sekund. h = 0 er bakken, ellers en flygende figur, og da drysser ilden nedover
+const BURN = 1.5;
+function dragonBurn(x, h, z, R, pal) {
+  const g = new THREE.Group(), y = h || stepY(x, z), spot = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: pal.glow, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  spot.rotation.x = -Math.PI / 2; spot.position.set(x, stepY(x, z) + 0.08, z); spot.scale.setScalar(R * 2.4); g.add(spot); scene.add(g);
+  flash(x, y + 0.5, z, pal.glow, R * 1.8, 2.6); embers(x, y + 0.3, z, 26, R * 0.5, 0.26, pal.hot, pal.cool, 2);
+  fx.push({ o: g, t: 0, life: BURN, upd: (f, p) => {
+    const w = p < 0.6 ? 1 : (1 - p) / 0.4; spot.material.opacity = (h ? 0.3 : 0.75) * w * (0.85 + 0.15 * Math.sin(f.t * 23));
+    for (let i = many((R > 1 ? 11 : 5) * w); i > 0; i--) { const q = Math.random() * 6.283, r = Math.sqrt(Math.random()) * R * 0.75, k = 1 - r / R * 0.6; SPARKS.add(x + Math.cos(q) * r, y + 0.1, z + Math.sin(q) * r, rnd(-0.2, 0.2), h ? rnd(-3, -0.6) : rnd(1.2, 3.4) * k, rnd(-0.2, 0.2), rnd(0.35, 0.8), rnd(0.4, 0.95) * k, Math.random() < 0.4 ? pal.core : pal.hot, pal.cool, -0.4, 0.9); }
+    if (Math.random() < 0.16 * w) smoke(x + rnd(-R, R) * 0.4, y + 0.6, z + rnd(-R, R) * 0.4, 1, 0.6, pal.smoke, 1);
+  }, end: () => spot.material.dispose() });
+}
 // ---------- Splitting Fire (Dragon) ----------
 // Når ildkula treffer, spretter tre mindre kuler videre i bue til hver sitt mål
 function splitFire(ev) {
-  const a = ev.from, pal = firePal(a), wait = Math.max(0.08, Math.hypot(ev.x - a.x, ev.z - a.z) / 14), y0 = ev.flying ? 1.5 : 0.4;
+  const a = ev.from, pal = firePal(a), wait = Math.max(0.08, Math.hypot(ev.x - a.x, ev.z - a.z) / 14), y0 = ev.flying ? AIRY : 0.4;
   for (const o of ev.to) {
     const p = new THREE.Mesh(projGeo, new THREE.MeshBasicMaterial({ color: pal.core })), halo = new THREE.Sprite(glowMat(pal.glow, 0.9)); halo.scale.setScalar(0.9); p.add(halo); p.visible = false; scene.add(p);
-    const y1 = o.flying ? 1.5 : 0.5, D = Math.hypot(o.x - ev.x, o.z - ev.z);
+    const y1 = o.flying ? AIRY : 0.5, D = Math.hypot(o.x - ev.x, o.z - ev.z);
     fx.push({ o: p, t: -wait, life: D / 13, upd: (f, q) => {
       if (q <= 0) return; f.o.visible = true; const x = ev.x + (o.x - ev.x) * q, y = y0 + (y1 - y0) * q + Math.sin(q * Math.PI) * 1.6, z = ev.z + (o.z - ev.z) * q; f.o.position.set(x, y, z);
       embers(x, y, z, 4, 0.08, 0.2, pal.hot, pal.cool, 0.6);
-    }, end: () => { flash(o.x, y1, o.z, pal.glow, 1.1, 1.2); burst(o.x, y1, o.z, pal.glow, 11, 3, 0.5, 0.22); embers(o.x, y1, o.z, 8, 0.3, 0.16, pal.hot, pal.cool); } });
+    }, end: () => { dragonBurn(o.x, o.flying ? y1 : 0, o.z, 0.8, pal); flash(o.x, y1, o.z, pal.glow, 1.1, 1.2); burst(o.x, y1, o.z, pal.glow, 11, 3, 0.5, 0.22); embers(o.x, y1, o.z, 8, 0.3, 0.16, pal.hot, pal.cool); } });
   }
 }
 function spawnFx(li, ev) {
@@ -2091,12 +2114,12 @@ function spawnFx(li, ev) {
     const col = new THREE.Color(CSSC[a.dmgType]);
     if (melee) {
       if (a.tech && a.tech.maxHpEvery && !(ev.to && ev.to.castle) && a.swings % a.tech.maxHpEvery === 0) { hitSparks(ev.x, 0.8, ev.z, 0xffc850, a.dmgType); return; }   // stikket har sin egen effekt (se giant)
-      if (a.type === 'owl') { const y = ev.to && ev.to.flying ? 1.5 : ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z); hitSparks(ox + ev.x, y, ev.z, 0xffe6b0, a.dmgType); return; }
+      if (a.type === 'owl') { const y = ev.to && ev.to.flying ? AIRY : ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z); hitSparks(ox + ev.x, y, ev.z, 0xffe6b0, a.dmgType); return; }
       if (a.type === 'barkbear' || a.type === 'wolfpack') { const y = ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z, a.type === 'wolfpack' ? 0.6 : 1); hitSparks(ox + ev.x, y, ev.z, 0xffd890, a.dmgType); return; }
       const s = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.3, 12, 1, 0, Math.PI), new THREE.MeshBasicMaterial({ color: col, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
       s.position.set(ox + ev.x, 0.6, ev.z); s.lookAt(camera.position); scene.add(s);
       fx.push({ o: s, t: 0, life: 0.18, upd: (f, p) => { f.o.material.opacity = 1 - p; f.o.scale.setScalar(1 + p); } });
-      hitSparks(ox + ev.x, ev.to && ev.to.flying ? 1.4 : 0.6, ev.z, a.type === 'infernal' ? FEL.glow : a.def && FIRE[a.type] ? 0xff7a20 : col.getHex(), a.dmgType);
+      hitSparks(ox + ev.x, ev.to && ev.to.flying ? AIRY - 0.1 : 0.6, ev.z, a.type === 'infernal' ? FEL.glow : a.def && FIRE[a.type] ? 0xff7a20 : col.getHex(), a.dmgType);
       if (a.type === 'cinderknight') { embers(ox + ev.x, 0.7, ev.z, 9, 0.2, 0.2, 0xffc050, 0xe02a04, 1.6); flash(ox + ev.x, 0.7, ev.z, 0xff7a20, 0.7, 0.8); }
       if (ev.splash) { ringFx(ox + ev.x, ev.z, ev.splash, 0xd8c0a0); burst(ox + ev.x, 0.15, ev.z, 0x9a8a74, 14, 2.4, 0.9, 0.55, 1, false); burst(ox + ev.x, 0.2, ev.z, 0xffe6b0, 7, 3.4, 0.45, 0.13); }
     } else {
@@ -2113,15 +2136,17 @@ function spawnFx(li, ev) {
       // Dragon skyter fra munnen og Pit Fiend fra hånda: rett fram, ingen bue
       const straight = a.type === 'dragon' || a.type === 'pitfiend';
       if (a.type === 'pitfiend') p.scale.setScalar(2);
+      if (a.type === 'dragon') p.scale.setScalar(2.4);
       const fwd = a.type === 'flamepriest' ? 0.35 : a.type === 'dragon' ? 1.1 : 0, side = a.type === 'flamepriest' ? 0.3 : 0;
       const fc = a.face || 0;
       let sx = ox + a.x + Math.sin(fc) * fwd + Math.cos(fc) * side, sz = a.z + Math.cos(fc) * fwd - Math.sin(fc) * side;
-      let sy = a.type === 'watchtower' ? 1.8 : a.type === 'catapult' ? 1.3 : a.type === 'pitfiend' ? 1.62 : a.type === 'ogre' ? 1.2 : a.type === 'flamepriest' ? 1.45 : a.type === 'dragon' ? 2.1 : a.boss ? 1.5 : 0.7;
+      let sy = a.type === 'watchtower' ? 1.8 : a.type === 'catapult' ? 1.3 : a.type === 'pitfiend' ? 1.62 : a.type === 'ogre' ? 1.2 : a.type === 'flamepriest' ? 1.45 : a.type === 'dragon' ? FLY + 0.9 : a.boss ? 1.5 : 0.7;
       // bruk den ekte posisjonen til staven / munnen hvis modellen har en
       const am = meshes.get(a.id + ':' + (a.level || 0) + ':' + (a.growth || 0)), mz = am && am.userData.model.userData.muzzle;
       if (mz) { const wp = new THREE.Vector3(); mz.updateWorldMatrix(true, false); mz.getWorldPosition(wp); sx = wp.x; sy = wp.y + 0.1; sz = wp.z; }
-      const tx = ox + ev.x, tz = ev.z, ty = ev.to && ev.to.flying ? 1.5 : 0.5;
+      const tx = ox + ev.x, tz = ev.z, ty = ev.to && ev.to.flying ? AIRY : 0.5;
       const d = Math.hypot(tx - sx, tz - sz), lob = arrow && a.tech && a.tech.rangeMult ? 0.6 + d * 0.24 : 0, arc = lob || (a.def && a.def.splash && !straight ? 2.5 : 0);   // lob: oppgraderinger som gir lengre rekkevidde sender pila i en høy bue
+      if (a.type === 'dragon') dragonBreath(a, pal, mz, tx, ty, tz);
       // munningsglimt
       const magic = a.dmgType === 'Spell' || fire;
       if (magic) { flash(sx, sy, sz, glowC, 0.8, 0.9); burst(sx, sy, sz, glowC, 4, 1.4, 0.3, 0.16, 0); }
@@ -2138,11 +2163,12 @@ function spawnFx(li, ev) {
         const o = f.o.position; trailT++;
         if (ev.pierce || ev.first) for (let i = many(3); i > 0; i--) SPARKS.add(o.x, o.y, o.z, rnd(-0.2, 0.2), rnd(-0.1, 0.3), rnd(-0.2, 0.2), rnd(0.2, 0.4), rnd(0.1, 0.22), 0xffd870, 0xff8a20, 0, 0.9);
         if (magic) {
-          for (let i = many(a.type === 'dragon' || a.type === 'pitfiend' ? 6 : 4); i > 0; i--) { const w = a.type === 'pitfiend' ? 0.2 : 0.1; SPARKS.add(o.x + rnd(-w, w), o.y + rnd(-w, w), o.z + rnd(-w, w), rnd(-0.5, 0.5), rnd(-0.2, 0.7), rnd(-0.5, 0.5), rnd(0.2, 0.55), rnd(0.12, 0.34) * (w > 0.1 ? 1.4 : 1), fire ? pal.core : glowC, fire ? pal.cool : coolOf(glowC), fire ? -1.2 : 0, 0.9); }
+          for (let i = many(a.type === 'dragon' ? 12 : a.type === 'pitfiend' ? 6 : 4); i > 0; i--) { const w = a.type === 'dragon' ? 0.26 : a.type === 'pitfiend' ? 0.2 : 0.1; SPARKS.add(o.x + rnd(-w, w), o.y + rnd(-w, w), o.z + rnd(-w, w), rnd(-0.5, 0.5), rnd(-0.2, 0.7), rnd(-0.5, 0.5), rnd(0.2, 0.55), rnd(0.12, 0.34) * (w > 0.1 ? 1.4 : 1), fire ? pal.core : glowC, fire ? pal.cool : coolOf(glowC), fire ? -1.2 : 0, 0.9); }
           if (fire && trailT % 3 === 0) smoke(o.x, o.y + 0.1, o.z, 1, 0.4, pal.smoke, 0.5);
         } else if (arc && !arrow) { smoke(o.x, o.y, o.z, 1.2, 0.32, 0x8a7a66, 0.2); if (a.type === 'mortar') embers(o.x, o.y, o.z, 1.2, 0.04, 0.13); }
         else SPARKS.add(o.x, o.y, o.z, 0, 0, 0, 0.16, 0.13, 0xfff0d0, 0xb08040, 0, 0.55);
       }, end: () => {
+        if (a.type === 'dragon') dragonBurn(tx, ev.to && ev.to.flying ? ty : 0, tz, ev.splash || 1.6, pal);
         if (ev.splash) {
           const hot = fire || a.type === 'mortar', c = hot ? pal.glow : magic ? glowC : 0xc8a070, y = ev.to && ev.to.flying ? ty : 0.3;
           ringFx(tx, tz, ev.splash, c); burst(tx, y, tz, c, 16, 3.4, 0.6, 0.28); burst(tx, y, tz, hot ? pal.core : 0xfff0d0, 7, 5, 0.45, 0.12);
@@ -2160,12 +2186,12 @@ function spawnFx(li, ev) {
     }
     flash(ev.x, 1.1, ev.z, 0xff8a3a, 1.2, 1.2); burst(ev.x, 0.15, ev.z, 0x9a8a74, 14, 3.4, 0.9, 0.5, 1, false);
   } else if (ev.k === 'wardbreak') {
-    burst(ev.e.x, ev.e.flying ? 1.6 : 0.8, ev.e.z, 0x9fd0ff, 14, 3, 0.45, 0.16);
+    burst(ev.e.x, ev.e.flying ? AIRY + 0.1 : 0.8, ev.e.z, 0x9fd0ff, 14, 3, 0.45, 0.16);
   } else if (ev.k === 'beam') {
     arcaneBeam(ev);
   } else if (ev.k === 'ricochet') {
     // Piercing Arrows: pila spretter fra den første fienden til den neste, idet den treffer
-    const ex = ox + ev.x, ez = ev.z, ey = ev.flying ? 1.5 : 0.5, tx = ox + ev.to.x, tz = ev.to.z, ty = ev.to.flying ? 1.5 : 0.5, d = Math.hypot(tx - ex, tz - ez), wait = Math.hypot(ev.from.x - ev.x, ev.from.z - ev.z) / 20;
+    const ex = ox + ev.x, ez = ev.z, ey = ev.flying ? AIRY : 0.5, tx = ox + ev.to.x, tz = ev.to.z, ty = ev.to.flying ? AIRY : 0.5, d = Math.hypot(tx - ex, tz - ez), wait = Math.hypot(ev.from.x - ev.x, ev.from.z - ev.z) / 20;
     const p = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0xffe08a })); p.userData.keep = true; p.scale.setScalar(1.5); p.visible = false;
     const h = new THREE.Sprite(glowMat(0xffb030, 0.7)); h.scale.setScalar(0.35); p.add(h); scene.add(p); const fly = Math.max(0.12, d / 16), arc = Math.min(1.2, d * 0.18), life = wait + fly; let hit = false;
     fx.push({ o: p, t: 0, life, upd: (f, q) => {
@@ -2186,16 +2212,16 @@ function spawnFx(li, ev) {
     embers(ev.x, 0.6, ev.z, 26, 0.6, 0.26, FEL.hot, FEL.cool, 2);
   } else if (ev.k === 'split') {
     // Gargoyle deler seg: steinbiter spruter der den halve figuren kommer fram
-    burst(ev.x, 1.6, ev.z, 0x8a909a, 12, 3, 0.8, 0.4, 5, false); flash(ev.x, 1.6, ev.z, 0xff2a18, 0.7, 0.7);
-    for (let k = 0; k < 3; k++) { const c = boulder(rnd(0.05, 0.11)), q = Math.random() * 6.28, v = rnd(0.8, 2); scene.add(c); fx.push({ o: c, t: 0, life: 0.8, upd: (f, p) => { const s = f.t; f.o.position.set(ev.x + Math.cos(q) * v * s, Math.max(0.06, 1.6 + 2 * s - 7 * s * s), ev.z + Math.sin(q) * v * s); f.o.rotation.set(s * 7, q, s * 5); } }); }
+    burst(ev.x, AIRY + 0.1, ev.z, 0x8a909a, 12, 3, 0.8, 0.4, 5, false); flash(ev.x, AIRY + 0.1, ev.z, 0xff2a18, 0.7, 0.7);
+    for (let k = 0; k < 3; k++) { const c = boulder(rnd(0.05, 0.11)), q = Math.random() * 6.28, v = rnd(0.8, 2); scene.add(c); fx.push({ o: c, t: 0, life: 0.8, upd: (f, p) => { const s = f.t; f.o.position.set(ev.x + Math.cos(q) * v * s, Math.max(0.06, AIRY + 0.1 + 2 * s - 7 * s * s), ev.z + Math.sin(q) * v * s); f.o.rotation.set(s * 7, q, s * 5); } }); }
   } else if (ev.k === 'vanish') {
     // Great Eagle forsvinner i en sky av fjær og dis
-    smoke(ev.x, 1.6, ev.z, 14, 0.7, 0xdfe6f0, 0.8); burst(ev.x, 1.6, ev.z, 0xf4efe2, 16, 2.2, 1.1, 0.24, 1.2, false); flash(ev.x, 1.6, ev.z, 0xbcd8ff, 1.2, 1); ringFx(ev.x, ev.z, 1, 0xbcd8ff);
+    smoke(ev.x, AIRY + 0.1, ev.z, 14, 0.7, 0xdfe6f0, 0.8); burst(ev.x, AIRY + 0.1, ev.z, 0xf4efe2, 16, 2.2, 1.1, 0.24, 1.2, false); flash(ev.x, AIRY + 0.1, ev.z, 0xbcd8ff, 1.2, 1); ringFx(ev.x, ev.z, 1, 0xbcd8ff);
   } else if (ev.k === 'shatter') {
     burst(ev.e.x, 0.8, ev.e.z, 0xd6dee8, 12, 3.6, 0.6, 0.18, 5);
   } else if (ev.k === 'giant') {
     // Giant Slayer: tungt stikk med gyllent skjær (uten tall, Aron 23.12)
-    const y = ev.to.flying ? 1.5 : 0.9; flash(ev.x, y, ev.z, 0xffb030, 1.3, 1.6); burst(ev.x, y, ev.z, 0xffd070, 20, 4.6, 0.5, 0.2); ringFx(ev.x, ev.z, 1.1, 0xffb030);
+    const y = ev.to.flying ? AIRY : 0.9; flash(ev.x, y, ev.z, 0xffb030, 1.3, 1.6); burst(ev.x, y, ev.z, 0xffd070, 20, 4.6, 0.5, 0.2); ringFx(ev.x, ev.z, 1.1, 0xffb030);
     stabFx(ev, y);
   } else if (ev.k === 'pounce') {
     clawMarks(ev.x, 0.7, ev.z); flash(ev.x, 0.7, ev.z, 0xff3020, 0.9, 0.9); hitSparks(ev.x, 0.7, ev.z, 0xff5030, 'Physical'); burst(ev.x, 0.1, ev.z, 0x9a8a74, 9, 2.2, 0.7, 0.45, 1, false);
@@ -2206,7 +2232,7 @@ function spawnFx(li, ev) {
     flakShell(ev);
   } else if (ev.k === 'death') {
     // støv og gnister når en figur dør
-    const e = ev.e, y = e.flying ? 1.2 : 0.3;
+    const e = ev.e, y = e.flying ? FLY : 0.3;
     if (e.holdT > 0 && !ev.late) { const o = new THREE.Object3D(); scene.add(o); fx.push({ o, t: 0, life: e.holdT, upd: () => {}, end: () => spawnFx(li, { k: 'death', e, late: true }) }); return; }
     burst(ox + e.x, y, e.z, 0xa08a70, 12, 1.5, 1.1, 0.6, 0.6, false);
     burst(ox + e.x, y + 0.3, e.z, 0xffe6b0, 9, 2.6, 0.6, 0.16);
@@ -2674,7 +2700,7 @@ function stepStrike(dt) {
 }
 const barEl = side => (side === SIDE() ? $('hMe') : $('hAi')).parentElement, barRect = side => barEl(side).getBoundingClientRect();
 function launchOrb(q, o) {
-  const e = o.e, r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3(e.x, (e.flying ? 1.8 : 0.9) * (e.def.size || 1), e.z).project(camera), el = document.createElement('div');
+  const e = o.e, r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3(e.x, (e.flying ? FLY : 0) + (e.flying ? 0.6 : 0.9) * (e.def.size || 1), e.z).project(camera), el = document.createElement('div');
   el.className = 'orb'; el.style.fontSize = 18 * Math.max(0.25, Math.min(1.3, 0.25 + 0.75 * (o.dmg - 1) / 9)) + 'px';   // størrelse etter skade: 1 HP = 25 %, 10 HP = 100 %
   el.style.setProperty('--c', ORB[e.dmgType] || ORB.Physical); $('strike').append(el);
   G.strike.orbs.push({ q, el, dmg: o.dmg, t: 0, x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height });

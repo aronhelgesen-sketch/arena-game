@@ -859,7 +859,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     const w = at(wrist); R.add(tube([w, [w[0] + s * 0.02 * L, w[1] + 0.06 * L, w[2] + 0.07 * L], [w[0] + s * 0.07 * L, w[1] + 0.05 * L, w[2] + 0.13 * L]], [0.03 * L, 0.02 * L, 0.003 * L], 6, 6), 'matte', claw);
   }
   DEF.dragon = up => {
-    const f = up ? 0x26242b : 0xa92c1c, d = up ? 0x0e0d11 : 0x4b120e, be = up ? 0x4d4650 : 0xe0a350, ho = up ? 0x17151a : C.bone, fi = up ? 0xff1a0a : 0xff6a14, ti = up ? 0xc01810 : 0xe07a30, R = new Rig(); R.joint('body', 'root', 0, 0, 0, 0, 0, 0, 1.4);
+    const f = up ? 0x480b0d : 0xa92c1c, d = up ? 0x1e0506 : 0x4b120e, be = up ? 0x7d3a30 : 0xe0a350, ho = up ? 0x17151a : C.bone, fi = up ? 0xff1a0a : 0xff6a14, ti = up ? 0xc01810 : 0xe07a30, R = new Rig(); R.joint('body', 'root', 0, 0, 0, 0, 0, 0, 1.4);
     // Slankere (Aron 23.12): kroppen klemmes sammen mot ryggraden, beina og hodet bare i bredden
     const SP = [[-1.08, 0.4], [-0.88, 0.31], [-0.64, 0.29], [-0.38, 0.35], [-0.1, 0.44], [0.16, 0.5], [0.36, 0.53], [0.6, 0.53]], mid = z => { let k = 0; while (k < SP.length - 2 && z > SP[k + 1][0]) k++; const [a, b] = [SP[k], SP[k + 1]], t = Math.max(0, Math.min(1, (z - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * t; };
     const slim = (x, y, z) => [x * 0.55, mid(z) + (y - mid(z)) * 0.68, z]; R.warp = slim;
@@ -869,7 +869,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     for (let k = 0; k < 13; k++) { const z = -0.46 + k * 0.078, q = Math.max(0, Math.min(1, (z + 0.5) / 0.6)), rr = z < 0.16 ? 0.12 + q * 0.145 : 0.265 - (z - 0.16) * 0.25, yc = 0.33 + q * 0.17; R.add(box(rr * 1.15, 0.045, 0.1, 0.018), 'matte', be, 0, yc - rr * 0.88, z, z < 0.16 ? -0.2 : -0.32); }
     // rygg: store, skjeve pigger i midten og mindre på hver side
     for (let k = 0; k < 13; k++) { const z = 0.36 - k * 0.105, q = k / 12, y = z > 0.1 ? 0.72 : z > -0.4 ? 0.72 - (0.1 - z) * 0.5 : 0.47 - (-0.4 - z) * 0.25, h = (k % 2 ? 0.17 : 0.25) * (1 - q * 0.5); R.add(cone(0.045 - q * 0.018, h, 5), 'matte', d, (k % 2 - 0.5) * 0.015, y + h * 0.25, z, -0.6, 0, 0, 1, 1, 1, { tip: ti }); if (k < 6) S2(s => R.add(cone(0.028, 0.11, 5), 'matte', d, s * (0.15 - k * 0.012), y - 0.035, z - 0.03, -0.6, 0, -s * 0.6, 1, 1, 1, { tip: ti })); }
-    for (let k = 0; k < 24; k++) { const row = k / 6 | 0, a = 0.62 + (k % 6) * 0.25; S2(s => R.add(plate(leafShape(0.046, 0.105), 0.014, 0.008), 'matte', up ? (row % 2 ? 0x3a3742 : 0x19171d) : row % 2 ? 0xc23a24 : 0x8c2216, s * Math.sin(a) * (0.262 - row * 0.014), 0.485 - row * 0.024 + Math.cos(a) * (0.25 - row * 0.014), 0.2 - row * 0.115, -PI / 2, s * a, 0)); }
+    for (let k = 0; k < 24; k++) { const row = k / 6 | 0, a = 0.62 + (k % 6) * 0.25; S2(s => R.add(plate(leafShape(0.046, 0.105), 0.014, 0.008), 'matte', up ? (row % 2 ? 0x5c1012 : 0x36080a) : row % 2 ? 0xc23a24 : 0x8c2216, s * Math.sin(a) * (0.262 - row * 0.014), 0.485 - row * 0.024 + Math.cos(a) * (0.25 - row * 0.014), 0.2 - row * 0.115, -PI / 2, s * a, 0)); }
     R.warp = null;
     // halen ender i en klubbe med pigger
     R.add(rock(0.095, 4, 1), 'matte', d, 0, 0.42, -1.12); for (const [x, y, rx, rz] of [[1, 0, 0, -1.57], [-1, 0, 0, 1.57], [0, 1, 0, 0], [0.7, 0.7, -0.5, -0.8], [-0.7, 0.7, -0.5, 0.8], [0, 0, -1.57, 0]]) R.add(cone(0.032, 0.17, 6), 'matte', ho, x * 0.13, 0.42 + y * 0.13, -1.12 - (x || y ? 0 : 0.15), rx, 0, rz, 1, 1, 1, { tip: ti });
@@ -891,7 +891,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     });
     for (let k = -1; k < 2; k++) R.add(cone(0.03, 0.17 - Math.abs(k) * 0.04, 5), 'matte', d, k * 0.055, 0.17, -0.08, -0.75, 0, -k * 0.3, 1, 1, 1, { tip: ti });
     R.joint('muzzle', 'head', 0, -0.04, 0.34);
-    S2(s => { R.warp = slim; R.on('body').add(ball(0.12, 10, 8), 'matte', f, s * 0.2, 0.6, 0.12, 0, 0, 0, 1.1, 0.9, 1.1); R.warp = null; R.joint('wing' + s, 'body', s * 0.115, 0.585, 0.12); R.warp = (x, y, z) => [x, y, z * 0.78];   /* smalere vinger, samme lengde */ skinWing(R, s, 0.98, d, up ? 0x351417 : 0xc4562a, up ? 0x8a8290 : C.bone); R.add(tube([[0, 0, 0], [s * 0.2, 0.035, 0.08], [s * 0.42, 0.09, 0.1]], [0.08, 0.062, 0.042], 8, 10), 'matte', f); R.warp = null; });
+    S2(s => { R.warp = slim; R.on('body').add(ball(0.12, 10, 8), 'matte', f, s * 0.2, 0.6, 0.12, 0, 0, 0, 1.1, 0.9, 1.1); R.warp = null; R.joint('wing' + s, 'body', s * 0.115, 0.585, 0.12); R.warp = (x, y, z) => [x, y, z * 0.78];   /* smalere vinger, samme lengde */ skinWing(R, s, 0.98, d, up ? 0x500d0f : 0xc4562a, up ? 0x8a8290 : C.bone); R.add(tube([[0, 0, 0], [s * 0.2, 0.035, 0.08], [s * 0.42, 0.09, 0.1]], [0.08, 0.062, 0.042], 8, 10), 'matte', f); R.warp = null; });
     if (up) { R.warp = slim; R.on('body'); for (const [x, y, z, a] of [[0.235, 0.55, 0.26, 0.5], [0.26, 0.45, 0.02, -0.4], [0.2, 0.4, -0.25, 0.4]]) S2(s => R.add(box(0.014, 0.12, 0.014, 0.003), 'glow', 0xff1a0a, s * x, y, z, a, 0, s * 0.35)); }   // glo i sprekkene langs siden
     return { R, swing: 'head', swingAmt: 0.3, muzzle: 'muzzle', wings: true, slow: 0.25 };
   };

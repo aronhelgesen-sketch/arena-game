@@ -1,6 +1,11 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 16:52', title: 'Higher flight, hotter fire', items: [
+    ['Flying units', 'Fly twice as high. Range is unchanged.'],
+    ['Dragon', '15% smaller, and dark red instead of black when upgraded.'],
+    ['Dragon fire', 'Bigger fire breath, and the flames keep burning where it hits. Looks only, same damage.']
+  ] },
   { v: '23.12 16:45', title: 'Smaller Pit Fiend', items: [
     ['Pit Fiend', '15% smaller, with horns 20% smaller on top of that. Looks only, same stats.']
   ] },
