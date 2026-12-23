@@ -907,13 +907,14 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     R.on('head').add(ball(0.105, 14, 11), 'matte', f, 0, 0.035, 0, 0, 0, 0, 0.98, 1.05, 1).add(box(0.13, 0.08, 0.1, 0.03), 'matte', f, 0, -0.025, 0.06).add(box(0.085, 0.022, 0.03, 0.006), 'glow', 0xff7a1a, 0, -0.012, 0.104).add(box(0.15, 0.03, 0.05, 0.012), 'matte', d, 0, 0.072, 0.082); for (let k = 0; k < 4; k++) R.add(cone(0.01, 0.034, 5), 'matte', C.bone, -0.033 + k * 0.022, -0.01, 0.12, k % 2 ? 0 : PI);
     S2(s => {
       R.add(gem(0.021, 0.75), 'glow', 0xffc22a, s * 0.042, 0.045, 0.1).add(cone(0.02, 0.06, 5), 'matte', d, s * 0.05, -0.09, 0.07, PI);
-      if (!up) { lavaHorn(R, s); return; }
+      R.warp = (x, y, z) => [s * 0.07 + (x - s * 0.07) * 0.8, 0.085 + (y - 0.085) * 0.8, z * 0.8];   // hornene 20 % mindre, ut fra festet (Aron 23.12)
+      if (!up) { lavaHorn(R, s); R.warp = null; return; }
       // Infernal Comet: riflete, sorte horn som svinger ut, opp og fram, med tagger, og et mindre par under (Aron 23.12: mindre, sorte, uten gull)
       const HS = 0.82, BK = 0x141216, BR = 0x2b282e, M1 = [[0.07, 0.085, 0.01], [0.2, 0.1, -0.05], [0.34, 0.18, -0.05], [0.41, 0.34, 0.0], [0.36, 0.5, 0.09], [0.24, 0.6, 0.17]].map(q => [(0.07 + (q[0] - 0.07) * HS) * s, 0.085 + (q[1] - 0.085) * HS, q[2] * HS]), R1 = [0.054, 0.058, 0.052, 0.04, 0.024, 0.002];
       R.add(tube(M1, R1, 9, 28), 'matte', BK); ridges(R, M1, R1, 'matte', BR, 13, 0.0075);
       for (const [x, y, z, l, a] of [[0.27, 0.1, -0.06, 0.1, 2.5], [0.4, 0.2, -0.04, 0.12, 1.9], [0.465, 0.34, 0.0, 0.11, 1.45], [0.42, 0.48, 0.07, 0.08, 1.0]]) R.add(cone(0.022, l * HS, 6), 'matte', BK, s * (0.07 + (x - 0.07) * HS), 0.085 + (y - 0.085) * HS, z * HS, 0, 0, -s * a);
       const M2 = [[0.085, 0.03, -0.02], [0.155, 0.005, -0.035], [0.18, -0.06, 0.015], [0.15, -0.105, 0.09]].map(q => [q[0] * s, q[1], q[2]]), R2 = [0.03, 0.029, 0.02, 0.002];
-      R.add(tube(M2, R2, 7, 14), 'matte', BK); ridges(R, M2, R2, 'matte', BR, 6, 0.005);
+      R.add(tube(M2, R2, 7, 14), 'matte', BK); ridges(R, M2, R2, 'matte', BR, 6, 0.005); R.warp = null;
     });
     for (const n of ['armL', 'armR']) { const s = n === 'armL' ? -1 : 1; R.on(n); for (let k = 0; k < 3; k++) R.add(cone(0.028, 0.12 - k * 0.02, 6), 'matte', d, s * (0.05 + k * 0.03), 0.07 - k * 0.045, 0, 0, 0, -s * (0.5 + k * 0.45), 1, 1, 1, { tip: 0xff7a30 }); for (let k = -1; k < 2; k++) R.add(cone(0.014, 0.07, 5), 'matte', 0x1d1210, k * 0.032, -0.33, 0.055, PI - 0.2); R.add(ring(0.082, 0.014, 5, 14), 'metal', C.black, 0, -0.18, 0.018, PI / 2); }
     if (up) {

@@ -102,7 +102,7 @@ var DATA = {
       techs: [{ id: 'dragonfire', name: 'Splitting Fire', desc: 'Fireballs split in 3 on impact. Each one bounces to its own nearest enemy 4 to 10 squares away for 70% damage', bounce: 3, bounceMin: 4, bounceMax: 10, bounceDmg: 0.7 }] },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
     // Pit Fiend: demon som kaster store ildkuler (range magic)
     pitfiend: { name: 'Pit Fiend', role: 'Ranged summoner DPS', dmgType: 'Spell', armor: 'Medium', magicArmor: true, cost: 400,
-      hp: 1090, dmg: 56, cd: 2.0, range: 8.25, speed: 1.36, size: 1.7, radius: 0.8, model: 'pitfiend', art: 'art/pitfiend-horns.jpg',
+      hp: 1090, dmg: 56, cd: 2.0, range: 8.25, speed: 1.36, size: 1.445, radius: 0.8, model: 'pitfiend', art: 'art/pitfiend-horns.jpg',
       imps: { type: 'imp', count: 3, every: 5, max: 12, hp: 0.09, dmg: 0.2125 },   // hp og dmg er andeler av Pit Fiendens egne, max = levende samtidig per Pit Fiend
       techs: [{ id: 'infernal', name: 'Infernal Comet', desc: 'Every 10 s a green comet strikes the largest group of enemies for 6% of their max HP (radius 2.5) and leaves an Infernal. The Infernal burns all enemies within 2.5 squares',
         comet: 10, cometFirst: 4, cometFall: 0.9, cometR: 2.5, cometHp: 0.06, cometReach: 14 }],   // hvert 10. s, første etter 4 s. cometHp = andel av målets max HP

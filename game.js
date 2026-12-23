@@ -2116,7 +2116,7 @@ function spawnFx(li, ev) {
       const fwd = a.type === 'flamepriest' ? 0.35 : a.type === 'dragon' ? 1.1 : 0, side = a.type === 'flamepriest' ? 0.3 : 0;
       const fc = a.face || 0;
       let sx = ox + a.x + Math.sin(fc) * fwd + Math.cos(fc) * side, sz = a.z + Math.cos(fc) * fwd - Math.sin(fc) * side;
-      let sy = a.type === 'watchtower' ? 1.8 : a.type === 'catapult' ? 1.3 : a.type === 'pitfiend' ? 1.9 : a.type === 'ogre' ? 1.2 : a.type === 'flamepriest' ? 1.45 : a.type === 'dragon' ? 2.1 : a.boss ? 1.5 : 0.7;
+      let sy = a.type === 'watchtower' ? 1.8 : a.type === 'catapult' ? 1.3 : a.type === 'pitfiend' ? 1.62 : a.type === 'ogre' ? 1.2 : a.type === 'flamepriest' ? 1.45 : a.type === 'dragon' ? 2.1 : a.boss ? 1.5 : 0.7;
       // bruk den ekte posisjonen til staven / munnen hvis modellen har en
       const am = meshes.get(a.id + ':' + (a.level || 0) + ':' + (a.growth || 0)), mz = am && am.userData.model.userData.muzzle;
       if (mz) { const wp = new THREE.Vector3(); mz.updateWorldMatrix(true, false); mz.getWorldPosition(wp); sx = wp.x; sy = wp.y + 0.1; sz = wp.z; }
