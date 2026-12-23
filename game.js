@@ -24,7 +24,7 @@ view.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x7d96a6);
-scene.fog = new THREE.Fog(0x7d96a6, 56, 194);
+scene.fog = new THREE.Fog(0x7d96a6, 95, 230);
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 260);
 // Lys: himmel/bakke-lys, varm sol med myke skygger, og et kjølig motlys som tegner kantene på figurene
 scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x4a3a28, 0.62));
@@ -175,7 +175,7 @@ function fortress(color, width, part) {
   const g = new THREE.Group(), tile = canvasTex(256, shingles, 6, 3), team = mat(color, { roughness: 0.8, map: tile, bumpMap: tile, bumpScale: 0.03 }), cloth = mat(color, { roughness: 0.8 }); g.userData.team = team; g.userData.cloth = cloth;
   const gold = mat(0xd8a03a, { metalness: 0.6, roughness: 0.4 }), lit = mat(0xffc468, { emissive: 0xffa030, emissiveIntensity: 0.9 }), ivy = [mat(0x3c6428), mat(0x54803a)], rnd = makeRng(width + 3);
   const dark = mat(0x26221f), wood = mat(0x5a3a22), iron = mat(0x3a3a3e, { metalness: 0.6, roughness: 0.5 });
-  const fire = mat(0xffa040, { emissive: 0xff7a18, emissiveIntensity: 1.6 });
+  const fire = mat(0xffa040, { emissive: 0xff7a18, emissiveIntensity: 0.9 });
   const box = (w, h, d, m, x, y, z) => { const o = stoneMesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); return o; };
   const cyl = (rt, rb, h, m, x, y, z, seg = 12) => { const o = stoneMesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); o.position.set(x, y, z); g.add(o); return o; };
   // gullemblem (et stående sverd foran en sol) på bannere
@@ -205,7 +205,7 @@ function fortress(color, width, part) {
     for (let k = 0; k < 13; k++) { const cx = (rnd() - 0.5) * L; if (Math.abs(cx) < clear) continue; for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07 + rnd() * 0.08, 0), ivy[i % 2]); o.position.set(cx + (rnd() - 0.5) * 0.7, rnd() * rnd() * 1.6, -0.47); o.scale.z = 0.5; o.rotation.z = rnd() * 3; g.add(o); } }
     for (let k = 0; k < 12; k++) { const o = stoneMesh(new THREE.DodecahedronGeometry(0.09 + rnd() * 0.13, 0), stoneMat(0.3, 0.3, 108)); const cx = (rnd() - 0.5) * L; if (Math.abs(cx) < clear) continue; o.position.set(cx, 0.06, -0.85 - rnd() * 0.5); o.rotation.set(rnd() * 3, rnd() * 3, 0); g.add(o); }
     if (part === 'side') {
-      const torch = (x, y, z, d) => { box(0.07, 0.42, 0.07, wood, x, y, z).rotation.x = -d * 0.35; box(0.16, 0.07, 0.16, iron, x, y + 0.2, z + d * 0.08); const fl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), fire); fl.position.set(x, y + 0.3, z + d * 0.08); g.add(fl); const glow = new THREE.Sprite(glowMat(0xff8a30, 0.7)); glow.scale.setScalar(1.1); glow.position.copy(fl.position); g.add(glow); (g.userData.torches = g.userData.torches || []).push(fl.position.clone()); };
+      const torch = (x, y, z, d) => { box(0.07, 0.42, 0.07, wood, x, y, z).rotation.x = -d * 0.35; box(0.16, 0.07, 0.16, iron, x, y + 0.2, z + d * 0.08); const fl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), fire); fl.position.set(x, y + 0.3, z + d * 0.08); g.add(fl); const glow = new THREE.Sprite(glowMat(0xff8a30, 0.7 * TORCH)); glow.scale.setScalar(1.1); glow.position.copy(fl.position); g.add(glow); (g.userData.torches = g.userData.torches || []).push(fl.position.clone()); };
       for (const s of [-1, 1]) for (const x of [7.5, 13.5]) torch(s * x, 1.12, -0.56, -1);
       // porten: to firkantede tårn med et portrom imellom, og store tredører med jernbeslag på begge sider
       for (const s of [-1, 1]) { squareTower(s * 1.75, 0, 1.25, 2.5); torch(s * 1.75, 1.35, -0.7, -1); }
@@ -257,7 +257,7 @@ function fortress(color, width, part) {
     // fakler med glød ved porten
     const torch = box(0.06, 0.35, 0.06, wood, s * 0.75, 1.6, -0.98);
     const fl = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), fire); fl.position.set(s * 0.75, 1.85, -0.98); g.add(fl);
-    const glow = new THREE.Sprite(glowMat(0xff8a30, 0.8)); glow.scale.setScalar(0.7); glow.position.copy(fl.position); g.add(glow);
+    const glow = new THREE.Sprite(glowMat(0xff8a30, 0.8 * TORCH)); glow.scale.setScalar(0.7); glow.position.copy(fl.position); g.add(glow);
   }
   }
   g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
@@ -299,7 +299,7 @@ function buildTerrain(grp) {
     x.fillStyle = '#c8c8c8'; x.fillRect(0, 0, n, n); const r = makeRng(3);
     for (let k = 0; k < 2600; k++) { const v = 150 + Math.floor(r() * 105); x.strokeStyle = `rgb(${v},${v},${v})`; x.lineWidth = 1; const px = r() * n, py = r() * n; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (r() - 0.5) * 3, py - 2 - r() * 4); x.stroke(); }
   }, size / 3, size / 3);
-  const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 1 }));
+  const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, color: new THREE.Color(GRASS, GRASS, GRASS), vertexColors: true, roughness: 1 }));
   ground.position.set(W / 2, 0, D / 2); ground.receiveShadow = true; grp.add(ground);
   // gjørmelaget: samme overflate som bakken, med et eget bilde lagt oppå
   const mud = mudTextures(), g2 = geo.clone(), uv = g2.attributes.uv; g2.deleteAttribute('color');
@@ -363,6 +363,9 @@ function mudTextures() {
   return { map: tx(a, true), rough: tx(b), x0, z0, w, h };
 }
 // Tåke som ligger lavt over gresset: tre tynne lag som følger bakken og driver sakte hver sin vei. Den tynnes ut mot jorda og murene, så banen alltid er klar.
+const SHOW_MIST = false;   // Aron 23.12: ingen tåke over gresset (sett true for å få den tilbake)
+const GRASS = 0.55;        // lysstyrke på gresset (1 = som før)
+const TORCH = 0.45;        // lysstyrke på faklene rundt banen (1 = som før)
 function buildMist(grp) {
   const tex = canvasTex(256, (x, n) => {
     const r = makeRng(5), im = x.createImageData(n, n), f = [...Array(26)].map(() => { const a = 1 + Math.floor(r() * 6), b = Math.floor(r() * 7) - 3; return [a, b, r() * 6.283, 1 / Math.hypot(a, b)]; }); let lo = 9, hi = -9; const v = new Float32Array(n * n);
@@ -482,7 +485,7 @@ function buildNature(grp) {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
   })();
-  const tufts = G.tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshStandardMaterial({ color: 0xc4c4c4, roughness: 1, vertexColors: true, side: THREE.DoubleSide }), GN);
+  const tufts = G.tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshStandardMaterial({ color: new THREE.Color(0xc4c4c4).multiplyScalar(GRASS), roughness: 1, vertexColors: true, side: THREE.DoubleSide }), GN);
   tufts.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal); geometryNormal = normal;'); };   // baksiden av et strå skal ikke være mørk
   const flowerGeo = new THREE.SphereGeometry(0.06, 5, 4); flowerGeo.translate(0, 0.28, 0);
   const flowers = new THREE.InstancedMesh(flowerGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), 500);
@@ -599,11 +602,11 @@ function buildWorld() {
     for (const [k, part] of [['fort', 'keep'], ['wall', 'wall']]) { const o = G[k + s] = fortress(col, W, part); o.position.set(W / 2, TOP, z); o.rotation.y = s ? Math.PI : 0; grp.add(o); }
     for (const q of [-1, 1]) G.fires.push({ x: W / 2 + q * 0.75, y: 1.88 + TOP, z: s ? 0.98 - WZ : D + WZ - 0.98, s: 0.7 });   // faklene ved porten
     const side = fortress(0x4a4440, D + WZ * 2, 'side'); side.position.set(s ? W + WALL : -WALL, TOP, D / 2); side.rotation.y = s ? Math.PI / 2 : -Math.PI / 2; grp.add(side); side.updateMatrixWorld(true);
-    for (const p of side.userData.torches) { const v = side.localToWorld(p.clone()); G.fires.push({ x: v.x, y: v.y, z: v.z, s: 0.75 }); }
+    for (const p of side.userData.torches) { const v = side.localToWorld(p.clone()); G.fires.push({ x: v.x, y: v.y, z: v.z, s: 0.75 * TORCH }); }
   }
   const nature = new THREE.Group(); buildNature(nature); buildCamps(nature); grp.add(nature);
   dimOutside(nature); if (window.ArenaModels) window.ArenaModels.mergeStatic(nature);
-  buildMist(grp);
+  if (SHOW_MIST) buildMist(grp);
 }
 buildWorld();
 
@@ -2211,7 +2214,7 @@ function renderHud() {
   $('hRound').textContent = 'Round ' + (G.round + 1);
   $('hPhase').textContent = G.phase === 'deploy' ? (G.ready ? 'Waiting for the others' : 'Deploy · ' + Math.max(0, Math.ceil(G.timer)) + ' s') : G.phase === 'battle' ? 'Battle · ' + Math.max(0, Math.ceil(G.battle.maxT - G.battle.t)) + ' s' + (lateBoost() > 1 ? ' · ⏩ 2× speed' : '') : '';
   $('hSup').textContent = Math.floor(me.supply) + ' gold';
-  $('hInc').textContent = 'Next round +' + A.income(G.round);
+  $('hud').classList.toggle('duo', G.mode === '2v2'); $('hInc').textContent = 'Next round +' + A.income(G.round);
   $('hOppL').textContent = G.mode === '2v2' ? 'Enemy team' : G.online ? 'Friend' : 'AI';
   $('hMeL').textContent = G.mode === '2v2' ? 'Your team' : 'You';
   $('bStart').textContent = G.online ? (G.ready ? 'Waiting…' : 'Ready') : 'Start battle';
