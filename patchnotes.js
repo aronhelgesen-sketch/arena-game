@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '23.12 16:57', title: 'White longbows', items: [
+    ['Ranger', 'The upgraded bow is all white and a bit taller.'],
+    ['Wolf Pack', 'Wolves without the upgrade no longer glow.']
+  ] },
   { v: '23.12 16:55', title: 'Ogre and Pit Fiend touch-up', items: [
     ['Ogre', '10% larger with the same club, and a smooth neck. Looks only.'],
     ['Pit Fiend', 'Calmer horns with fewer spikes and less lava.']

@@ -336,16 +336,14 @@ window.ArenaModels = (() => {
     R.add(plate([[0.02, -0.045], [0.1, -0.09], [0.15, -0.15], [0.205, -0.03], [0.205, 0.05], [0.16, 0.15], [0.09, 0.07], [0.02, 0.045]], 0.014, 0.014), 'metal', C.steel, 0, 0.39, 0, 0, -PI / 2);
   }
   // up: stor hvit langbue med gull og blader (Piercing Arrows). K = hvor mye lengre buen er; bowAnim i game.js bruker samme tall (userData.bowK)
-  const LONGBOW = 1.725;
+  const LONGBOW = 1.932;
   function bow(R, up) {
     // buen står på tvers av siktelinjen, strengen inn mot kroppen
     const K = up ? LONGBOW : 1, w = up ? 1.44 : 1;
     const arc = s => tube([[0, 0, 0.05], [0, s * 0.13 * K, 0.065 * w], [0, s * 0.27 * K, 0.01], [0, s * 0.34 * K, -0.05], [0, s * 0.39 * K, up ? 0.0 : -0.03]], [0.021 * w, 0.021 * w, 0.017 * w, 0.009], 7, 14);
-    S2(s => R.add(arc(s), 'matte', up ? 0xf6f3ea : C.wood, 0, 0, 0, 0, 0, 0, 1, 1, 1, up ? { grad: 0.12 } : {}).add(box(0.036 * w, 0.05 * w, 0.045 * w, 0.01), 'metal', up ? C.gold : C.steelD, 0, s * 0.16 * K, 0.062, -s * 0.15).add(cone(0.014 * w, 0.05 * w, 6), 'metal', up ? C.gold : C.steel, 0, s * 0.39 * K, up ? 0.01 : -0.03, s > 0 ? 0.5 : PI - 0.5));
-    if (up) S2(s => { // gullringer langs buen
-for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005, 0.026], [0.52, -0.045, 0.021]]) R.add(ring(r * 1.15, 0.0065, 4, 10), 'metal', C.gold, 0, s * y * 1.15, z, PI / 2);
-    });
-    for (let k = 0; k < 5; k++) R.add(ring(0.022 * w, 0.007, 4, 8), 'matte', up ? 0x2c5a34 : C.red, 0, -0.045 + k * 0.022, 0.053, PI / 2);
+    S2(s => R.add(arc(s), 'matte', up ? 0xffffff : C.wood, 0, 0, 0, 0, 0, 0, 1, 1, 1, up ? { grad: 0.06 } : {})   // oppgradert: helt hvit (Aron 23.12)
+      .add(box(0.036 * w, 0.05 * w, 0.045 * w, 0.01), up ? 'matte' : 'metal', up ? 0xffffff : C.steelD, 0, s * 0.16 * K, 0.062, -s * 0.15).add(cone(0.014 * w, 0.05 * w, 6), up ? 'matte' : 'metal', up ? 0xffffff : C.steel, 0, s * 0.39 * K, up ? 0.01 : -0.03, s > 0 ? 0.5 : PI - 0.5));
+    for (let k = 0; k < 5; k++) R.add(ring(0.022 * w, 0.007, 4, 8), 'matte', up ? 0xffffff : C.red, 0, -0.045 + k * 0.022, 0.053, PI / 2);
     // strengen er to løse biter (øvre og nedre), og pila er et eget ledd, så bowAnim i game.js kan spenne buen
     for (const [n, s] of [['strT', 1], ['strB', -1]]) R.joint(n, 'weapon', 0, s * 0.37 * K, -0.04).add(cyl(0.0045, 0.0045, 0.08, 5), 'matte', C.white, 0, -0.04, 0);
     R.joint('arrow', 'weapon', 0, 0, -0.1).add(cyl(0.008, 0.008, 0.46, 6), 'matte', C.cream, 0, 0, 0.23, PI / 2).add(cone(0.022, 0.07, 5), 'metal', up ? C.gold : C.steel, 0, 0, 0.49, PI / 2);
@@ -787,7 +785,7 @@ for (const [y, z, r] of [[0.12, 0.074, 0.03], [0.3, 0.05, 0.029], [0.43, -0.005,
     R.add(box(0.062, 0.024, 0.17, 0.01), 'matte', d, 0, -0.098, 0.16, 0.42).add(box(0.044, 0.012, 0.15, 0.005), 'matte', 0x7d1f1f, 0, -0.082, 0.165, 0.42).add(box(0.05, 0.05, 0.08, 0.01), 'matte', 0x3a0d0d, 0, -0.05, 0.085);
     S2(s => {
       R.add(plate(mirror([[0, 0.17], [0.03, 0.08], [0.046, 0.0]].reverse()), 0.022, 0.008), 'matte', d, s * 0.066, 0.075, -0.015, -0.45, s * 0.35, -s * 0.22).add(plate(mirror([[0, 0.11], [0.024, 0.0]].reverse()), 0.012, 0.004), 'matte', li, s * 0.066, 0.085, 0.004, -0.45, s * 0.35, -s * 0.22);
-      if (up) R.joint('eye' + s, 'head', s * 0.064, 0.042, 0.12).add(gem(0.031, 0.65), 'glow', 0xff1408, 0, 0, 0, 0, s * 0.6, s * 0.45).on('head'); else R.add(gem(0.025, 0.6), 'glow', 0xffb020, s * 0.062, 0.042, 0.118, 0, s * 0.6, s * 0.45);
+      if (up) R.joint('eye' + s, 'head', s * 0.064, 0.042, 0.12).add(gem(0.031, 0.65), 'glow', 0xff1408, 0, 0, 0, 0, s * 0.6, s * 0.45).on('head'); else R.add(gem(0.025, 0.6), 'matte', 0xd99a2a, s * 0.062, 0.042, 0.118, 0, s * 0.6, s * 0.45);
       R.add(box(0.07, 0.016, 0.034, 0.006), 'matte', d, s * 0.05, 0.073, 0.1, 0.3, s * 0.3, s * 0.42);   // skrå bryn gir et sint blikk
       R.add(cone(0.0125, 0.062, 6), 'matte', C.white, s * 0.03, -0.062, 0.252, PI).add(cone(0.011, 0.05, 6), 'matte', C.white, s * 0.024, -0.1, 0.228, 0.25);
       for (let k = 0; k < 3; k++) R.add(cone(0.009, 0.032, 5), 'matte', C.white, s * (0.036 + k * 0.005), -0.052, 0.215 - k * 0.032, PI);
