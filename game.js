@@ -2243,7 +2243,7 @@ function unitCard(id, me, key) {
   const d = DATA.units[id], open = me.unlocked.includes(id);
   const keyH = key ? `<span class="key">${key}</span>` : open ? '<span class="key">✓</span>' : '';
   const chipsH = `<span class="chips">${cardChips(d)}</span>${rangeBadge(d)}`;
-  const costH = `<span class="cs">${open ? squadCost(id) + ' gold' : me.unlocked.length >= A.maxUnlocked ? 'Max 6 unlocked' : 'Unlock ' + A.unlockCost}</span>`;
+  const offer = me.offer && me.offer.includes(id), costH = `<span class="cs">${offer ? `<s>${squadCost(id)}</s> Free` : open ? (me.free === id ? 'First squad free' : squadCost(id) + ' gold') : me.unlocked.length >= A.maxUnlocked ? 'Max 6 unlocked' : 'Unlock ' + A.unlockCost}</span>`;
   // Kort med splash art: bildet fyller kortet, navnet står øverst på mørk toning, typer og pris nederst på en svart stripe
   if (d.art) return `<button class="card art${open ? '' : ' locked'}${G.sel === id ? ' on' : ''}" data-unit="${id}" title="${d.name}: ${d.role}" style="background-image:url('${d.art}')">
     ${keyH}<span class="top"><span class="nm">${uname(id)}</span><span class="rl">${d.role}</span></span><span class="bot">${chipsH}${costH}</span></button>`;
@@ -2263,6 +2263,11 @@ function renderShop() {
 function renderUnlock() {
   const me = ME(), box = $('unlock');
   if (!me || box.hidden) return;
+  box.classList.toggle('offer', !!me.offer);
+  if (me.offer) {
+    box.innerHTML = `<div class="uh"><h3>Choose your starting unit</h3></div><p class="small">Free: the unit is unlocked and your first squad costs no gold.</p><div class="ug">${me.offer.map(id => unitCard(id, me)).join('')}</div>`;
+    updateShop(); return;
+  }
   box.innerHTML = `<div class="uh"><h3>All units</h3><span>${me.unlocked.length} / ${A.maxUnlocked} unlocked · unlock costs ${A.unlockCost} gold</span><button id="bClose" aria-label="Close">✕</button></div>
     <div class="ug">${menuUnits().map(id => unitCard(id, me)).join('')}</div>`;
   updateShop();
@@ -2272,7 +2277,7 @@ function updateShop() {
   const me = ME(); if (!me) return;
   document.querySelectorAll('.card[data-unit]').forEach(c => {
     const id = c.dataset.unit, open = me.unlocked.includes(id), inMenu = !!c.closest('#unlock');
-    c.disabled = G.phase !== 'deploy' || G.ready || (inMenu ? (!open && !me.canUnlock(id)) || open : squadCost(id) > me.supply);
+    c.disabled = G.phase !== 'deploy' || G.ready || (inMenu ? !me.offer && (open || !me.canUnlock(id)) : me.priceOf(id) > me.supply);
     c.classList.toggle('on', !inMenu && G.sel === id);
   });
   const p = $('bPlus'); if (p) p.disabled = G.phase !== 'deploy' || G.ready || me.supply < A.unlockCost;
@@ -2395,7 +2400,8 @@ function setupArmies(mode, starts) {
   const n = mode === '2v2' ? 2 : 1;
   setPlayersPerSide(n); buildWorld();
   const layout = n === 1 ? [[0, 0], [1, 0]] : [[0, 0], [1, 0], [0, 1], [1, 1]];
-  G.armies = layout.map(([side, slot], i) => new Army(side, starts[i], slot));
+  G.armies = layout.map(([side, slot]) => new Army(side, null, slot));
+  G.armies.forEach((a, i) => { if (starts[i]) a.giveStart(starts[i]); else a.offer = startPair(G.seed); });   // AI-ene har alt valgt, spillere får valget
   G.maxHp = n === 1 ? A.startHp : A.startHp * 1.5;
   G.armies.forEach(a => a.hp = G.maxHp);
   G.wins = [0, 0];
@@ -2406,12 +2412,12 @@ function setupArmies(mode, starts) {
 function startMatch(seed, mode) {
   G.online = false; G.me = 0; G.mode = mode || '1v1'; G.human = [0]; G.left = false; netLeave();
   G.seed = seed; G.round = 0; G.last = null; G.foe = null; G.rng = makeRng(seed);
-  const ch = startChoices(), starts = [null];   // du starter uten units; AI-ene får en tilfeldig (og betaler for den)
+  const ch = startPair(seed), starts = [null];   // du velger selv; AI-ene velger tilfeldig mellom de samme to
   for (let i = 1; i < (G.mode === '2v2' ? 4 : 2); i++) starts.push(ch[Math.floor(G.rng() * ch.length)]);
   setupArmies(G.mode, starts);
   $('start').hidden = true; $('end').hidden = true;
   resetZoom(true); placeCamera(); colorForts(); renderShop(); enterDeploy();
-  toast('Unlock your first unit: pick one in the menu (' + A.unlockCost + ' gold).' + (G.mode === '2v2' ? ' Your AI teammate builds on the right.' : ''));
+  toast('Choose your free starting unit.' + (G.mode === '2v2' ? ' Your AI teammate builds on the right.' : ''));
   toggleUnlock(true);
 }
 function enterDeploy() {
@@ -2423,6 +2429,8 @@ function enterDeploy() {
 }
 function startBattle() {
   if (G.phase !== 'deploy') return;
+  // Ikke valgt eller plassert den gratis squaden? Da gjøres det automatisk, så ingen starter uten den.
+  const me = ME(); if (!G.ready) { if (me.offer) me.giveStart(me.offer[0]); if (me.free) { aiPlace(me, me.free, G.round); G.battle.reset(); renderShop(); } }
   if (G.online && !G.ready) { G.ready = true; G.sel = null; hover.visible = false; netSendReady(); refresh(); return; }
   if (G.online) return;   // venter på vennen (netCheck starter kampen)
   beginBattle();
@@ -2479,7 +2487,8 @@ function stepStrike(dt) {
 const barEl = side => (side === SIDE() ? $('hMe') : $('hAi')).parentElement, barRect = side => barEl(side).getBoundingClientRect();
 function launchOrb(q, o) {
   const e = o.e, r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3(e.x, (e.flying ? 1.8 : 0.9) * (e.def.size || 1), e.z).project(camera), el = document.createElement('div');
-  el.className = 'orb'; el.style.setProperty('--c', ORB[e.dmgType] || ORB.Physical); $('strike').append(el);
+  el.className = 'orb'; el.style.fontSize = 18 * Math.max(0.25, Math.min(1.3, 0.25 + 0.75 * (o.dmg - 1) / 9)) + 'px';   // størrelse etter skade: 1 HP = 25 %, 10 HP = 100 %
+  el.style.setProperty('--c', ORB[e.dmgType] || ORB.Physical); $('strike').append(el);
   G.strike.orbs.push({ q, el, dmg: o.dmg, t: 0, x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height });
 }
 // treff på HP-baren: baren faller og rister, og raden til squaden teller opp
@@ -2581,7 +2590,7 @@ function netStart() {
   const roster = Array(n).fill(null), starts = Array(n).fill(-1);
   roster[0] = me.peer; starts[0] = -2;   // -2 = menneske uten startunit, -1 = AI-plass som får en tilfeldig unit
   netGuests().slice(0, order.length).forEach((g, k) => { roster[order[k]] = g.peer; starts[order[k]] = -2; });
-  const seed = Math.floor(Math.random() * 1e9), rng = makeRng(seed), ch = startChoices();
+  const seed = Math.floor(Math.random() * 1e9), rng = makeRng(seed), ch = startPair(seed);
   for (let i = 0; i < n; i++) if (starts[i] === -1) starts[i] = UIDX(ch[Math.floor(rng() * ch.length)]);
   const d = { go: true, mode: NET.mode, seed, roster, starts };
   NET.room.presence(d);
@@ -2597,7 +2606,7 @@ function startOnlineMatch(d) {
   $('start').hidden = true; $('end').hidden = true;
   resetZoom(true); placeCamera(); colorForts(); renderShop(); enterDeploy();
   const mate = G.mode === '2v2' ? G.armies.findIndex((a, i) => i !== G.me && a.side === SIDE()) : -1;
-  toast('Connected! ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? 'a friend' : 'the AI') + '.' : 'Good luck.') + ' Unlock your first unit in the menu.');
+  toast('Connected! ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? 'a friend' : 'the AI') + '.' : 'Good luck.') + ' Choose your free starting unit.');
   toggleUnlock(true);
 }
 function netSendReady() {
@@ -2663,7 +2672,7 @@ renderer.domElement.addEventListener('pointermove', ev => {
   const c = cellAt(ev);
   if (!c) { hover.visible = false; rangeRing.visible = false; return; }
   const me = ME(), an = anchorFor(G.sel, c), f = footprint(G.sel);
-  const ok = me.canPlace(G.sel, an.gx, an.gz) && me.supply >= squadCost(G.sel), p = squadCenter(SIDE(), { type: G.sel, gx: an.gx, gz: an.gz }, me.slot);
+  const ok = me.canPlace(G.sel, an.gx, an.gz) && me.supply >= me.priceOf(G.sel), p = squadCenter(SIDE(), { type: G.sel, gx: an.gx, gz: an.gz }, me.slot);
   hover.visible = true; hover.position.set(p.x, 0.05, p.z); hover.scale.set(f.w, f.h, 1); hover.material.color.setHex(ok ? 0x7fe08a : 0xe0453a);
   rangeRing.visible = true; rangeRing.scale.setScalar(rangeWith(G.sel) + 0.3); rangeRing.position.copy(hover.position);
 });
@@ -2711,9 +2720,10 @@ function press(ev) {
   const me = ME(), ex = me.squadAt(c.gx, c.gz);
   if (ex) { G.selPid = ex.id; G.sel = null; hover.visible = false; refresh(); return; }
   if (G.sel) {
-    if (me.supply < squadCost(G.sel)) { toast('Not enough gold'); return; }
+    if (me.supply < me.priceOf(G.sel)) { toast('Not enough gold'); return; }
     const an = anchorFor(G.sel, c);
-    if (me.buy(G.sel, an.gx, an.gz, G.round)) { G.battle.reset(); refresh(); }
+    const free = me.free === G.sel;
+    if (me.buy(G.sel, an.gx, an.gz, G.round)) { G.battle.reset(); if (free) renderShop(); refresh(); }
     else toast('Not enough room here');
   } else { G.selPid = null; refresh(); }
 }
@@ -2722,7 +2732,8 @@ document.addEventListener('click', ev => {
   if (b.dataset.unit) {
     if (G.ready) return;
     const id = b.dataset.unit, me = ME();
-    if (!me.unlocked.includes(id)) { if (me.unlock(id)) { G.sel = id; toggleUnlock(false); toast(DATA.units[id].name + ' unlocked (' + me.unlocked.length + '/' + A.maxUnlocked + ')'); renderShop(); } }
+    if (me.offer) { if (me.offer.includes(id)) { me.giveStart(id); G.sel = id; toggleUnlock(false); renderShop(); toast('Place your free ' + DATA.units[id].name + ' squad'); } }
+    else if (!me.unlocked.includes(id)) { if (me.unlock(id)) { G.sel = id; toggleUnlock(false); toast(DATA.units[id].name + ' unlocked (' + me.unlocked.length + '/' + A.maxUnlocked + ')'); renderShop(); } }
     else G.sel = G.sel === id ? null : id;
     G.selPid = null; refresh();
   }
@@ -2753,7 +2764,7 @@ document.addEventListener('click', ev => {
   else if ((b.id === 'bUp' || b.id === 'bSell' || b.dataset.tech) && G.ready) return;
   else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); G.battle.reset(); refresh(); } }
   else if (b.id === 'bUp') { if (ME().upgrade(G.selPid)) { G.battle.reset(); refresh(); } }
-  else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v) { G.selPid = null; G.battle.reset(); toast('Refunded ' + v + ' gold'); refresh(); } }
+  else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v || ME().free) { G.selPid = null; G.battle.reset(); toast(v ? 'Refunded ' + v + ' gold' : 'Taken back: place it again for free'); renderShop(); refresh(); } }
 });
 document.addEventListener('keydown', ev => {
   if (ev.target.tagName === 'INPUT') return;

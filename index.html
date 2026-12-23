@@ -215,9 +215,11 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 #dmg h4{margin:9px 0 5px;font-size:14px;font-weight:700;line-height:1;color:#7db2ff}#dmg h4~h4{color:#ff8a7a;border-top:1px solid #33373e;padding-top:9px}
 .dr{display:flex;align-items:center;gap:7px;margin-bottom:5px}.dr i{flex:none;width:32px;height:32px;background:#2a2f3a center 54%/175%;border:1px solid #3d8bfd}.dr.foe i{border-color:#e0453a}
 .dr span{flex:1}.dr b{display:block;font-size:15px;line-height:1.1}.dr u{display:block;height:6px;margin-top:3px;background:#0a0b0c;text-decoration:none}.dr s{display:block;height:100%;background:#3d8bfd}.dr.foe s{background:#e0453a}
+#unlock.offer{width:min(470px,calc(100% - 20px));bottom:auto;top:50%;transform:translate(-50%,-50%);text-align:center}#unlock.offer .uh{justify-content:center;margin-bottom:4px}#unlock.offer .small{margin:0 0 12px}
+#unlock.offer .ug{grid-template-columns:1fr 1fr;gap:12px}#unlock.offer .card{min-height:230px}.cs s{color:#8d929b;font-weight:500;margin-right:3px}
 /* avslutningen etter slaget: kuler som flyr til HP-baren, og liste over skaden fra hver squad */
 #strike{position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden}
-.orb{position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 6px 3px var(--c),0 0 20px 8px var(--c);will-change:transform}
+.orb{position:absolute;left:0;top:0;width:1em;height:1em;border-radius:50%;background:#fff;box-shadow:0 0 .33em .17em var(--c),0 0 1.1em .45em var(--c);will-change:transform}
 .hits{position:absolute;width:176px;background:rgba(20,22,25,.94);border:1px solid #33373e;border-radius:4px;padding:7px 9px;box-shadow:0 6px 16px rgba(0,0,0,.45)}
 .hits .sum{display:block;text-align:center;font-size:22px;line-height:1.1;color:#ff6a5a;margin-bottom:4px}
 .hr{display:flex;align-items:center;gap:7px;padding:3px 0;font-size:13px;color:#c9ccd1;animation:hr .22s ease-out}.hr i{flex:none;width:26px;height:26px;background:#2a2f3a center 54%/175%;border:1px solid #454a53}.hr i.won{background:#d9b36a;border:0;height:22px;-webkit-mask:var(--i-swords) center/contain no-repeat;mask:var(--i-swords) center/contain no-repeat}
@@ -343,7 +345,8 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
     </div>
     <h2>How to play</h2>
     <div class="how">
-      <p><b>Unlock:</b> you start with no units. Press the + field at the bottom to open the unit menu, then pick a unit to unlock it for 75 gold. You can have at most 6 unit types, so choose carefully.</p>
+      <p><b>Start:</b> in round 1 you choose one of two units: one that costs 100 gold and one that costs 200. It is unlocked for free, and its first squad is free too.</p>
+      <p><b>Unlock:</b> press the + field at the bottom to open the unit menu, then pick a unit to unlock it for 75 gold. You can have at most 6 unit types, so choose carefully.</p>
       <p><b>Deploy:</b> pick an unlocked squad (keys 1–6), then click a square in your half (the blue line marks the front).</p>
       <p><b>Hidden placement:</b> the AI deploys at the same time. You see its new squads when the battle starts.</p>
       <p><b>Damage:</b> Physical damage is reduced by armor (Heavy −50%, Medium −30%, Light −15%). Spell damage hits everything fully, except units with Magic armor (−30%). Read the enemy army and adapt.</p>
@@ -371,14 +374,14 @@ h1,h2,h3:not(.fac h3),.sc{font-family:var(--title);letter-spacing:.01em}
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "23.12 01:57";</script>
-<script src="data.js?v=1797987425"></script>
-<script src="sim.js?v=1797987425"></script>
-<script src="battle.js?v=1797987425"></script>
+<script>var GAME_VERSION = "23.12 02:05";</script>
+<script src="data.js?v=1797987933"></script>
+<script src="sim.js?v=1797987933"></script>
+<script src="battle.js?v=1797987933"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1797987425"></script>
-<script src="models.js?v=1797987425"></script>
-<script src="game.js?v=1797987425"></script>
+<script src="net-web.js?v=1797987933"></script>
+<script src="models.js?v=1797987933"></script>
+<script src="game.js?v=1797987933"></script>
 </body>
 </html>

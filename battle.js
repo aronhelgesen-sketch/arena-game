@@ -65,9 +65,19 @@ function Army(side, startUnit, slot) {
   this.supply = ARENA.startSupply;
   this.hp = ARENA.startHp;
   this.nextId = 1;
+  this.offer = null;                    // de to gratis startunitene spilleren kan velge mellom (bare runde 1)
+  this.free = null;                     // unit-typen der neste squad er gratis
   this.wins = 0;
   if (startUnit) this.supply -= ARENA.unlockCost;   // en ferdig valgt startunit (AI) koster det samme som å låse den opp selv
 }
+// Runde 1 (Aron 23.12): spilleren velger mellom én 100- og én 200-unit. Den er låst opp gratis, og den første squaden koster ingenting.
+// Paret trekkes fra matchens seed, så alle spillere i samme match velger mellom de samme to.
+function startPair(seed) {
+  var rng = makeRng((seed * 31 + 77) >>> 0);
+  return [100, 200].map(function (c) { var L = startChoices().filter(function (id) { return squadCost(id) === c; }); return L[Math.floor(rng() * L.length)]; });
+}
+Army.prototype.giveStart = function (type) { if (this.unlocked.indexOf(type) < 0) this.unlocked.push(type); this.free = type; this.offer = null; };
+Army.prototype.priceOf = function (type) { return this.free === type ? 0 : squadCost(type); };
 Army.prototype.canUnlock = function (type) {
   return this.unlocked.indexOf(type) < 0 && this.unlocked.length < ARENA.maxUnlocked && this.supply >= ARENA.unlockCost;
 };
@@ -100,10 +110,11 @@ Army.prototype.canPlace = function (type, gx, gz) {
   return true;
 };
 Army.prototype.buy = function (type, gx, gz, round) {
-  var c = squadCost(type);
+  var c = this.priceOf(type), free = this.free === type;
   if (this.unlocked.indexOf(type) < 0 || this.supply < c || !this.canPlace(type, gx, gz)) return null;
   this.supply -= c;
   var p = { id: this.nextId++, type: type, gx: gx, gz: gz, level: 1, round: round, growth: 0, xp: 0, paid: 0 };
+  if (free) { p.free = true; this.free = null; }
   this.placed.push(p); return p;
 };
 Army.prototype.upgrade = function (id) {
@@ -115,7 +126,8 @@ Army.prototype.upgrade = function (id) {
 Army.prototype.refund = function (id, round) {
   var i = this.placed.findIndex(function (q) { return q.id === id; }); if (i < 0) return 0;
   var p = this.placed[i]; if (p.round !== round) return 0;
-  var v = squadCost(p.type) + (p.paid || 0) * Math.round(squadCost(p.type) * 0.5);
+  if (p.free) this.free = p.type;       // gratissquaden kan flyttes: den blir gratis igjen
+  var v = (p.free ? 0 : squadCost(p.type)) + (p.paid || 0) * Math.round(squadCost(p.type) * 0.5);
   this.supply += v; this.placed.splice(i, 1); return v;
 };
 Army.prototype.value = function () {
@@ -691,6 +703,7 @@ function aiPlace(me, type, round, flank) {
   return false;
 }
 function arenaAI(me, opps, round, rng, allies) {
+  if (me.free) aiPlace(me, me.free, round);   // den gratis startsquaden først
   opps = [].concat(opps); allies = allies || [];
   var seen = opps.map(function (o) { return seenArmy(o, round); });
   var known = seen.some(function (o) { return o.placed.length > 0; });
