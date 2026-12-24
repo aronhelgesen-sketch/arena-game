@@ -80,7 +80,7 @@ var DATA = {
       techs: [{ id: 'gaze', name: 'Burning Gaze', desc: '+50% attack speed', rapid: 1.5 }] },
     // Marksman: to armbrøstskyttere som skyter sakte, langt og hardt (Aron 23.12, erstatter Berserker). cd 4 = 75 % tregere enn Ranger, range = det dobbelte.
     marksman: { name: 'Marksman', role: 'Long range DPS', dmgType: 'Physical', armor: 'Medium', cost: 300,
-      hp: 300, dmg: 245, cd: 4.21, range: 15, speed: 1.8, size: 1.0, model: 'marksman', art: 'art/marksman-crossbow3.jpg',
+      hp: 300, dmg: 245, cd: 4.01, range: 15, speed: 1.8, size: 1.0, model: 'marksman', art: 'art/marksman-crossbow3.jpg',
       techs: [{ id: 'tipped', name: 'Tipped Arrows', desc: 'The first shot each Marksman fires at a new target poisons it: 125% extra damage as Spell damage over 5 s', poison: 1.25, poisonT: 5 }] },
     owl: { name: 'Great Eagle', role: 'Flying melee DPS (attacks flying units first, +50% damage vs flying)', dmgType: 'Physical', armor: 'Light', cost: 300, flying: true,
       hp: 525, dmg: 54, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, huntsFlying: true, model: 'owl', art: 'art/greateagle-claws.jpg',
@@ -95,7 +95,7 @@ var DATA = {
       hp: 2070, dmg: 140, cd: 1.6, range: 1.2, speed: 1.44, size: 1.98, splash: 1.2, radius: 0.8, model: 'ogre', art: 'art/ogre-club.jpg',
       techs: [{ id: 'quake', name: 'Earthshaker', desc: '+60% damage, and every smash hits a 50% larger radius', splashMult: 1.5, dmgMult: 1.6 }] },
     flamepriest: { name: 'Archmage', role: 'Ranged AoE DPS', dmgType: 'Spell', armor: 'Light', cost: 300,
-      hp: 630, dmg: 73, cd: 1.6, range: 6.75, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest', art: 'art/archmage-staff2.jpg',
+      hp: 630, dmg: 80.3, cd: 1.6, range: 6.75, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest', art: 'art/archmage-staff2.jpg',
       techs: [{ id: 'beam', name: 'Arcane Beam', desc: 'Every 6 s fires a laser at the enemy farthest away. It deals 120% damage to every enemy in its path', beam: 1.2, beamCd: 6, beamFirst: 3, beamW: 0.25 }] },
     dragon: { name: 'Dragon', role: 'Flying ranged DPS', dmgType: 'Physical', armor: 'Heavy', cost: 400, flying: true,
       hp: 1680, dmg: 74.5, cd: 1.6, range: 5.25, speed: 1.92, size: 1.275, splash: 1.6, radius: 1.3, model: 'dragon', art: 'art/dragon-fire.jpg',

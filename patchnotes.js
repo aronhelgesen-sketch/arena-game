@@ -1,6 +1,12 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 12:32', title: 'Balance changes', items: [
+    ['Marksman', 'Shoots 5% more often, and the bolts fly twice as fast, so the damage lands sooner.'],
+    ['Archmage', '10% more damage.'],
+    ['Battle Fury', 'Melee units now attack 40% faster (was 35%).'],
+    ['Titan Contract', 'Units that cost 400 gold now cost 325 (was 300).']
+  ] },
   { v: '24.12 03:05', title: 'More Spell damage', items: [
     ['Marksman', 'Opening Shot is replaced by Tipped Arrows: the first shot each Marksman fires at a new target poisons it for 125% extra damage as Spell damage over 5 seconds. With Twin Shot the extra arrow poisons a second target.'],
     ['Ranger', 'Piercing Arrows: every 4th shot now deals Spell damage instead of ignoring armor. It still bounces to another enemy.'],

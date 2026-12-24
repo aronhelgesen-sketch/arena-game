@@ -63,7 +63,7 @@ function setPlayersPerSide(n) { ARENA.perSide = n; ARENA.cols = n === 2 ? ARENA.
 // need: hvilke units et combat-kort virker på (samme test brukes i cardMods, så kortene bare tilbys når de er til nytte)
 var MELEE = function (d) { return d.range < 2; };
 var CARDS = [
-  { id: 'titancontract', name: 'Titan Contract', kind: 'Economy', price: { from: 400, to: 300 }, desc: 'Units that cost 400 gold cost 300 instead.' },
+  { id: 'titancontract', name: 'Titan Contract', kind: 'Economy', price: { from: 400, to: 325 }, desc: 'Units that cost 400 gold cost 325 instead.' },
   { id: 'traderoute', name: 'Trade Route', kind: 'Economy', income: 60, desc: 'Gain 60 extra gold every round.' },
   { id: 'recruiter', name: 'Recruiter', kind: 'Economy', deal: 100, desc: 'Unlock any unit for free. Your first squad of it costs 100 less gold.' },
   { id: 'bulkorders', name: 'Bulk Orders', kind: 'Economy', price: { from: 100, to: 75 }, desc: 'Units that cost 100 gold cost 75 instead.' },
@@ -71,7 +71,7 @@ var CARDS = [
   { id: 'twinshot', name: 'Twin Shot', kind: 'Combat', twin: 0.4, need: function (d, id) { return id === 'crossbowman' || id === 'marksman'; }, desc: 'Rangers and Marksmen fire an extra arrow at the nearest other enemy. It deals 40% damage.' },
   { id: 'tailwind', name: 'Tailwind', kind: 'Combat', speed: 1.3, hp: 1.35, need: function (d) { return !!d.flying; }, desc: 'Flying units move 30% faster and have 35% more HP.' },
   { id: 'bigblast', name: 'Big Blast', kind: 'Combat', splash: 1.4, need: function (d, id, army) { return !!d.splash || !!army && techsOf(id).some(function (t) { return (t.cometR || t.sunder) && army.hasTech(id, t.id); }); }, desc: 'Units with area damage hit a 40% larger radius. Also works on Airburst, Infernal Comet and Sunder Armor.' },
-  { id: 'battlefury', name: 'Battle Fury', kind: 'Combat', rapid: 1.35, need: MELEE, desc: 'Melee units attack 35% faster.' },
+  { id: 'battlefury', name: 'Battle Fury', kind: 'Combat', rapid: 1.4, need: MELEE, desc: 'Melee units attack 40% faster.' },
   { id: 'irondiscipline', name: 'Iron Discipline', kind: 'Combat', hp: 1.35, need: function (d) { return d.armor === 'Heavy'; }, desc: 'Units with Heavy armor have 35% more HP.' }
 ];
 function cardOf(id) { return CARDS.find(function (c) { return c.id === id; }); }
@@ -418,11 +418,11 @@ Battle.prototype.twinShot = function (e) {
 // ---------- Prosjektiler (Aron 24.12) ----------
 // Skaden kommer når prosjektilet lander, ikke når det skytes. Det følger målet sitt, så det treffer selv om målet går.
 // Dør målet underveis, lander det der målet falt: piler treffer da ingen, mens granater og steiner fortsatt treffer alle som står i nærheten.
-var SHOT_SPEED = { marksman: 55, crossbowman: 20, priest: 20, dragon: 14, pitfiend: 14, mortar: 9, catapult: 9 };   // ruter i sekundet
+var SHOT_SPEED = { marksman: 110, crossbowman: 20, priest: 20, dragon: 14, pitfiend: 14, mortar: 9, catapult: 9 };   // ruter i sekundet
 function flyTime(e, p) {
   if (e.range < 2 || e.type === 'gargoyle') return 0;   // nærkamp og laser treffer med en gang
   if (e.type === 'flamepriest') return 0.45;            // Archmages kometer faller fra himmelen, like fort uansett avstand
-  return Math.max(0.08, Math.sqrt(d2(e, p)) / (SHOT_SPEED[e.type] || 20));
+  return Math.max(e.type === 'marksman' ? 0.04 : 0.08, Math.sqrt(d2(e, p)) / (SHOT_SPEED[e.type] || 20));
 }
 Battle.prototype.launch = function (from, to, x, z, fly, hit) {
   var b = { from: from, to: to, x: x, z: z, fly: fly, t: fly, hit: hit };
