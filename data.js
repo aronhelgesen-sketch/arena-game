@@ -98,8 +98,8 @@ var DATA = {
       hp: 630, dmg: 80.3, cd: 1.6, range: 6.75, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest', art: 'art/archmage-staff2.jpg',
       techs: [{ id: 'beam', name: 'Arcane Beam', desc: 'Every 6 s fires a laser at the enemy farthest away. It deals 120% damage to every enemy in its path', beam: 1.2, beamCd: 6, beamFirst: 3, beamW: 0.25 }] },
     dragon: { name: 'Dragon', role: 'Flying ranged DPS', dmgType: 'Physical', armor: 'Heavy', cost: 400, flying: true,
-      hp: 1680, dmg: 74.5, cd: 1.6, range: 5.25, speed: 1.92, size: 1.275, splash: 1.6, radius: 1.3, model: 'dragon', art: 'art/dragon-fire.jpg',
-      techs: [{ id: 'dragonfire', name: 'Splitting Fire', desc: 'Fireballs split in 3 on impact. Each one bounces to its own nearest enemy 4 to 10 squares away for 70% damage', bounce: 3, bounceMin: 4, bounceMax: 10, bounceDmg: 0.7 }] },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
+      hp: 1680, dmg: 60, maxHpDmg: 0.02, cd: 1.6, range: 5.25, speed: 1.92, size: 1.275, splash: 1.6, radius: 1.3, model: 'dragon', art: 'art/dragon-fire.jpg',
+      techs: [{ id: 'dragonfire', name: 'Splitting Fire', desc: 'Fireballs split in 3 on impact. Each one bounces to its own nearest enemy 4 to 10 squares away for 70% damage (no max HP damage)', bounce: 3, bounceMin: 4, bounceMax: 10, bounceDmg: 0.7 }] },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
     // Pit Fiend: demon som kaster store ildkuler (range magic)
     pitfiend: { name: 'Pit Fiend', role: 'Ranged summoner DPS', dmgType: 'Spell', armor: 'Medium', magicArmor: true, cost: 400,
       hp: 872, dmg: 56, cd: 2.0, range: 8.25, speed: 1.36, size: 1.445, radius: 0.8, model: 'pitfiend', art: 'art/pitfiend-horns.jpg',

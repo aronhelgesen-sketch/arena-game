@@ -454,7 +454,7 @@ function hitArea(dmg, r) {
       var o = this.entities[s];
       if (o.alive && o.side !== e.side && (o === b.to || o.flying === b.to.flying) && d2(o, b) <= r * r) {
         if (e.tech.shatter && !o.shattered) { o.shattered = true; this.events.push({ k: 'shatter', e: o }); }   // Shatter (Catapult-tech): gjelder også treffet selv
-        this.damage(e, o, dmg);
+        this.damage(e, o, dmg, false, false, e.def.maxHpDmg ? o.maxHp * e.def.maxHpDmg : 0);   // Dragon: i tillegg en andel av målets max HP, som armor ikke demper (Aron 24.12). Gjelder ikke ildkulene som spretter videre.
       }
     }
     if (e.tech.bounce) this.bounce(e, b.to);

@@ -2654,7 +2654,7 @@ function renderSel() {
       : act(`data-tech="${t.id}" data-ttype="${p.type}"`, me.canBuyTech(p.type, t.id), 'Upgrade', me.supply < cost ? few(cost) : `All ${d.name} squads`, cost)) + '</div>'; }).join('');
   const rank = up === null ? '' : act('id="bUp"', ready && me.supply >= up, `Rank up to ${RANKS[p.level + 1]}`, !ready ? `Needs a full XP bar (${Math.floor((p.xp || 0) / xpNeed(p) * 100)}%)` : me.supply < up ? few(up) : '+100% HP and damage', up);
   box.innerHTML = head + (rank ? `<div class="acts">${rank}</div>` : '') + `<div class="chips">${unitChips(d)}</div>${stats}
-    <div class="st pf">Per figure: HP ${Math.round(s.hp / (d.pack || 1) * cardMods(me, p.type).hp)} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type))}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>` + (fresh ? '<div class="row"><button id="bSell">Refund</button></div>' : '') +
+    <div class="st pf">Per figure: HP ${Math.round(s.hp / (d.pack || 1) * cardMods(me, p.type).hp)} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type))}${d.maxHpDmg ? ` + ${+(d.maxHpDmg * 100).toFixed(1)}% of the target\'s max HP` : ''}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>` + (fresh ? '<div class="row"><button id="bSell">Refund</button></div>' : '') +
     (techs ? `<div class="acts up">${techs}</div>` : '');   // Upgrade nederst (Aron 23.12)
   const c = squadCenter(SIDE(), p, ME().slot);
   rangeRing.visible = true; sizeRings(p.type, rng); rangeRing.position.set(c.x, 0.05, c.z);

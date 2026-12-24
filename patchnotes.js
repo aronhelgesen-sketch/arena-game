@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 15:49', title: 'Dragon burns big targets', items: [
+    ['Dragon', '20% less damage per attack, but every attack now also deals 2% of the target\'s max HP, ignoring armor. The bouncing fireballs from Splitting Fire do not deal max HP damage.']
+  ] },
   { v: '24.12 15:30', title: 'Slayer axe swings', items: [
     ['Slayer', 'Both axes are 20% smaller and held with the blade facing forward. Attacks now vary between diagonal, straight down and sideways cuts.']
   ] },
