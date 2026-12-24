@@ -321,14 +321,46 @@ window.ArenaModels = (() => {
     grip(R, 0.11); R.add(ball(0.026, 8, 6), 'metal', C.gold, 0, -0.07, 0).add(plate(mirror([[0, -0.02], [0.09, 0.0], [0.105, 0.03], [0.04, 0.022], [0, 0.03]]), 0.03, 0.008), 'metal', C.gold, 0, 0.06, 0);
     R.add(plate(mirror([[0, 0], [0.036, 0], [0.04, 0.3], [0.033, 0.43], [0, 0.52]]), 0.008, 0.013), 'metal', 0xd9e0ea, 0, 0.08, 0).add(box(0.014, 0.36, 0.036, 0.005), 'metal', C.steelD, 0, 0.27, 0);
   }
-  // Etter kortbildet: taggete, bred klinge med beinhvit egg, rød kjerne og rød edelstein
-  function greatsword(R) {
-    grip(R, 0.24, 0.02, -0.03); R.add(gem(0.042, 1.2), 'metal', C.bronze, 0, -0.18, 0).add(ring(0.024, 0.009, 5, 10), 'metal', C.steelD, 0, 0.07, 0, PI / 2).add(ring(0.024, 0.009, 5, 10), 'metal', C.steelD, 0, -0.13, 0, PI / 2);
-    R.add(plate(mirror([[0, 0.02], [0.07, 0.06], [0.15, 0.0], [0.175, 0.09], [0.12, 0.13], [0.06, 0.12], [0, 0.17]]), 0.045, 0.013), 'metal', 0xc79a5a, 0, 0.05, 0);
-    R.add(plate([[0.055, 0], [0.095, 0.1], [0.075, 0.2], [0.1, 0.34], [0.085, 0.4], [0.105, 0.56], [0.13, 0.7], [0, 0.98], [-0.13, 0.7], [-0.09, 0.58], [-0.1, 0.42], [-0.08, 0.34], [-0.095, 0.2], [-0.07, 0.1], [-0.055, 0]], 0.016, 0.02), 'metal', 0xc9b392, 0, 0.17, 0);
-    R.add(plate(mirror([[0, 0], [0.045, 0.02], [0.052, 0.3], [0.05, 0.6], [0, 0.78]]), 0.042, 0.008), 'metal', 0x5d5a63, 0, 0.19, 0).add(plate(mirror([[0, 0], [0.026, 0.03], [0.012, 0.3], [0.02, 0.52], [0, 0.64]]), 0.06, 0.006), 'matte', 0xc8301f, 0, 0.21, 0);
-    R.add(gem(0.034, 1.1), 'glow', 0xff3a22, 0, 0.14, 0.035, 0, 0, 0, 1, 1, 0.5).add(gem(0.034, 1.1), 'glow', 0xff3a22, 0, 0.14, -0.035, 0, 0, 0, 1, 1, 0.5);
-    R.add(plate([[0, 0], [0.04, -0.02], [0.03, -0.15], [0.005, -0.2], [-0.015, -0.12]], 0.008, 0.004), 'matte', C.red, 0.03, 0.03, 0, 0, 0, 0.5);
+  // Slayer: stor øks tegnet av etter kortbildet (Aron 24.12), med gull, rødt og steiner som på bildet. Omrissene er punkter i bildet (1254 x 1254 piksler),
+  // og AX gjør dem om til våpenets mål: skaftet langs +y, eggen mot +x, hodet 0.62 over hånden.
+  const AX = (pts, s = 0.00092, y0 = 0.62) => pts.map(([px, py]) => { const x = px - 730, y = py - 245; return [(x * 865 + y * 565) / 1033 * s, y0 + (x * 565 - y * 865) / 1033 * s]; });
+  const AXE = {
+    blade: [[700, 175], [780, 165], [845, 205], [915, 195], [960, 212], [1030, 190], [1090, 140], [1133, 58], [1185, 150], [1225, 325], [1180, 440], [1130, 550], [1000, 660], [870, 735], [745, 768], [790, 690], [808, 592], [868, 515], [860, 458], [808, 465], [780, 405], [700, 385]],
+    core: [[760, 215], [900, 275], [1010, 318], [1120, 288], [1080, 400], [990, 500], [880, 607], [905, 480], [860, 360], [740, 345]],
+    rune: [[828, 345], [885, 320], [960, 332], [992, 385], [1112, 298], [1050, 440], [890, 594], [960, 480], [955, 405], [920, 366]],
+    back: [[700, 190], [650, 200], [575, 138], [500, 180], [430, 287], [500, 262], [558, 285], [575, 345], [640, 318], [690, 330]],
+    top: [[700, 200], [712, 128], [685, 88], [780, 50], [893, 24], [855, 118], [835, 185], [780, 220]],
+    plate: [[645, 205], [678, 168], [768, 165], [806, 290], [722, 350], [700, 440], [668, 432], [662, 300]]
+  };
+  const RED = 0xa8301f;
+  function axeShaft(R, y0, y1, fit, wrap) {
+    R.add(cyl(0.024, 0.027, y1 - y0, 8), 'matte', 0x4e3428, 0, (y0 + y1) / 2, 0);
+    for (let k = 0; k < 6; k++) R.add(ring(0.029, 0.014, 4, 8), 'matte', wrap, 0, y0 + 0.13 + k * 0.05, 0, PI / 2 + (k % 2 ? 0.45 : 0.2));
+    for (const y of [y0 + 0.055, y1 - 0.19, y1 - 0.09]) R.add(cyl(0.041, 0.041, 0.045, 8), 'metal', fit, 0, y, 0);
+    R.add(plate(mirror([[0, -0.115], [0.035, -0.045], [0.062, 0.0], [0.03, 0.05], [0, 0.05]]), 0.03, 0.014), 'metal', 0x8b868c, 0, y0, 0);
+    S2(s => R.add(gem(0.032, 1.5), 'matte', 0xc42c20, 0, y0 - 0.02, s * 0.028, 0, 0, 0, 1, 1, 0.5));
+  }
+  const ribbon = (R, y, hex, l = 1) => R.add(plate([[-0.03, 0], [0.03, 0], [0.05, -0.14], [0.025, -0.24], [0.07, -0.36], [0.03, -0.31], [-0.01, -0.26], [-0.045, -0.2], [-0.02, -0.1]].map(p => [p[0], p[1] * l]).reverse(), 0.01, 0.005, 3), 'matte', hex, 0.045, y, 0, 0.1, 0.5, 0.12);
+  function battleAxe(R) {
+    const G = 0xb98a4a, ST = 0xc4bab6, DK = 0x5d565c;
+    axeShaft(R, -0.3, 0.6, G, RED); ribbon(R, 0.44, RED);
+    R.add(plate(AX(AXE.back), 0.02, 0.014), 'metal', 0x9a9296).add(plate(AX(AXE.top), 0.02, 0.014), 'metal', 0xa9a1a4);
+    R.add(plate(AX(AXE.blade), 0.014, 0.017), 'metal', ST).add(plate(AX(AXE.core), 0.044, 0.008), 'metal', DK).add(plate(AX(AXE.rune), 0.062, 0.006), 'matte', RED);
+    R.add(plate(AX(AXE.plate), 0.07, 0.012), 'metal', G);
+    S2(s => R.add(gem(0.046, 1.55), 'matte', 0xc42c20, 0.012, 0.63, s * 0.046, 0, 0, -0.12, 1, 1, 0.55));
+  }
+  // Med Execution: en større, tveegget øks i svart stål. Taggete egger, røde sprekker, pigg i toppen og en rød glødende stein. Beslagene er mørkt jern, ikke gull.
+  function executionAxe(R) {
+    const F = 0x4b464d, ST = 0xaaa3a8, DK = 0x2c282d, S = 0.00094, Y = 0.68, hot = 0xd02a18;
+    axeShaft(R, -0.34, 0.7, F, 0x7d1f18); ribbon(R, 0.52, 0x8f241b, 1.15);
+    const jag = [[700, 175], [780, 165], [845, 205], [915, 195], [960, 212], [1035, 185], [1095, 120], [1150, 10], [1190, 130], [1172, 165], [1235, 250], [1240, 335], [1192, 372], [1205, 455], [1140, 565], [1085, 560], [1050, 640], [910, 740], [872, 712], [830, 772], [700, 815], [775, 700], [808, 592], [868, 515], [860, 458], [808, 465], [780, 405], [700, 385]];
+    S2(s => {
+      const side = (pts, k) => { const L = AX(pts, S * k, Y).map(p => [p[0] * s, p[1]]); return s > 0 ? L : L.reverse(); }, k = s > 0 ? 1 : 0.75;
+      R.add(plate(side(jag, k), 0.016, 0.019), 'metal', ST).add(plate(side(AXE.core, k * 1.04), 0.05, 0.009), 'metal', DK).add(plate(side(AXE.rune, k * 1.04), 0.07, 0.006), 'matte', hot);
+    });
+    R.add(plate(mirror([[0, 0], [0.05, 0.02], [0.035, 0.1], [0.055, 0.13], [0, 0.34]]), 0.022, 0.016), 'metal', ST, 0, Y + 0.06, 0);
+    R.add(plate(mirror([[0, -0.13], [0.06, -0.06], [0.075, 0.03], [0.045, 0.11], [0, 0.13]]), 0.08, 0.013), 'metal', F, 0, Y, 0);
+    S2(s => R.add(gem(0.042, 1.5), 'glow', 0xff3a22, 0, Y, s * 0.046, 0, 0, 0, 1, 1, 0.55));
   }
   function axe(R) {
     R.add(cyl(0.019, 0.022, 0.6, 8), 'matte', C.wood, 0, 0.16, 0); for (let k = 0; k < 5; k++) R.add(ring(0.024, 0.007, 4, 8), 'matte', C.red, 0, -0.06 + k * 0.028, 0, PI / 2 + 0.35);
@@ -375,11 +407,6 @@ window.ArenaModels = (() => {
     for (const [n, s] of [['strT', 1], ['strB', -1]]) R.joint(n, 'weapon', s * 0.33, 0.05, 0.17).add(cyl(0.008, 0.008, 0.08, 5), 'matte', C.white, 0, -0.04, 0);
     R.joint('arrow', 'weapon', 0, 0.078, 0).add(cyl(0.02, 0.02, 0.42, 8), 'matte', 0x4a2d1a, 0, 0, 0.21, PI / 2).add(cone(0.05, 0.15, 4), 'metal', 0xdfe6ee, 0, 0, 0.48, PI / 2).add(ring(0.022, 0.008, 5, 10), 'metal', C.gold, 0, 0, 0.4);
     for (let k = 0; k < 3; k++) R.add(plate(leafShape(0.045, 0.14), 0.008, 0.004), 'matte', 0xc8301f, 0, 0, 0.0, PI / 2, 0, k * 2.094);
-  }
-  // Slayer uten ability: stort, enkelt tohåndssverd i rent stål
-  function plainGreatsword(R) {
-    grip(R, 0.24, 0.02, -0.03); R.add(ball(0.036, 10, 8), 'metal', C.steelD, 0, -0.17, 0).add(box(0.29, 0.04, 0.045, 0.012), 'metal', C.steelD, 0, 0.1, 0); S2(s => R.add(ball(0.027, 8, 6), 'metal', C.steelD, s * 0.145, 0.1, 0));
-    R.add(plate(mirror([[0, 0], [0.066, 0], [0.066, 0.62], [0.05, 0.75], [0, 0.88]]), 0.014, 0.018), 'metal', 0xc3cad4, 0, 0.12, 0).add(box(0.022, 0.55, 0.05, 0.006), 'metal', C.steelD, 0, 0.4, 0);
   }
   // Mange tynne ringer langs en kurve: riller på horn, viklinger på skaft
   // Pit Fiend-horn som på kortet: en C av mørkerød stein
@@ -607,7 +634,7 @@ window.ArenaModels = (() => {
     R.add(plate([[0.13, 0.02], [0.1, 0.1], [0.0, 0.16], [-0.12, 0.14], [-0.22, 0.05], [-0.12, 0.06], [0.0, 0.075], [0.07, 0.03]], 0.016, 0.009), 'metal', K3, 0, 0.1, 0.005, 0, -PI / 2);
     R.on('body').add(ring(0.1, 0.034, 7, 18), 'matte', C.red, 0, 0.69, 0, PI / 2 + 0.1, 0, 0, 1.12, 0.95, 1).add(plate([[-0.03, 0], [0.035, 0], [0.045, -0.24], [0.01, -0.3], [-0.03, -0.22]].reverse(), 0.012, 0.006), 'matte', C.red, -0.08, 0.68, -0.15, 0.12);
     raggedCape(R); R.cloth = 0x3b3937; tabard(R, 0.32, 0.2); pauldron(R, 'armR', 1, K, K3, 0.8); pauldron(R, 'armL', -1, K, K3, 0.8); R.map = null;
-    R.on('weapon'); if (up) greatsword(R); else plainGreatsword(R); R.joints.weapon.r = [PI / 2.6, 0, 0.5];
+    R.on('weapon'); if (up) executionAxe(R); else battleAxe(R); R.joints.weapon.r = [PI / 2.6, 0, 0.5];
     return { R, anim: 'great' };
   };
   DEF.berserker = () => {

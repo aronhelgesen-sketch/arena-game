@@ -1583,11 +1583,12 @@ const POSES = {
   // Greatsword: vannrett hugg fra siden. Armene holdes ut foran (x), og hele hugget er en sving rundt kroppen (y = armens vri, twist = overkroppen).
   // hx (0-1): hvor mye klingen legges i forlengelsen av armene, altså vannrett når armene er strakt ut. Hugget går fra høyre side til venstre.
   great: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -1.45, y: -1.25, z: 0, hx: 1, twist: -0.75, lean: -0.04 }, strike: { x: -1.45, y: 1.2, z: 0, hx: 1, twist: 0.75, lean: 0.12 } },
-  // Execution (Slayer-tech): sverdet løftes over hodet i hoppet og slås rett ned idet figuren lander (Aron 24.12)
-  chop: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -3.0, z: 0, hx: 0.75, twist: 0, lean: -0.22 }, strike: { x: -0.75, z: 0, hx: 1, twist: 0, lean: 0.42 } }
+  // Execution (Slayer-tech): øksa løftes over hodet i hoppet og slås rett ned idet figuren lander (Aron 24.12)
+  // roll = vrir øksa rundt skaftet, så eggen peker nedover i hugget
+  chop: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -3.0, z: 0, hx: 0.75, twist: 0, lean: -0.22, roll: -1.57 }, strike: { x: -0.75, z: 0, hx: 1, twist: 0, lean: 0.42, roll: -1.57 } }
 };
 const ease = t => t * t * (3 - 2 * t), easeIn = t => t * t * t;
-function mixPose(a, b, f) { const m = k => (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * f; return { x: m('x'), y: m('y'), z: m('z'), hx: m('hx'), twist: m('twist'), lean: m('lean') }; }
+function mixPose(a, b, f) { const m = k => (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * f; return { x: m('x'), y: m('y'), z: m('z'), hx: m('hx'), twist: m('twist'), lean: m('lean'), roll: m('roll') }; }
 function swordAnim(model, e, dt) {
   const ud = model.userData, L = e.leap;
   if (L) ud.chop = true;
@@ -1627,6 +1628,7 @@ function swordAnim(model, e, dt) {
     // legg klingen i forlengelsen av armen: hånden roteres slik at klingens retning blir armens retning (ned langs armen)
     if (!ud.alongQ) { ud.alongQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI).multiply(ud.hand.children[0].quaternion.clone().invert()); ud.idQ = new THREE.Quaternion(); }
     ud.hand.quaternion.copy(ud.idQ).slerp(ud.alongQ, pose.hx);
+    if (ud.anim === 'great') { const w = ud.hand.children[0]; if (!ud.weapQ) { ud.weapQ = w.quaternion.clone(); ud.rollQ = new THREE.Quaternion(); } w.quaternion.copy(ud.weapQ).multiply(ud.rollQ.setFromAxisAngle(UP, pose.roll)); }
   }
   if (ud.anim === 'great' && ud.armL) { ud.armL.rotation.order = 'YXZ'; ud.armL.rotation.set(pose.x + 0.1, pose.y - 0.35, -0.45 - pose.z * 0.3); }   // venstre hånd holder også
   if (ud.body) { ud.body.rotation.y = pose.twist; ud.body.rotation.x = pose.lean; }
@@ -2285,7 +2287,7 @@ function spawnFx(li, ev) {
   } else if (ev.k === 'shatter') {
     burst(ev.e.x, 0.8, ev.e.z, 0xd6dee8, 12, 3.6, 0.6, 0.18, 5);
   } else if (ev.k === 'pounce') {
-    // Execution: sverdet slås ned i målet, med støv der figuren lander
+    // Execution: øksa slås ned i målet, med støv der figuren lander
     const y = ev.to.flying ? AIRY : 0.8; hitSparks(ev.x, y, ev.z, 0xffffff, 'Physical'); burst(ev.x, y, ev.z, 0xe6eaf0, 14, 4, 0.4, 0.16); burst(ev.x, 0.1, ev.z, 0x9a8a74, 16, 2.8, 0.8, 0.5, 1, false);
   } else if (ev.k === 'leech') {
     // røde dråper som trekkes fra offeret til Berserkeren

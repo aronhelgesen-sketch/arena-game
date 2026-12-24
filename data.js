@@ -60,7 +60,7 @@ var DATA = {
       hp: 150, dmg: 25, cd: 1.33, range: 6, speed: 2.0, size: 0.75, heal: 44.4, healCd: 2.08, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg',
       techs: [{ id: 'ward', name: 'Holy Ward', desc: 'Healed units get a magic shield for 5 s that absorbs damage equal to the heal', ward: 1, wardDur: 5 }] },
     greatsword: { name: 'Slayer', role: 'Melee DPS', dmgType: 'Physical', armor: 'Light', cost: 200,
-      hp: 525, dmg: 157, cd: 2.14, range: 1.1, speed: 2.0, size: 1.1, model: 'greatsword', art: 'art/greatsword-blade2.jpg',
+      hp: 525, dmg: 157, cd: 2.14, range: 1.1, speed: 2.0, size: 1.1, model: 'greatsword', art: 'art/slayer-axe.jpg',
       techs: [{ id: 'execution', name: 'Execution', desc: '+50% damage. After a kill, the Slayer leaps to the enemy with the lowest HP within 10 squares. The leap deals up to 4x damage the lower the HP, and a kill triggers a new leap', leap: 10, leapDur: 0.45, leapBonus: 3, dmgMult: 1.5 }] },
     // Catapult: beleiringsunit (Aron 23.12). Dobbel skade på borgen, men kan ikke treffe fiender nærmere enn minRange.
     catapult: { name: 'Catapult', role: 'Siege AoE (2x damage to castles, cannot hit enemies within 4 squares)', dmgType: 'Physical', armor: 'Medium', cost: 400,

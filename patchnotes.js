@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 12:50', title: 'Slayer wields an axe', items: [
+    ['Slayer', 'New card art, and the sword is replaced by a big axe. With Execution, the Slayer gets a larger double-bladed axe.']
+  ] },
   { v: '24.12 12:45', title: 'New abilities for Slayer and Wolf Pack', items: [
     ['Slayer', 'New ability: Execution, replaces Giant Slayer. +50% damage, and after a kill the Slayer leaps to the enemy with the lowest HP within 10 squares, sword raised overhead. The leap deals up to 4x damage the lower the HP, and a kill triggers a new leap.'],
     ['Wolf Pack', 'Blood Hunt is changed: each time a wolf dies, the remaining wolves in its squad attack 15% faster. This stacks.'],
