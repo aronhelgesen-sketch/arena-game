@@ -2571,11 +2571,14 @@ const CARD_ICON = {
   irondiscipline: 'M12 2l8 3v6c0 6-4 9-8 11-4-2-8-5-8-11V5z'
 };
 const lineIcon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const ITEM_ICON = { shop: 'M4 8h16l-1.500 13h-13zM8 10V7a4 4 0 0 1 8 0v3', sellorder: 'M8 4L3 9l5 5M3 9h12a5.500 5.500 0 0 1 0 11H8' };
+const ITEM_ICON = { shop: 'M4 8h16l-1.500 13h-13zM8 10V7a4 4 0 0 1 8 0v3', sellorder: 'M8 4L3 9l5 5M3 9h12a5.500 5.500 0 0 1 0 11H8',
+  reposition: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', training: 'M5 13l7-7 7 7M5 20l7-7 7 7', walls: 'M4 21V6h4v3h2.500V6h3v3H16V6h4v15zM4 13h16M9 13v8M15 13v8' };
+const ITEM_USE = { sellorder: 'sell', reposition: 'move', training: 'train' };
 // Shop-menyen: ting og effekter man kan kjøpe (Aron 24.12). Er noe ikke mulig å kjøpe, står grunnen nederst på kortet.
 function itemState(me, id) {
   const it = itemOf(id), w = me.itemWait(id, G.round);
-  if (id === 'sellorder' && me.sellOrders) return { on: false, txt: 'Bought. Select a squad to sell it' };
+  if (me.held[id]) return { on: false, txt: `Bought. Select a squad to ${ITEM_USE[id]} it` };
+  if (id === 'walls' && me.walls) return { on: false, txt: 'Bought for the next battle' };
   if (w) return { on: false, txt: 'Ready again in round ' + (G.round + w + 1) };
   if (me.supply < it.price) return { on: false, txt: `${it.price} gold · need ${Math.ceil(it.price - me.supply)} more` };
   return { on: G.phase === 'deploy' && !G.ready, txt: it.price + ' gold' };
@@ -2584,7 +2587,7 @@ const cardIcon = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${C
 function renderUnlock() {
   const me = ME(), box = $('unlock');
   if (!me || box.hidden) return;
-  box.classList.toggle('offer', !!me.offer); box.classList.toggle('pick', !me.offer && !!me.cardOffer);
+  box.classList.toggle('items', G.menu === 'shop' && !me.offer && !me.cardOffer); box.classList.toggle('offer', !!me.offer); box.classList.toggle('pick', !me.offer && !!me.cardOffer);
   if (!me.offer && me.cardOffer) {
     box.innerHTML = `<div class="uh"><h3>Choose a card</h3><button id="bCardHide">Hide cards</button></div><div class="bcs">${me.cardOffer.map(id => { const c = cardOf(id); return `<button class="card art bc" data-card="${id}"><span class="top"><span class="nm">${c.name}</span><span class="rl">${c.kind}</span></span>${cardIcon(id)}<span class="bot">${c.desc}</span></button>`; }).join('')}</div>`;
     return;
@@ -2594,7 +2597,7 @@ function renderUnlock() {
     updateShop(); return;
   }
   if (G.menu === 'shop') {
-    box.innerHTML = `<div class="uh"><h3>Shop</h3><button id="bClose" aria-label="Close">✕</button></div><div class="bcs">${ITEMS.map(it => `<button class="card art bc" data-item="${it.id}"><span class="top"><span class="nm">${it.name}</span><span class="rl">${it.cooldown} round cooldown</span></span>${lineIcon(ITEM_ICON[it.id])}<span class="bot">${it.desc}<b class="pr"></b></span></button>`).join('')}</div>`;
+    box.innerHTML = `<div class="uh"><h3>Shop</h3><button id="bClose" aria-label="Close">✕</button></div><div class="bcs">${ITEMS.map(it => `<button class="card art bc" data-item="${it.id}"><span class="top"><span class="nm">${it.name}</span><span class="rl">${it.cooldown ? it.cooldown + ' round cooldown' : it.castle ? 'Next battle' : 'No cooldown'}</span></span>${lineIcon(ITEM_ICON[it.id])}<span class="bot">${it.desc}<b class="pr"></b></span></button>`).join('')}</div>`;
     updateShop(); return;
   }
   box.innerHTML = `<div class="uh"><h3>All units</h3><span>${me.unlocked.length} / ${A.maxUnlocked} unlocked · ${me.recruit ? 'choose one for free' : `unlock costs ${A.unlockCost} gold`}</span><button id="bClose" aria-label="Close">✕</button></div>
@@ -2702,7 +2705,7 @@ function renderSel() {
   const head = `<h3>${d.name}${n > 1 ? ' ×' + n : ''}</h3><div class="st">${rankImg(p.level)}Rank ${p.level}${up === null ? ' (max)' : ''}: ${RANKS[p.level]}${grow} · ${d.role}</div>
     <div class="xp"><i style="width:${Math.min(100, (p.xp || 0) / xpNeed(p) * 100)}%"></i><span>XP ${fmt(p.xp)} / ${fmt(xpNeed(p))}${ready ? ' · ready to rank up!' : ''}</span></div>`;
   const rng = rangeWith(p.type);
-  if (G.phase === 'battle') { box.innerHTML = head + stats; rangeRing.visible = false; return; }
+  if (G.phase === 'battle') { box.classList.remove('moving'); box.innerHTML = head + stats; rangeRing.visible = false; return; }
   const fresh = p.round === G.round, few = c => `Need ${c - me.supply} more gold`;
   // Handlingene står øverst: hva du får, hvem det gjelder og hva det koster. Er knappen grå, står grunnen på selve knappen.
   const act = (attr, on, title, sub, cost) => `<button class="act${on ? ' can' : ''}" ${attr} ${on ? '' : 'disabled'}><span><b>${title}</b><small>${sub}</small></span>${cost ? `<em>${cost}</em>` : ''}</button>`;
@@ -2711,8 +2714,13 @@ function renderSel() {
     return `<div class="tech${own ? ' own' : ''}"><div><b>${t.name}</b><small>${t.desc}</small></div>` + (own ? `<div class="has">Active on all ${d.name} squads</div>`
       : act(`data-tech="${t.id}" data-ttype="${p.type}"`, me.canBuyTech(p.type, t.id), 'Upgrade', me.supply < cost ? few(cost) : `All ${d.name} squads`, cost)) + '</div>'; }).join('');
   const rank = up === null ? '' : act('id="bUp"', ready && me.supply >= up, `Rank up to ${RANKS[p.level + 1]}`, !ready ? `Needs a full XP bar (${Math.floor((p.xp || 0) / xpNeed(p) * 100)}%)` : me.supply < up ? few(up) : '+100% HP and damage', up);
-  const sell = me.sellOrders && !fresh ? act('id="bSellFull"', true, 'Sell squad', p.paid ? 'Full price and rank ups back' : 'Full price back', '+' + me.sellValue(p)) : '';
-  box.innerHTML = head + (rank || sell ? `<div class="acts">${rank}${sell}</div>` : '') + `<div class="chips">${unitChips(d)}</div>${stats}
+  const moving = G.moving === p.id, again = p.moved === G.round;
+  const move = me.canMove(p, G.round) ? act('id="bMove"', true, moving ? 'Choose a new place' : again ? 'Move again' : 'Move squad', moving ? 'Tap the field, or tap here to cancel' : again ? 'Free this round' : 'Uses your Reposition') : '';
+  box.classList.toggle('moving', moving);
+  const train = me.canTrain(p) ? act('id="bTrain"', true, 'Train squad', 'Fills the XP bar') : '';
+  if (moving) { box.innerHTML = `<div class="acts">${move}</div>`; return; }   // bare avbryt-knappen, så panelet ikke dekker banen på mobil
+  const sell = me.held.sellorder && !fresh ? act('id="bSellFull"', true, 'Sell squad', p.paid ? 'Full price and rank ups back' : 'Full price back', '+' + me.sellValue(p)) : '';
+  box.innerHTML = head + (rank || sell || move || train ? `<div class="acts">${rank}${train}${move}${sell}</div>` : '') + `<div class="chips">${unitChips(d)}</div>${stats}
     <div class="st pf">Per figure: HP ${Math.round(s.hp / (d.pack || 1) * cardMods(me, p.type).hp)} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type))}${d.maxHpDmg ? ` + ${+(d.maxHpDmg * 100).toFixed(1)}% of the target\'s max HP` : ''}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>` + (fresh ? '<div class="row"><button id="bSell">Refund</button></div>' : '') +
     (techs ? `<div class="acts up">${techs}</div>` : '');   // Upgrade nederst (Aron 23.12)
   const c = squadCenter(SIDE(), p, ME().slot);
@@ -2830,7 +2838,8 @@ function beginBattle() {
   warmFel();
   G.phase = 'battle'; G.sel = null; hover.visible = false; rangeRing.visible = false;
   G.battle.start(G.round); SND.play('start');
-  toast('Round ' + (G.round + 1) + ': battle!');
+  const strong = [true, false].filter(own => G.armies.some(a => a.walls && (a.side === SIDE()) === own));   // begge lag får vite om forsterkede borger når kampen starter
+  toast('Round ' + (G.round + 1) + ': battle!' + (strong.length === 2 ? ' Both castles are reinforced' : strong.length ? (strong[0] ? ' Your' : ' The enemy') + ' castle is reinforced' : ''));
   refresh();
 }
 // ---------- Avslutning: units som står igjen angriper motstanderens HP ----------
@@ -2904,7 +2913,7 @@ function endBattle() {
   const meS = SIDE(), opS = 1 - meS, won = res.winner === meS, lost = res.winner === opS;
   const foe = G.mode === '2v2' ? 'the enemy team' : G.online ? 'your friend' : 'the AI', us = G.mode === '2v2' ? 'Your team' : 'You';
   const inc = ME().income(G.round);
-  G.armies.forEach(a => a.supply += a.income(G.round));
+  G.armies.forEach(a => { a.supply += a.income(G.round); a.walls = false; });   // Reinforced Walls varer bare én kamp
   G.last = (won ? 'you won the battle. ' : lost ? foe + ' won the battle. ' : 'time ran out. ') + us + ' lost ' + res.dmg[meS] + ' HP, ' + foe + ' lost ' + res.dmg[opS] + ' HP.';
   if (res.winner >= 0) G.wins[res.winner]++;
   statBattle(res.winner);
@@ -3063,12 +3072,13 @@ const NET = { api: null, room: null, role: null, code: null, mode: '1v1', lostT:
   else netStatus('Online play is not available in this view. Reload the page and try again.');
 })();
 const UIDX = id => allUnits().indexOf(id), UID = i => allUnits()[i];
-function packArmy(a) { return { u: a.unlocked.map(UIDX), c: a.cards.slice(), t: a.techs.map(s => { const [ty, id] = s.split(':'); return [UIDX(ty), id]; }), p: a.placed.map(p => [p.id, UIDX(p.type), p.gx, p.gz, p.level, p.round, p.growth || 0, Math.round((p.xp || 0) * 1000) / 1000, p.paid || 0]) }; }
+function packArmy(a) { return { u: a.unlocked.map(UIDX), c: a.cards.slice(), w: a.walls ? 1 : 0, t: a.techs.map(s => { const [ty, id] = s.split(':'); return [UIDX(ty), id]; }), p: a.placed.map(p => [p.id, UIDX(p.type), p.gx, p.gz, p.level, p.round, p.growth || 0, Math.round((p.xp || 0) * 1000) / 1000, p.paid || 0]) }; }
 function unpackArmy(a, d) {
   if (!d || !Array.isArray(d.p) || !Array.isArray(d.u)) return;
   const ok = i => Number.isInteger(i) && UID(i);
   a.unlocked = d.u.filter(ok).map(UID).slice(0, A.maxUnlocked);
   a.techs = (Array.isArray(d.t) ? d.t : []).filter(q => Array.isArray(q) && ok(q[0]) && techsOf(UID(q[0])).some(t => t.id === q[1])).map(q => UID(q[0]) + ':' + q[1]);
+  a.walls = !!d.w;
   const had = a.cards; a.cards = (Array.isArray(d.c) ? d.c : []).filter((id, i, L) => typeof id === 'string' && cardOf(id) && L.indexOf(id) === i).slice(0, Math.floor((G.round + 1) / 3));
   a.cards.forEach(id => { if (!had.includes(id)) a.newCard = { id, round: G.round }; });
   const old = new Map(a.placed.map(p => [p.id, p]));   // skadetallene fra forrige runde sendes ikke, så de beholdes herfra
@@ -3326,7 +3336,19 @@ function cellAt(ev) {
   if (gx < 0 || gx >= A.cols || gz < 0 || gz >= A.rows) return null;
   return { gx, gz };
 }
+// Reposition: squaden som er i ferd med å flyttes. Velger man noe annet, avbrytes flyttingen av seg selv.
+function movingSquad() {
+  const p = G.moving && G.phase === 'deploy' && !G.ready && !G.sel && G.selPid === G.moving && ME().placed.find(q => q.id === G.moving);
+  if (!p) G.moving = null; return p || null;
+}
 renderer.domElement.addEventListener('pointermove', ev => {
+  const mv = movingSquad();
+  if (mv) {
+    const c = cellAt(ev); hover.visible = !!c; if (!c) return;
+    const an = anchorFor(mv.type, c), f = footprint(mv.type), p = squadCenter(SIDE(), { type: mv.type, gx: an.gx, gz: an.gz }, ME().slot);
+    hover.position.set(p.x, 0.05, p.z); hover.scale.set(f.w, f.h, 1); hover.material.color.setHex(ME().roomFor(mv, an.gx, an.gz) ? 0x7fe08a : 0xe0453a);
+    rangeRing.visible = true; sizeRings(mv.type, rangeWith(mv.type)); rangeRing.position.copy(hover.position); return;
+  }
   if (G.phase !== 'deploy' || !G.sel) { hover.visible = false; if (!G.selPid) rangeRing.visible = false; return; }
   const c = cellAt(ev);
   if (!c) { hover.visible = false; rangeRing.visible = false; return; }
@@ -3388,6 +3410,13 @@ function choose(e) {
   G.selPid = e.pid; if (G.phase === 'deploy') { G.sel = null; hover.visible = false; refresh(); } else renderSel();
 }
 function press(ev) {
+  const mv = movingSquad();
+  if (mv) {
+    const c = cellAt(ev); if (!c) return; const an = anchorFor(mv.type, c);
+    if (ME().move(mv.id, an.gx, an.gz, G.round)) { G.moving = null; hover.visible = false; SND.play('place'); G.battle.reset(); toast(DATA.units[mv.type].name + ' moved'); refresh(); }
+    else if (mv.gx !== an.gx || mv.gz !== an.gz) toast('Not enough room here');
+    return;
+  }
   // står du med et kort klart til å plassere, gjelder ruten, ellers får du ikke satt noe under en drage
   const placing = G.phase === 'deploy' && G.sel && cellAt(ev), open = (G.phase === 'deploy' && !G.ready) || G.phase === 'battle';
   const fly = open && !placing ? pickFlyer(ev, false) : null; if (fly) { choose(fly); return; }
@@ -3436,7 +3465,7 @@ document.addEventListener('click', ev => {
   }
   else if (b.id === 'bPlus') toggleUnlock($('unlock').hidden || G.menu === 'shop');
   else if (b.id === 'bItems') toggleUnlock($('unlock').hidden || G.menu !== 'shop', 'shop');
-  else if (b.dataset.item) { if (!G.ready && ME().buyItem(b.dataset.item, G.round)) { SND.play('coin'); toggleUnlock(false); G.sel = null; toast('Select the squad you want to sell'); refresh(); } }
+  else if (b.dataset.item) { if (!G.ready && ME().buyItem(b.dataset.item, G.round)) { SND.play('coin'); toggleUnlock(false); G.sel = null; hover.visible = false; const it = itemOf(b.dataset.item); if (!it.squad) G.battle.reset(); toast(it.squad ? 'Now select the squad to ' + ITEM_USE[it.id] : it.name + ' ready for the next battle'); refresh(); } }
   else if (b.id === 'bClose' || b.id === 'bCardHide') toggleUnlock(false);
   else if (b.id === 'bCardShow') toggleUnlock(true);
   else if (b.dataset.speed) { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b)); }
@@ -3476,9 +3505,11 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bQStop') { queueStop(); $('start').hidden = false; }
   else if (b.id === 'bQAgain') { const m = NET.queued; toMenu(); queueStart(m); }
   else if (b.id === 'bNew') toMenu();
-  else if ((b.id === 'bUp' || b.id === 'bSell' || b.id === 'bSellFull' || b.dataset.tech) && G.ready) return;
+  else if ((b.id === 'bUp' || b.id === 'bSell' || b.id === 'bSellFull' || b.id === 'bMove' || b.id === 'bTrain' || b.dataset.tech) && G.ready) return;
   else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { SND.play('upgrade'); toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); for (const p of ME().placed) if (p.type === b.dataset.ttype) p.calm = G.round; G.battle.reset(); refresh(); } }
   else if (b.id === 'bUp') { if (ME().upgrade(G.selPid)) { SND.play('rankup'); G.battle.reset(); refresh(); } }
+  else if (b.id === 'bMove') { G.moving = G.moving === G.selPid ? null : G.selPid; hover.visible = false; if (G.moving) toast('Tap where the squad should stand'); refresh(); }
+  else if (b.id === 'bTrain') { if (ME().train(G.selPid)) { SND.play('rankup'); toast('XP bar full: ready to rank up'); refresh(); } }
   else if (b.id === 'bSellFull') { const v = ME().sell(G.selPid); if (v) { SND.play('coin'); G.selPid = null; G.battle.reset(); toast('Sold for ' + v + ' gold'); renderShop(); refresh(); } }
   else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v || ME().free.length || ME().deal) { SND.play('coin'); G.selPid = null; G.battle.reset(); toast(v ? 'Refunded ' + v + ' gold' : 'Taken back: place it again for free'); renderShop(); refresh(); } }
 });
@@ -3491,7 +3522,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'm' || ev.key === 'M') { toggleMute(); return; }
   const n = parseInt(ev.key, 10), un = G.armies.length ? ME().unlocked : [];
   if (n >= 1 && n <= un.length && G.phase === 'deploy') { G.sel = un[n - 1]; G.selPid = null; refresh(); }
-  else if (ev.key === 'Escape') { toggleUnlock(false); G.sel = null; G.selPid = null; hover.visible = false; refresh(); }
+  else if (ev.key === 'Escape') { toggleUnlock(false); G.sel = null; G.selPid = null; G.moving = null; hover.visible = false; refresh(); }
   else if (ev.key === ' ' && G.phase === 'deploy') { ev.preventDefault(); startBattle(); }
 });
 

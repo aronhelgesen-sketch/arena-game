@@ -1,6 +1,11 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 00:34', title: 'Three new things in the shop', items: [
+    ['Reposition', '50 gold, no cooldown. Move one of your old squads to another place in your half. You can adjust the same squad again for free that round.'],
+    ['Training', '100 gold, 1 round cooldown. Fills the XP bar of one squad, so you can rank it up right away. The rank up itself still costs gold.'],
+    ['Reinforced Walls', '100 gold. Your castle has twice as much HP in the next battle.']
+  ] },
   { v: '25.12 00:15', title: 'Sound removed for now', items: [['Sound', 'The first sound effects are taken out again. Better ones will come later.']] },
   { v: '25.12 00:13', title: 'Gargoyle look', items: [['Gargoyle', 'With the ability bought, its stone is now a bit darker.']] },
   { v: '24.12 23:59', title: 'Sound', items: [
