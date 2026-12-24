@@ -3,7 +3,7 @@
 var DATA = {
   // Skade-profil (Aron 21.12): to damage-typer, Physical og Spell.
   // Armor (Heavy/Medium/Light) reduserer bare Physical-skade. Spell gjør 100 % mot alle,
-  // unntatt units med magic armor (magicArmor: true), som tar 30 % mindre Spell-skade.
+  // unntatt units med magic armor (magicArmor: true), som tar 40 % mindre Spell-skade.
   matrix: {
     Physical: { Heavy: 0.5, Medium: 0.7, Light: 0.85 },
     Spell:    { Heavy: 1.0, Medium: 1.0, Light: 1.0 },
@@ -11,7 +11,7 @@ var DATA = {
     Slashing: { Heavy: 0.5, Medium: 0.7, Light: 0.85 },
     Piercing: { Heavy: 0.5, Medium: 0.7, Light: 0.85 }
   },
-  magicArmor: 0.3,                       // magic armor: -30 % Spell-skade
+  magicArmor: 0.4,                       // magic armor: -40 % Spell-skade (Aron 24.12, før 30 %)
   counter: { Heavy: 'Spell', Medium: 'Spell', Light: 'Spell', Magic: 'Physical' },
 
   economy: {

@@ -2442,7 +2442,7 @@ ICONS.Ranged = c => `<circle cx="11" cy="13" r="8" fill="none" stroke="${c}" str
 CSSC.Melee = '#e8dcc0'; CSSC.Ranged = '#e8dcc0';
 // rekkevidde med kjøpte oppgraderinger
 // rekkefølgen på kortene i menyen (Aron 23.12): plassen til venstre viser uniten til høyre. Bare visning, motoren bruker allUnits()
-const MENU_SWAP = { mortar: 'wolfpack', wolfpack: 'flamepriest', catapult: 'mortar', flamepriest: 'catapult' };
+const MENU_SWAP = { mortar: 'wolfpack', wolfpack: 'flamepriest', catapult: 'mortar', flamepriest: 'catapult', owl: 'cinderknight', cinderknight: 'owl' };
 const menuUnits = () => allUnits().map(id => MENU_SWAP[id] || id);
 const dmgWith = id => techsOf(id).reduce((v, t) => ME().hasTech(id, t.id) && t.dmgMult ? v * t.dmgMult : v, 1);
 const rangeWith = id => techsOf(id).reduce((v, t) => ME().hasTech(id, t.id) && t.rangeMult ? v * t.rangeMult : v, DATA.units[id].range);

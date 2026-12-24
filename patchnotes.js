@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 02:40', title: 'Stronger Magic armor', items: [
+    ['Magic armor', 'Now reduces Spell damage taken by 40% (was 30%). Cinder Knight and Pit Fiend have it.'],
+    ['Unit menu', 'Cinder Knight and Great Eagle have swapped places.']
+  ] },
   { v: '24.12 02:29', title: 'Full comets again', items: [
     ['Infernal Comet', 'Full fire and sparks are back, also when many comets fall at the same time.']
   ] },
