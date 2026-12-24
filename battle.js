@@ -460,6 +460,22 @@ function hitArea(dmg, r) {
     if (e.tech.bounce) this.bounce(e, b.to);
   };
 }
+// Marksman (spread): er målet allerede dødsdømt av bolter i lufta eller gift, skyter den på den nærmeste andre fienden den når (Aron 24.12)
+Battle.prototype.dueShots = function (side, t) {   // skaden bolter i lufta kommer til å gjøre på t
+  var sum = 0;
+  for (var i = 0; i < this.balls.length; i++) { var b = this.balls[i]; if (b.to === t && b.due && b.from.side === side) sum += b.due * dmgMult(b.from.dmgType, t.def, t.sunderT > 0, t.shattered); }
+  return (sum * (t.projRes ? 1 - t.projRes : 1) * (t.guardT > 0 ? 1 - t.tech.tauntGuard : 1)) - Math.max(0, t.ward || 0);
+};
+function duePoison(t) { return (t.poison || []).reduce(function (s, q) { return s + q.n * q.dmg * dmgMult('Spell', t.def); }, 0); }
+Battle.prototype.freshTarget = function (e, not) {
+  var best = null, bd = 1e9;
+  for (var i = 0; i < this.entities.length; i++) {
+    var o = this.entities[i]; if (o === not || !o.alive || o.side === e.side || o.stealthT > 0 || !canHit(e, o) || tooClose(e, o)) continue;
+    var d = d2(e, o), r = e.range + o.radius + e.radius * 0.5;
+    if (d < bd && d <= r * r && this.dueShots(e.side, o) + duePoison(o) < o.hp) { bd = d; best = o; }
+  }
+  return best;
+};
 // Skade fra en unit som ellers gjør Physical, men som her teller som Spell: vanlig armor hjelper ikke, magic armor gjør (Aron 24.12)
 Battle.prototype.spellHit = function (e, t, dmg, effect) { e.asSpell = true; this.damage(e, t, dmg, false, effect); e.asSpell = false; };
 // Tipped Arrows (Marksman-tech): hver skytter forgifter hvert mål én gang, med den første pila den treffer det med. Gjelder også ekstrapila fra Twin Shot.
@@ -672,6 +688,14 @@ Battle.prototype.step = function (dt) {
         e.x += dx / dist * mv; e.z += dz / dist * mv; e.moving = true;
       } else e.target = null;   // står i ro (tårn): vent på at noen kommer innenfor rekkevidde
     } else if (e.cdT <= 0) {
+      if (e.def.spread && !t3.castle && !(e.tauntT > 0)) {
+        var due = this.dueShots(e.side, t3);
+        if (due + duePoison(t3) >= t3.hp) {
+          var other = this.freshTarget(e, t3);
+          if (other) { e.target = t3 = other; e.face = Math.atan2(t3.x - e.x, t3.z - e.z); }
+          else if (due >= t3.hp) continue;   // ingen andre å skyte på: spar skuddet til bolten har truffet
+        }
+      }
       // Berserker-frenzy: +10 % angrepsfart per slag på samme fiende (maks +100 %), starter på nytt ved ny fiende
       var fr = 1;
       if (e.def.frenzy) { e.frenzyN = e.lastHit === t3 ? Math.min(Math.round(e.def.frenzyMax / e.def.frenzy), (e.frenzyN || 0) + 1) : 0; e.lastHit = t3; fr = 1 + e.frenzyN * e.def.frenzy; }
@@ -690,6 +714,7 @@ Battle.prototype.step = function (dt) {
         // Piercing Arrows (Ranger-tech): hvert fjerde skudd gjør Spell damage og spretter videre
         var first = tipped(e, t3), pierce = !!e.tech.spellEvery && ++e.swings % e.tech.spellEvery === 0;
         this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, pierce: pierce, first: first, ball: this.launch(e, t3, t3.x, t3.z, flyTime(e, t3), hitTarget(e.dmg, 0, pierce, first)) });
+        if (e.def.spread && this.balls.length) { var shot = this.balls[this.balls.length - 1]; if (shot.from === e) shot.due = e.dmg; }
         if (e.twin) { e.twinT = 0.12; e.twinAt = t3; }
       }
     }

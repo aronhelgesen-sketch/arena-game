@@ -80,7 +80,7 @@ var DATA = {
       techs: [{ id: 'gaze', name: 'Burning Gaze', desc: '+50% attack speed', rapid: 1.5 }] },
     // Marksman: to armbrøstskyttere som skyter sakte, langt og hardt (Aron 23.12, erstatter Berserker). cd 4 = 75 % tregere enn Ranger, range = det dobbelte.
     marksman: { name: 'Marksman', role: 'Long range DPS', dmgType: 'Physical', armor: 'Medium', cost: 300,
-      hp: 300, dmg: 245, cd: 4.01, range: 15, speed: 1.8, size: 1.0, model: 'marksman', art: 'art/marksman-crossbow3.jpg',
+      hp: 300, dmg: 195, cd: 4.01, range: 15, speed: 1.8, spread: true, size: 1.0, model: 'marksman', art: 'art/marksman-crossbow3.jpg',
       techs: [{ id: 'tipped', name: 'Tipped Arrows', desc: 'The first shot each Marksman fires at a new target poisons it: 125% extra damage as Spell damage over 5 s', poison: 1.25, poisonT: 5 }] },
     owl: { name: 'Great Eagle', role: 'Flying melee DPS (attacks flying units first, +50% damage vs flying)', dmgType: 'Physical', armor: 'Light', cost: 300, flying: true,
       hp: 525, dmg: 54, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, huntsFlying: true, model: 'owl', art: 'art/greateagle-claws.jpg',

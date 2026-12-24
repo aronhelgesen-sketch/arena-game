@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 20:40', title: 'Marksmen pick their shots', items: [
+    ['Marksman', 'No longer shoots at a target that is already about to die from other bolts or poison. It shoots at the nearest other enemy in range instead.'],
+    ['Marksman', 'Damage lowered by 20% (245 to 195), because far fewer shots are wasted now.']
+  ] },
   { v: '24.12 15:49', title: 'Dragon burns big targets', items: [
     ['Dragon', '20% less damage per attack, but every attack now also deals 2% of the target\'s max HP, ignoring armor. The bouncing fireballs from Splitting Fire do not deal max HP damage.']
   ] },
