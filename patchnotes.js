@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 15:30', title: 'Slayer axe swings', items: [
+    ['Slayer', 'Both axes are 20% smaller and held with the blade facing forward. Attacks now vary between diagonal, straight down and sideways cuts.']
+  ] },
   { v: '24.12 14:20', title: 'Stronger Frenzy', items: [
     ['Wolf Pack', 'Frenzy now also gives the remaining wolves 10% more damage for each dead wolf in the squad. This stacks.']
   ] },

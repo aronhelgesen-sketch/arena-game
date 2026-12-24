@@ -634,7 +634,7 @@ window.ArenaModels = (() => {
     R.add(plate([[0.13, 0.02], [0.1, 0.1], [0.0, 0.16], [-0.12, 0.14], [-0.22, 0.05], [-0.12, 0.06], [0.0, 0.075], [0.07, 0.03]], 0.016, 0.009), 'metal', K3, 0, 0.1, 0.005, 0, -PI / 2);
     R.on('body').add(ring(0.1, 0.034, 7, 18), 'matte', C.red, 0, 0.69, 0, PI / 2 + 0.1, 0, 0, 1.12, 0.95, 1).add(plate([[-0.03, 0], [0.035, 0], [0.045, -0.24], [0.01, -0.3], [-0.03, -0.22]].reverse(), 0.012, 0.006), 'matte', C.red, -0.08, 0.68, -0.15, 0.12);
     raggedCape(R); R.cloth = 0x3b3937; tabard(R, 0.32, 0.2); pauldron(R, 'armR', 1, K, K3, 0.8); pauldron(R, 'armL', -1, K, K3, 0.8); R.map = null;
-    R.on('weapon'); if (up) executionAxe(R); else battleAxe(R); R.joints.weapon.r = [PI / 2.6, 0, 0.5];
+    R.on('weapon'); if (up) executionAxe(R); else battleAxe(R); R.joints.weapon.s = 0.8; R.joints.weapon.r = [PI / 2.6, 0, 0.5];
     return { R, anim: 'great' };
   };
   DEF.berserker = () => {

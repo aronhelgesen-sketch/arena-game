@@ -1586,21 +1586,22 @@ function syncMeshes(dt, t) {
 const POSES = {
   dual: null,
   sword: { guard: { x: -0.55, z: 0.12, twist: 0, lean: 0 }, raised: { x: -2.75, z: 0.55, twist: 0.4, lean: -0.06 }, strike: { x: -0.15, z: -0.75, twist: -0.5, lean: 0.16 } },
-  // Greatsword: vannrett hugg fra siden. Armene holdes ut foran (x), og hele hugget er en sving rundt kroppen (y = armens vri, twist = overkroppen).
-  // hx (0-1): hvor mye klingen legges i forlengelsen av armene, altså vannrett når armene er strakt ut. Hugget går fra høyre side til venstre.
-  great: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -1.45, y: -1.25, z: 0, hx: 1, twist: -0.75, lean: -0.04 }, strike: { x: -1.45, y: 1.2, z: 0, hx: 1, twist: 0.75, lean: 0.12 } },
+  // Slayer (Aron 24.12): øksa holdes med eggen framover, og huggene veksler mellom skrått ned (great), rett ned (chop) og fra siden (side).
+  // hx (0-1): hvor mye øksa legges i forlengelsen av armene. y = armens vri, twist = overkroppen, roll = vrir øksa rundt skaftet så eggen går først i hugget (0 = mot siden, -1.57 = framover/ned).
+  great: { guard: { x: -0.9, z: 0, twist: 0, lean: 0, roll: -1.57 }, raised: { x: -2.6, y: -0.55, z: 0, hx: 0.8, twist: -0.6, lean: -0.14, roll: -1.0 }, strike: { x: -0.8, y: 0.65, z: 0, hx: 1, twist: 0.6, lean: 0.32, roll: -0.85 } },
+  side: { guard: { x: -0.9, z: 0, twist: 0, lean: 0, roll: -1.57 }, raised: { x: -1.75, y: -1.15, z: 0, hx: 1, twist: -0.75, lean: -0.04, roll: -0.35 }, strike: { x: -1.2, y: 1.1, z: 0, hx: 1, twist: 0.75, lean: 0.16, roll: -0.3 } },
   // Execution (Slayer-tech): øksa løftes over hodet i hoppet og slås rett ned idet figuren lander (Aron 24.12)
-  // roll = vrir øksa rundt skaftet, så eggen peker nedover i hugget
-  chop: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -3.0, z: 0, hx: 0.75, twist: 0, lean: -0.22, roll: -1.57 }, strike: { x: -0.75, z: 0, hx: 1, twist: 0, lean: 0.42, roll: -1.57 } }
+  chop: { guard: { x: -0.9, z: 0, twist: 0, lean: 0, roll: -1.57 }, raised: { x: -3.0, z: 0, hx: 0.75, twist: 0, lean: -0.22, roll: -1.57 }, strike: { x: -0.75, z: 0, hx: 1, twist: 0, lean: 0.42, roll: -1.57 } }
 };
 const ease = t => t * t * (3 - 2 * t), easeIn = t => t * t * t;
 function mixPose(a, b, f) { const m = k => (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * f; return { x: m('x'), y: m('y'), z: m('z'), hx: m('hx'), twist: m('twist'), lean: m('lean'), roll: m('roll') }; }
+const SWINGS = ['great', 'chop', 'side'];
 function swordAnim(model, e, dt) {
   const ud = model.userData, L = e.leap;
   if (L) ud.chop = true;
-  const P = ud.chop ? POSES.chop : POSES[ud.anim] || POSES.sword;
+  const P = ud.chop ? POSES.chop : ud.anim === 'great' ? POSES[SWINGS[(ud.cut || 0) % 3]] : POSES[ud.anim] || POSES.sword;
   if (ud.st === undefined) ud.st = 9;
-  if (e.atk > (ud.prevAtk || 0) + 0.01) { ud.st = 0; ud.alt = !ud.alt; if (ud.chop) ud.st = 0.14; }     // nytt angrep startet akkurat nå (Berserker veksler mellom øksene)
+  if (e.atk > (ud.prevAtk || 0) + 0.01) { ud.st = 0; ud.hit = true; ud.alt = !ud.alt; if (ud.chop) ud.st = 0.14; }     // nytt angrep startet akkurat nå (Berserker veksler mellom øksene)
   ud.prevAtk = e.atk; ud.st += dt;
   if (window.__animST !== undefined && e.alive) ud.st = window.__animST;   // bare for automatiske tester
   const T1 = ud.anim === 'great' ? 0.14 : 0.1, HOLD = 0.1, BACK = 0.35, WIND = ud.anim === 'great' ? 0.45 : 0.3;
@@ -1615,7 +1616,7 @@ function swordAnim(model, e, dt) {
   else if (ud.st < T1 + HOLD) { pose = P.strike; lunge = 1; }
   else if (ud.st < T1 + HOLD + BACK) { const f = ease((ud.st - T1 - HOLD) / BACK); pose = mixPose(P.strike, P.guard, f); lunge = 1 - f; }
   else {
-    ud.chop = false;
+    ud.chop = false; if (ud.hit) { ud.hit = false; ud.cut = (ud.cut || 0) + 1; }   // neste hugg blir av en annen type
     // står i kamp og venter på neste slag: løft sverdet mens nedtellingen går mot null
     const fighting = e.alive && e.target && e.target.alive && !e.moving && fightTime();
     const w = fighting ? ease(Math.max(0, Math.min(1, 1 - e.cdT / WIND))) : 0;
