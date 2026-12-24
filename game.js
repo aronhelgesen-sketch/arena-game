@@ -1496,6 +1496,12 @@ function syncMeshes(dt, t) {
       if (model.userData.flap) { const fl = model.userData.flap; fl.position.y = 0.55 + Math.sin(t * 3 + e.x) * 0.06; fl['wing1'].rotation.z = 0.4 + Math.sin(t * 16) * 0.4; fl['wing-1'].rotation.z = -0.4 - Math.sin(t * 16) * 0.4; }
       // Slayeren er midt i et hopp (Execution)
       if (e.leap) m.position.y += Math.sin(Math.min(1, e.leap.t / e.leap.dur) * Math.PI) * 1.5;
+      // Frenzy: ulvene får en liten, pulserende rød glød fra første ulv i squaden er død (Aron 24.12)
+      if (e.tech && e.tech.packRage) {
+        const on = G.phase === 'battle' && e.alive && e.fallen > 0; let q = m.userData.frz;
+        if (on && !q) { q = m.userData.frz = new THREE.Sprite(glowMat(0xf01000, 0)); q.position.y = 0.45; m.add(q); }
+        if (q) { q.visible = on; if (on) { const p = 0.5 + 0.5 * Math.sin(t * 9 + e.x); q.material.opacity = 0.25 + 0.4 * p; q.scale.setScalar(1.15 + 0.25 * p); } }
+      }
       // Sunder Armor: brennende ring rundt Cinder Knight, og sprukket skjold på dem som er svekket
       const fight = G.phase === 'battle' && e.alive;
       if (e.tech && e.tech.sunder) {
@@ -2919,14 +2925,17 @@ function statSync() {
 }
 setInterval(statSync, 900);
 const RATE_COLS = [['use', 'Used', 'Share of players who had this unit on the field'], ['match', 'Match wins', 'Share of matches won by players who used this unit'], ['battle', 'Battle wins', 'Share of single battles won with this unit on the field'], ['ability', 'With ability', 'Share of single battles won with this unit on the field and its ability bought']];
+// Kolonnen "With ability" er skjult for spillerne (Aron 24.12). Fem trykk på overskriften viser eller skjuler den, og nettleseren husker valget.
+const rateCols = () => RATE_COLS.filter(c => c[0] !== 'ability' || store.get('arenaAbilityCol'));
+$('rTitle').addEventListener('click', () => { STAT.taps = Date.now() - (STAT.tapT || 0) < 1500 ? STAT.taps + 1 : 1; STAT.tapT = Date.now(); if (STAT.taps < 5) return; STAT.taps = 0; store.set('arenaAbilityCol', !store.get('arenaAbilityCol')); if (STAT.sort === 'ability') STAT.sort = 'match'; renderRates(); });
 function renderRates() {
   const T = STATS.table(statList(), STAT.mode, allUnits()), key = STAT.sort, v = o => o[key] === null || !o.used ? -1 : o[key];
   const rows = T.rows.sort((a, b) => v(b) - v(a) || b.used - a.used || DATA.units[a.id].name.localeCompare(DATA.units[b.id].name));
   document.querySelectorAll('[data-rmode]').forEach(b => b.classList.toggle('on', b.dataset.rmode === STAT.mode));
   $('rSum').textContent = T.matches ? T.matches + (T.matches === 1 ? ' online match' : ' online matches') + (T.matches < 20 ? '. The numbers get more reliable with more matches.' : '') : 'No online matches yet. Play one with a friend, and it shows up here.';
   const cell = (x, n, k) => `<td class="${k === key ? 'by' : ''}">${x === null || !n ? '<span>–</span>' : `<b>${Math.round(x * 100)}%</b><small>${n}</small>`}</td>`;
-  $('rTable').innerHTML = `<thead><tr><th>Unit</th>${RATE_COLS.map(([k, t, tip]) => `<th class="${k === key ? 'by' : ''}"${k === key ? ' aria-sort="descending"' : ''}><button data-rsort="${k}" data-tip="${tip}">${t}</button></th>`).join('')}</tr></thead><tbody>`
-    + rows.map(o => { const d = DATA.units[o.id]; return `<tr class="${o.used ? '' : 'none'}"><th><div><i style="background-image:url(${d.art})"></i>${d.name}</div></th>${cell(T.players ? o.use : null, T.players && o.used, 'use')}${cell(o.match, o.m, 'match')}${cell(o.battle, o.b, 'battle')}${cell(o.ability, o.t, 'ability')}</tr>`; }).join('') + '</tbody>';
+  $('rTable').innerHTML = `<thead><tr><th>Unit</th>${rateCols().map(([k, t, tip]) => `<th class="${k === key ? 'by' : ''}"${k === key ? ' aria-sort="descending"' : ''}><button data-rsort="${k}" data-tip="${tip}">${t}</button></th>`).join('')}</tr></thead><tbody>`
+    + rows.map(o => { const d = DATA.units[o.id]; return `<tr class="${o.used ? '' : 'none'}"><th><div><i style="background-image:url(${d.art})"></i>${d.name}</div></th>${cell(T.players ? o.use : null, T.players && o.used, 'use')}${cell(o.match, o.m, 'match')}${cell(o.battle, o.b, 'battle')}${store.get('arenaAbilityCol') ? cell(o.ability, o.t, 'ability') : ''}</tr>`; }).join('') + '</tbody>';
 }
 function openRates() { $('start').hidden = true; $('rates').hidden = false; $('rates').scrollTop = 0; renderRates(); }
 // ---------- Elo ----------

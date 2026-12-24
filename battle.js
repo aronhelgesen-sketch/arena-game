@@ -323,7 +323,7 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   if (t.hp <= 0) {
     t.alive = false; t.hp = 0; t.deadT = 0;
     if (!raw && !effect && src.alive && src.tech && src.tech.leap) src.wantLeap = true;   // Execution (Slayer-tech)
-    // Blood Hunt (Wolf Pack-tech): de andre i squaden angriper raskere for hver som er død
+    // Frenzy (Wolf Pack-tech): de andre i squaden angriper raskere for hver som er død
     if (t.tech.packRage) for (var w = 0; w < this.entities.length; w++) { var pal = this.entities[w]; if (pal.alive && pal.place === t.place) { pal.cd *= 1 + t.tech.packRage * pal.fallen; pal.cd /= 1 + t.tech.packRage * ++pal.fallen; } }
     if (src.place) { src.place.kills = (src.place.kills || 0) + 1; src.place.waveKills = (src.place.waveKills || 0) + 1; }
     this.events.push({ k: 'death', e: t });
