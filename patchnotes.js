@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 02:47', title: 'Unit menu order', items: [
+    ['Unit menu', 'Barkbear and Slayer have swapped places. Cinder Knight is now first in its row and Archmage last.']
+  ] },
   { v: '24.12 02:40', title: 'Stronger Magic armor', items: [
     ['Magic armor', 'Now reduces Spell damage taken by 40% (was 30%). Cinder Knight and Pit Fiend have it.'],
     ['Unit menu', 'Cinder Knight and Great Eagle have swapped places.']
