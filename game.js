@@ -1509,13 +1509,10 @@ function syncMeshes(dt, t) {
         q.scale.setScalar(e.tech.sunder); q.visible = fight;   // Big Blast kan gjøre ringen større q.material.opacity = 0.35 + 0.15 * Math.sin(t * 5 + e.x);
         if (fight && Math.random() < 0.3) { const a = Math.random() * 6.28; embers(e.x + Math.cos(a) * e.tech.sunder, 0.1, e.z + Math.sin(a) * e.tech.sunder, 1, 0.1, 0.15); }
       }
-      // Roar: utropstegn over dem som er lokket. Holy Ward: blå boble som blir svakere når skjoldet slites ned.
+      // Roar: utropstegn over dem som er lokket.
       const lured = fight && e.tauntT > 0 && e.tauntBy && e.tauntBy.alive;
       if (lured && !m.userData.lure) { const w = m.userData.lure = textSprite('!', '#ffb040'); w.scale.set(1.5, 0.75, 1); w.position.set(0, m.userData.hb.position.y + 0.62, 0); m.add(w); }
       if (m.userData.lure) m.userData.lure.visible = lured;
-      const ward = fight && e.ward > 0;
-      if (ward && !m.userData.ward) { const w = m.userData.ward = new THREE.Mesh(bubbleGeo, wardMat()); w.position.y = 0.62 * VIS * e.def.size; m.add(w); }
-      if (m.userData.ward) { const w = m.userData.ward; w.visible = ward; if (ward) { const f = e.ward / e.wardMax; w.scale.setScalar(VIS * e.def.size * (1.25 + 0.04 * Math.sin(t * 6 + e.x))); w.material.uniforms.a.value = (0.35 + 0.65 * f) * Math.min(1, e.wardT * 2); } }
       // Tipped Arrows: små grønne dråper stiger fra den som er forgiftet
       if (fight && e.poison && e.poison.length && Math.random() < 0.5 * pDensity) { const q = Math.random() * 6.283, R = e.radius * 1.1 + 0.1; SPARKS.add(e.x + Math.cos(q) * R, fy + rnd(0.2, 1.1) * VIS * e.def.size, e.z + Math.sin(q) * R, 0, rnd(0.3, 0.7), 0, rnd(0.5, 0.9), rnd(0.16, 0.26), 0x9ad850, 0x2c6a10, 0, 0.9); }
       const sun = fight && e.sunderT > 0;
@@ -2084,10 +2081,17 @@ function flakShell(ev) {
   } });
 }
 const flakMat = new THREE.MeshBasicMaterial({ color: 0xffb050 });
-// Skjoldboble som lyser sterkest i kanten
+// Barrier (Field Priest): blå kuppel som står stille på bakken til den går bort (Aron 24.12). Fargen er den samme som Holy Ward hadde.
+// Kuppelen lyser sterkest i kanten
 const wardMat = () => new THREE.ShaderMaterial({ uniforms: { a: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: 'varying float r; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); r = 1.0 - abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }',
   fragmentShader: 'varying float r; uniform float a; void main() { gl_FragColor = vec4(vec3(0.35, 0.65, 1.0) * (0.10 + 1.1 * pow(r, 2.2)) * a, 1.0); }' });
+const domeGeo = new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+function barrierFx(b) {
+  const g = new THREE.Group(), y = stepY(b.x, b.z), dome = new THREE.Mesh(domeGeo, wardMat()), flat = (geo, o) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial(Object.assign({ color: 0x3a86f0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }, o))); m.rotation.x = -Math.PI / 2; g.add(m); return m; };
+  const ring = flat(new THREE.RingGeometry(0.96, 1, 64)), spot = flat(blobGeo, { map: glowTex }); ring.position.y = 0.07; spot.position.y = 0.06; spot.scale.setScalar(2); g.add(dome); g.position.set(b.x, y, b.z); scene.add(g);
+  const T = b.t; fx.push({ o: g, t: 0, life: T + 0.1, upd: () => { const on = Math.min(1, (T - b.t) * 5), k = Math.min(on, Math.max(0, b.t) * 2.5); g.scale.set(b.r * (0.6 + 0.4 * ease(on)), b.r * 0.8 * (0.6 + 0.4 * ease(on)), b.r * (0.6 + 0.4 * ease(on))); dome.material.uniforms.a.value = 0.6 * k * (1 + 0.1 * Math.sin(b.t * 4)); ring.material.opacity = 0.75 * k; spot.material.opacity = 0.3 * k; } });
+}
 // Sprukket skjold: vises på fiender som har fått svekket armor av Cinder Knight
 const shieldIcon = col => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = '#1a0a04'; x.fillStyle = col;
@@ -2259,8 +2263,8 @@ function spawnFx(li, ev) {
       fx.push({ o: w, t: -k * 0.13, life: 0.55, upd: (f, p) => { const q = Math.max(0, p); f.o.scale.setScalar(0.3 + ev.r * q); f.o.material.opacity = p > 0 ? 0.8 * (1 - q) : 0; } });
     }
     flash(ev.x, 1.1, ev.z, 0xff8a3a, 1.2, 1.2); burst(ev.x, 0.15, ev.z, 0x9a8a74, 14, 3.4, 0.9, 0.5, 1, false);
-  } else if (ev.k === 'wardbreak') {
-    burst(ev.e.x, ev.e.flying ? AIRY + 0.1 : 0.8, ev.e.z, 0x9fd0ff, 14, 3, 0.45, 0.16);
+  } else if (ev.k === 'barrier') {
+    barrierFx(ev.b);
   } else if (ev.k === 'beam') {
     arcaneBeam(ev);
   } else if (ev.k === 'ricochet') {

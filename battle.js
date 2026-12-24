@@ -242,7 +242,7 @@ Battle.prototype.reset = function () {
           id: 'a' + ai + '_' + p.id + '_' + k, owner: ai, side: A.side, team: A.side === 0 ? 'u' : 'e',
           pid: p.id, place: p, type: p.type, def: d, level: p.level, growth: p.growth || 0, fresh: p.round,
           x: c.x, z: c.z, hx: c.x, hz: c.z,
-          hp: hp, maxHp: hp, dmg: s.dmg / pack * (T.dmgMult || 1), cd: s.cd / (T.rapid || 1) / M.rapid, range: s.range * (T.rangeMult || 1), heal: s.heal, tech: T, sunderT: 0, tauntT: 0, tauntBy: null, roarT: 0, guardT: 0, ward: 0, wardT: 0, airT: 1.5 + k * 0.3, beamT: T.beam ? T.beamFirst : 0, impT: d.imps ? d.imps.every : 0, imps: 0, cometT: T.comet ? T.cometFirst : 0, burnT: 0, stealthT: 0, faded: false, shattered: false, share: d.splits ? 0.5 : 1,
+          hp: hp, maxHp: hp, dmg: s.dmg / pack * (T.dmgMult || 1), cd: s.cd / (T.rapid || 1) / M.rapid, range: s.range * (T.rangeMult || 1), heal: s.heal, tech: T, sunderT: 0, tauntT: 0, tauntBy: null, roarT: 0, guardT: 0, airT: 1.5 + k * 0.3, beamT: T.beam ? T.beamFirst : 0, impT: d.imps ? d.imps.every : 0, imps: 0, cometT: T.comet ? T.cometFirst : 0, burnT: 0, stealthT: 0, faded: false, shattered: false, share: d.splits ? 0.5 : 1,
           speed: d.speed * M.speed, splashUp: M.splash, twin: M.twin, twinT: 0, twinAt: null, dmgType: d.dmgType, armor: d.armor, radius: d.radius || 0.35 * 1.5 * d.size * (pack > 1 ? 0.8 : 1),   // kollisjonsradius (+50 %)
           cdT: 0.2 + k * 0.07, fallen: 0, healT: 0, rootT: d.root ? 1 : 0, stun: 0, charm: 0, alive: true,
           target: null, retarget: 0, flying: !!d.flying, moving: false, curseT: 0, curseAmt: 0, hasteT: 0,
@@ -251,7 +251,7 @@ Battle.prototype.reset = function () {
       }
     });
   });
-  this.entities = out; this.born = []; this.bornN = 0; this.falling = []; this.balls = [];   // falling = kometer på vei ned, balls = prosjektiler i lufta
+  this.entities = out; this.born = []; this.bornN = 0; this.falling = []; this.balls = []; this.barriers = [];   // falling = kometer på vei ned, balls = prosjektiler i lufta
   // borgene har full HP i hver kamp
   var round = 0; this.armies.forEach(function (A) { A.placed.forEach(function (p) { if (p.round > round) round = p.round; }); });
   this.maxT = ARENA.battleTime(round);   // maks tid: 60 s i runde 1, 10 s mer for hver runde
@@ -291,6 +291,23 @@ function bestDmgVs(placed) {
   if (!w) return null;
   return { type: tot.Spell >= tot.Physical ? 'Spell' : 'Physical', Physical: tot.Physical / w, Spell: tot.Spell / w };
 }
+// Barrier (Field Priest-tech, Aron 24.12): står stille på bakken og demper all skade på egne units som er inni. Flere barrierer oppå hverandre legges ikke sammen.
+Battle.prototype.cover = function (t) {
+  var best = 0;
+  for (var i = 0; i < this.barriers.length; i++) { var q = this.barriers[i]; if (q.side === t.side && q.cut > best && d2(q, t) <= q.r * q.r) best = q.cut; }
+  return best;
+};
+Battle.prototype.stepBarrier = function (e, dt) {
+  if ((e.barT = (e.barT || 0) - dt) > 0) return;
+  var low = null, lr = 0.999, T = e.tech;   // den med lavest andel HP som er skadet og ikke alt står i en barrier
+  for (var i = 0; i < this.entities.length; i++) {
+    var a = this.entities[i];
+    if (a.alive && a.side === e.side && a.hp / a.maxHp < lr && d2(a, e) <= T.barrierReach * T.barrierReach && !this.cover(a)) { lr = a.hp / a.maxHp; low = a; }
+  }
+  if (!low) return;
+  var q = { from: e, side: e.side, x: low.x, z: low.z, r: T.barrierR, cut: T.barrier, t: T.barrierDur };
+  this.barriers.push(q); e.barT = T.barrierCd; this.events.push({ k: 'barrier', from: e, x: q.x, z: q.z, b: q });
+};
 Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // bonus = ekstra skade som armor ikke demper
   if (!t.alive) return;
   var a = raw ? amount : amount * dmgMult(src.asSpell ? 'Spell' : src.dmgType, t.def, t.sunderT > 0, t.shattered);
@@ -301,8 +318,7 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   if (t.curseT > 0) a *= 1 + t.curseAmt;                       // Seeress-curse
   if (t.projRes && !raw && !effect && src.range >= 2) a *= 1 - t.projRes;   // Shield Wall: mindre skade fra prosjektiler (alle angrep med range 2+)
   if (t.guardT > 0) a *= 1 - t.tech.tauntGuard;   // Roar: bjørnen tåler mer mens den lokker
-  // Holy Ward (Field Priest-tech): skjoldet tar skaden først
-  if (t.ward > 0) { var ab = Math.min(t.ward, a); t.ward -= ab; a -= ab; if (t.ward <= 0) this.events.push({ k: 'wardbreak', e: t }); }
+  if (this.barriers.length) a *= 1 - this.cover(t);   // Barrier (Field Priest-tech)
   // Thorns (Cinder Knight): nærkampangripere får en del av skaden tilbake
   if (!raw && !effect && t.def.thorns && src.alive && src.range < 2) this.damage(t, src, a * (t.tech.thorns || t.def.thorns), true);
   if (t.tech.vanish && !t.faded) a = Math.min(a, Math.max(0, t.hp - t.maxHp * t.tech.vanish) || a);
@@ -351,7 +367,7 @@ function halfDef(d) { return d.half || (Object.defineProperty(d, 'half', { value
 Battle.prototype.birth = function (from, over, how) {
   var e = Object.assign({}, from, {
     id: from.id + '_b' + (this.bornN++), alive: true, deadT: 0, hitT: 0, hitBy: null, target: null, retarget: 0, stun: 0, charm: 0, curseT: 0, hasteT: 0, sunderT: 0, shattered: false,
-    tauntT: 0, tauntBy: null, guardT: 0, ward: 0, wardT: 0, stealthT: 0, faded: false, atk: 0, moving: false, leap: null, wantLeap: false, fallen: 0, lastHit: null, by: null, imps: 0, poison: null,
+    tauntT: 0, tauntBy: null, guardT: 0, stealthT: 0, faded: false, atk: 0, moving: false, leap: null, wantLeap: false, fallen: 0, lastHit: null, by: null, imps: 0, poison: null,
     path: null, goal: null, ghostT: 0, stuckN: 0, wayT: 0, wayD: 0, wayX: undefined, wayZ: undefined
   }, over);
   e.maxHp = e.hp; this.born.push(e);
@@ -464,7 +480,7 @@ function hitArea(dmg, r) {
 Battle.prototype.dueShots = function (side, t) {   // skaden bolter i lufta kommer til å gjøre på t
   var sum = 0;
   for (var i = 0; i < this.balls.length; i++) { var b = this.balls[i]; if (b.to === t && b.due && b.from.side === side) sum += b.due * dmgMult(b.from.dmgType, t.def, t.sunderT > 0, t.shattered); }
-  return (sum * (t.projRes ? 1 - t.projRes : 1) * (t.guardT > 0 ? 1 - t.tech.tauntGuard : 1)) - Math.max(0, t.ward || 0);
+  return sum * (t.projRes ? 1 - t.projRes : 1) * (t.guardT > 0 ? 1 - t.tech.tauntGuard : 1) * (1 - this.cover(t));
 };
 function duePoison(t) { return (t.poison || []).reduce(function (s, q) { return s + q.n * q.dmg * dmgMult('Spell', t.def); }, 0); }
 Battle.prototype.freshTarget = function (e, not) {
@@ -508,11 +524,12 @@ Battle.prototype.step = function (dt) {
   var ents = this.entities, self = this;
   this.t += dt;
   for (var fc = this.falling.length - 1; fc >= 0; fc--) if ((this.falling[fc].t -= dt) <= 0) this.landComet(this.falling.splice(fc, 1)[0]);
+  this.barriers = this.barriers.filter(function (q) { return (q.t -= dt) > 0; });
   this.stepBalls(dt); this.stepPoison(dt);
   for (var i = 0; i < ents.length; i++) {
     var e = ents[i];
     if (!e.alive) { e.deadT = (e.deadT || 0) + dt; continue; }
-    e.cdT -= dt; e.stun -= dt; e.atk -= dt; e.retarget -= dt; e.curseT -= dt; e.hasteT -= dt; e.sunderT -= dt; e.tauntT -= dt; e.roarT -= dt; e.guardT -= dt; e.stealthT -= dt; e.wardT -= dt; if (e.wardT <= 0) e.ward = 0; if (e.ghostT > 0) e.ghostT -= dt;
+    e.cdT -= dt; e.stun -= dt; e.atk -= dt; e.retarget -= dt; e.curseT -= dt; e.hasteT -= dt; e.sunderT -= dt; e.tauntT -= dt; e.roarT -= dt; e.guardT -= dt; e.stealthT -= dt; if (e.ghostT > 0) e.ghostT -= dt;
     // Blood Singer: ofrer egen HP for raskere angrep hos naboer
     if (e.def.aura) {
       var gave = false, ar = e.def.aura;
@@ -635,6 +652,7 @@ Battle.prototype.step = function (dt) {
       else if (e.path && e.goal.alive && !(e.goal.stealthT > 0) && !tooClose(e, e.goal)) e.target = e.goal;   // på vei rundt en hindring: hold på målet
       else { e.target = near || fort; e.path = null; }
     }
+    if (e.tech.barrier) this.stepBarrier(e, dt);
     // healer: helbreder egen side
     if (e.heal) {
       e.healT -= dt;
@@ -645,7 +663,6 @@ Battle.prototype.step = function (dt) {
           if (a.alive && a.side === e.side && d2(a, e) < hr * hr && a.hp / a.maxHp < lr) { lr = a.hp / a.maxHp; low = a; }
         }
         if (low) { var got = Math.min(low.maxHp - low.hp, e.heal); low.hp = Math.min(low.maxHp, low.hp + e.heal); e.healT = e.def.healCd; this.events.push({ k: 'heal', from: e, to: low, n: got });
-          if (e.tech.ward) { low.ward = Math.max(low.ward, e.heal * e.tech.ward); low.wardMax = low.ward; low.wardT = e.tech.wardDur; }
          }
       }
     }

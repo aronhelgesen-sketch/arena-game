@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 22:17', title: 'Field Priest: Barrier', items: [
+    ['Field Priest', 'New ability: Barrier, replaces Holy Ward. Every 5 seconds the priest places a blue barrier on the ally with the lowest HP % within 6 squares. It stays in place for 5 seconds, and allies inside it take 25% less damage.'],
+    ['Field Priest', '10% less damage. Healing is unchanged.']
+  ] },
   { v: '24.12 20:40', title: 'Marksmen pick their shots', items: [
     ['Marksman', 'No longer shoots at a target that is already about to die from other bolts or poison. It shoots at the nearest other enemy in range instead.'],
     ['Marksman', 'Damage lowered by 20% (245 to 195), because far fewer shots are wasted now.']
