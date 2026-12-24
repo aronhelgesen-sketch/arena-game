@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 01:20', title: 'Infernal attack', items: [
+    ['Infernal', 'New attack animation: a heavy right fist, a heavy left fist, then both fists into the ground. Damage and attack speed are unchanged.']
+  ] },
   { v: '24.12 00:49', title: 'Damage when projectiles land', items: [
     ['Big Blast', 'The larger radius now also works on Airburst (Mortar Team), Infernal Comet (Pit Fiend) and Sunder Armor (Cinder Knight).'],
     ['Projectiles', 'Arrows, bolts, fireballs, shells and boulders now deal their damage when they land, not when they are fired.'],

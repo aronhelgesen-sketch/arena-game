@@ -975,7 +975,7 @@ window.ArenaModels = (() => {
     // tunge never og steinplater på skuldre, armer og bein
     for (const n of ['armL', 'armR']) { const s = n === 'armL' ? -1 : 1; R.on(n).add(rock(0.13, s * 2 + 9), 'matte', li, s * 0.04, 0.03, 0).add(cone(0.05, 0.16, 5), 'matte', sd, s * 0.08, 0.14, 0, 0, 0, -s * 0.5, 1, 1, 1, { tip: G }).add(ring(0.075, 0.018, 6, 14), 'glow', G, 0, -0.13, 0.01, PI / 2).add(rock(0.095, s + 4), 'matte', st, 0, -0.2, 0.02).add(rock(0.125, s + 7), 'matte', sd, 0, -0.34, 0.04); }
     for (const n of ['legL', 'legR']) { const s = n === 'legL' ? -1 : 1; R.on(n).add(rock(0.1, s + 12), 'matte', st, 0, -0.06, 0.01).add(ring(0.07, 0.016, 6, 14), 'glow', G, 0, -0.16, 0, PI / 2).add(rock(0.105, s + 15), 'matte', li, 0, -0.26, 0.02, 0, 0, 0, 1, 0.9, 1.25); }
-    return { R, swingBase: -0.6 };
+    return { R, anim: 'infernal' };
   };
   // Trebuchet (Catapult med Shatter): høyt reisverk, lang kastearm med motvekt og slynge. trebAnim i game.js styrer arm, motvekt (counter) og slynge (sling).
   function trebuchet() {

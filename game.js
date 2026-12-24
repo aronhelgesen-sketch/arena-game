@@ -1487,6 +1487,7 @@ function syncMeshes(dt, t) {
       else if (model.userData.anim === 'bow') bowAnim(model, e, dt * playSpeed());
       else if (model.userData.anim === 'xbow') xbowAnim(model, e, dt * playSpeed());
       else if (model.userData.anim === 'cast') castAnim(model, e, dt * playSpeed());
+      else if (model.userData.anim === 'infernal') infernalAnim(model, e, dt * playSpeed());
       else if (model.userData.anim === 'treb') trebAnim(model, e, dt * playSpeed());
       else if (model.userData.anim) swordAnim(model, e, dt * playSpeed());
       else if (model.userData.swing) model.userData.swing.rotation.x = (model.userData.swingBase || 0) - 1.6 * sw * (model.userData.swingAmt || 1);
@@ -1525,6 +1526,7 @@ function syncMeshes(dt, t) {
         if (e.flying) for (const [leg, ph] of u.legs) leg.rotation.x = 0.75 + Math.sin(flapT + ph) * 0.12;   // beina henger bakover i lufta
         else for (const [leg, ph] of u.legs) leg.rotation.x = Math.sin((t * 10 * (slow || 1) + (slow ? 0 : e.x * 3)) * gf + ph) * (u.beast ? 0.5 : 0.6) * u.gait;
         if (u.bearPose) bearLegs(u);
+        if (u.brace) { u.legs[0][0].rotation.x += u.brace; u.legs[1][0].rotation.x -= u.brace; }   // Infernal: steget inn i slaget
         // tunge steg: kroppen vugger, og det smeller støv ut når foten treffer bakken
         if (slow && going && !e.flying) { const st = Math.sin(t * 10 * slow); if (u.body) u.body.rotation.z = st * 0.06; const sg = Math.floor(t * 10 * slow / Math.PI); if (u.stepN !== sg) { if (u.stepN !== undefined) burst(e.x, 0.1, e.z, 0x9a8a74, 9, 2, 0.9, 0.6, 1, false); u.stepN = sg; } } else if (slow && !e.flying && u.body) u.body.rotation.z *= 0.9;
         if (u.body && !u.beast) u.body.position.y = (u.bodyY ?? (u.bodyY = u.body.position.y)) + Math.sin(t * 2.2 + e.x * 2) * 0.008 * (1 - u.gait);
@@ -1680,6 +1682,36 @@ function bearAnim(model, e, dt) {
   ud.bq.setFromEuler(ud.be.set(-k.a, k.tw * sg, 0, 'YXZ')); b.quaternion.copy(ud.bq);
   const hip = ud.hip, s = b.scale.x; b.position.copy(ud.bv.copy(hip).multiplyScalar(-s).applyQuaternion(ud.bq)).addScaledVector(hip, s);
   if (ud.head) ud.head.rotation.x = k.a * 0.55 + k.hd * k.w;
+}
+// ---------- Infernal: tunge steinnever ----------
+// Hammerslag over skulderen med høyre, så venstre, og så begge nevene i bakken. Slaget starter litt før skaden kommer, så neven treffer akkurat da.
+// h = armen som slår, o = den andre armen (minus = fram og opp), hz/oz = ut til siden, tw = vri i kroppen, ln = lener seg fram, hd = hodet, out = steg fram, st = bein fram, y = reiser seg eller synker ned
+const INFERNAL = {
+  rest: { h: -0.5, o: -0.5, hz: 0.14, oz: 0.14, tw: 0, ln: 0.2, hd: 0, out: 0, st: 0, y: 0 },
+  up: { h: -3.0, o: -0.95, hz: 0.5, oz: 0.3, tw: 0.6, ln: -0.16, hd: 0.12, out: -0.14, st: -0.18, y: 0.03 }, hit: { h: -0.85, o: 0.45, hz: -0.28, oz: 0.4, tw: -0.6, ln: 0.6, hd: -0.4, out: 0.3, st: 0.45, y: -0.05 },
+  up2: { h: -3.05, o: -3.05, hz: 0.16, oz: 0.16, tw: 0, ln: -0.3, hd: 0.2, out: -0.18, st: -0.12, y: 0.06 }, hit2: { h: -0.95, o: -0.95, hz: -0.1, oz: -0.1, tw: 0, ln: 0.85, hd: -0.55, out: 0.32, st: 0.35, y: -0.09 }
+};
+const infV = new THREE.Vector3();
+function infernalAnim(model, e, dt) {
+  const ud = model.userData, HIT = 0.13, HOLD = 0.16, BACK = 0.42, WIND = 0.8, I = INFERNAL;
+  if (ud.st === undefined) { ud.st = 9; ud.n = 0; }
+  if (e.atk > (ud.prevAtk || 0) + 0.01) { ud.st = 0; ud.was = ud.n % 3; ud.n++; }
+  ud.prevAtk = e.atk; ud.st += dt;
+  const fighting = e.alive && e.target && e.target.alive && !e.moving && fightTime(), left = Math.max(0, e.cdT), next = ud.n % 3;
+  let k, mode = next, fall = false;
+  if (ud.st < HOLD + BACK) { mode = ud.was; k = mixTalon(mode === 2 ? I.hit2 : I.hit, I.rest, ease(Math.max(0, (ud.st - HOLD) / BACK))); }
+  else if (fighting && left < HIT) { fall = true; k = mixTalon(next === 2 ? I.up2 : I.up, next === 2 ? I.hit2 : I.hit, easeIn(1 - left / HIT)); }
+  else k = mixTalon(I.rest, next === 2 ? I.up2 : I.up, fighting ? ease(Math.max(0, Math.min(1, (HIT + WIND - left) / (WIND * 0.85)))) : 0);
+  // dempet følging, så overgangen er myk også når målet dør midt i et slag
+  const sg = mode === 1 ? -1 : 1, R = sg > 0 ? [k.h, k.hz] : [k.o, k.oz], L = sg > 0 ? [k.o, k.oz] : [k.h, k.hz];
+  const to = { rx: R[0], rz: R[1], lx: L[0], lz: -L[1], tw: k.tw * sg, ln: k.ln, hd: k.hd, out: k.out, st: k.st * sg, y: k.y }, N = ud.ip || (ud.ip = Object.assign({}, to)), f = 1 - Math.exp(-dt * 45); for (const i in to) N[i] += (to[i] - N[i]) * f;
+  ud.swing.rotation.set(N.rx, 0, N.rz); ud.armL.rotation.set(N.lx, 0, N.lz);
+  // kroppen bøyer seg i hoftene, ikke rundt føttene
+  const b = ud.body, s = b.scale.x, HIP = 0.36 * s; b.rotation.order = 'YXZ'; b.rotation.x = N.ln; b.rotation.y = N.tw; ud.bodyY = HIP * (1 - Math.cos(N.ln)) + N.y; const bz = -Math.sin(N.ln) * HIP; b.position.x = Math.sin(N.tw) * bz; b.position.z = Math.cos(N.tw) * bz;
+  if (ud.head) { ud.head.rotation.x = N.hd; ud.head.rotation.y = -N.tw * 0.7; }
+  ud.brace = N.st; const fc = e.face || 0; model.position.x = Math.sin(fc) * N.out; model.position.z = Math.cos(fc) * N.out;
+  // grønn ild etter nevene på vei ned
+  if (e.alive && (fall || ud.st < 0.06)) for (const [arm, on] of [[ud.swing, mode !== 1], [ud.armL, mode !== 0]]) if (on) { arm.localToWorld(infV.set(0, -0.34, 0.04)); embers(infV.x, infV.y, infV.z, 3, 0.1, 0.2, FEL.hot, FEL.cool, 0.4); }
 }
 // Forbeina følger kroppen når den reiser seg. Kalles etter at gangen er satt, og tar over så mye som positurens w sier.
 function bearLegs(u) {
@@ -2129,10 +2161,17 @@ function spawnFx(li, ev) {
       if (a.tech && a.tech.maxHpEvery && !(ev.to && ev.to.castle) && a.swings % a.tech.maxHpEvery === 0) { hitSparks(ev.x, 0.8, ev.z, 0xffc850, a.dmgType); return; }   // stikket har sin egen effekt (se giant)
       if (a.type === 'owl') { const y = ev.to && ev.to.flying ? AIRY : ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z); hitSparks(ox + ev.x, y, ev.z, 0xffe6b0, a.dmgType); return; }
       if (a.type === 'barkbear' || a.type === 'wolfpack') { const y = ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z, a.type === 'wolfpack' ? 0.6 : 1); hitSparks(ox + ev.x, y, ev.z, 0xffd890, a.dmgType); return; }
+      if (a.type === 'infernal') {   // steinnever: gnister der de treffer, og støv og stein fra bakken når begge slår
+        const y = ev.to && ev.to.flying ? AIRY - 0.1 : 0.6, m = meshes.get(a.id + ':' + (a.level || 0) + ':' + (a.growth || 0)), slam = m && (m.userData.model.userData.n || 0) % 3 === 2;
+        hitSparks(ox + ev.x, y, ev.z, FEL.glow, a.dmgType); embers(ox + ev.x, y, ev.z, slam ? 12 : 7, 0.22, 0.22, FEL.hot, FEL.cool, 1.4);
+        if (slam) { const x = ox + a.x + Math.sin(a.face || 0) * 0.95, z = a.z + Math.cos(a.face || 0) * 0.95; burst(x, 0.12, z, 0x9a8a74, 14, 2.4, 0.8, 0.5, 1, false); flash(x, 0.3, z, FEL.glow, 0.6, 0.7);
+          for (let i = 0; i < 3; i++) { const c = boulder(rnd(0.05, 0.1)), q = Math.random() * 6.28, v = rnd(0.7, 1.7); scene.add(c); fx.push({ o: c, t: 0, life: 0.7, upd: f => { const t = f.t; f.o.position.set(x + Math.cos(q) * v * t, Math.max(0.05, 0.1 + 2.6 * t - 7 * t * t), z + Math.sin(q) * v * t); f.o.rotation.set(t * 7, q, t * 5); } }); } }
+        return;
+      }
       const s = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.3, 12, 1, 0, Math.PI), new THREE.MeshBasicMaterial({ color: col, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
       s.position.set(ox + ev.x, 0.6, ev.z); s.lookAt(camera.position); scene.add(s);
       fx.push({ o: s, t: 0, life: 0.18, upd: (f, p) => { f.o.material.opacity = 1 - p; f.o.scale.setScalar(1 + p); } });
-      hitSparks(ox + ev.x, ev.to && ev.to.flying ? AIRY - 0.1 : 0.6, ev.z, a.type === 'infernal' ? FEL.glow : a.def && FIRE[a.type] ? 0xff7a20 : col.getHex(), a.dmgType);
+      hitSparks(ox + ev.x, ev.to && ev.to.flying ? AIRY - 0.1 : 0.6, ev.z, a.def && FIRE[a.type] ? 0xff7a20 : col.getHex(), a.dmgType);
       if (a.type === 'cinderknight') { embers(ox + ev.x, 0.7, ev.z, 9, 0.2, 0.2, 0xffc050, 0xe02a04, 1.6); flash(ox + ev.x, 0.7, ev.z, 0xff7a20, 0.7, 0.8); }
       if (ev.splash) { ringFx(ox + ev.x, ev.z, ev.splash, 0xd8c0a0); burst(ox + ev.x, 0.15, ev.z, 0x9a8a74, 14, 2.4, 0.9, 0.55, 1, false); burst(ox + ev.x, 0.2, ev.z, 0xffe6b0, 7, 3.4, 0.45, 0.13); }
     } else {
