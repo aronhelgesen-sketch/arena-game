@@ -73,7 +73,7 @@ var DATA = {
       techs: [{ id: 'roar', name: 'Roar', desc: 'Taunt: every 6 s the bear roars and forces enemies within 4 squares to attack it for 3 s. It takes 40% less damage meanwhile', taunt: 4, tauntGuard: 0.4, tauntDur: 3, tauntCd: 6 }] },
     wolfpack: { name: 'Wolf Pack', role: 'Melee DPS', dmgType: 'Physical', armor: 'Light', cost: 100,
       hp: 800, dmg: 75, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 6, model: 'wolf', art: 'art/wolfpack-jaws2.jpg',
-      techs: [{ id: 'frenzy', name: 'Frenzy', desc: 'Each time a wolf dies, the remaining wolves in its squad attack 35% faster. This stacks', packRage: 0.35 }] },
+      techs: [{ id: 'frenzy', name: 'Frenzy', desc: 'Each time a wolf dies, the remaining wolves in its squad attack 35% faster and deal 10% more damage. This stacks', packRage: 0.35, packDmg: 0.1 }] },
     // Gargoyle: tre flygende steinfigurer som skyter rød laser fra øynene (Aron 22.12, erstatter Grove)
     gargoyle: { name: 'Gargoyle', role: 'Flying ranged DPS', dmgType: 'Spell', armor: 'Medium', cost: 200, flying: true,
       hp: 137, dmg: 18, cd: 1.2, range: 5.25, speed: 2.4, size: 0.8, splits: true, model: 'gargoyle', art: 'art/gargoyle-head.jpg',

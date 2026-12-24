@@ -323,8 +323,8 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   if (t.hp <= 0) {
     t.alive = false; t.hp = 0; t.deadT = 0;
     if (!raw && !effect && src.alive && src.tech && src.tech.leap) src.wantLeap = true;   // Execution (Slayer-tech)
-    // Frenzy (Wolf Pack-tech): de andre i squaden angriper raskere for hver som er død
-    if (t.tech.packRage) for (var w = 0; w < this.entities.length; w++) { var pal = this.entities[w]; if (pal.alive && pal.place === t.place) { pal.cd *= 1 + t.tech.packRage * pal.fallen; pal.cd /= 1 + t.tech.packRage * ++pal.fallen; } }
+    // Frenzy (Wolf Pack-tech): de andre i squaden angriper raskere og hardere for hver som er død
+    if (t.tech.packRage) for (var w = 0; w < this.entities.length; w++) { var pal = this.entities[w]; if (pal.alive && pal.place === t.place) { var n0 = pal.fallen++; pal.cd *= (1 + t.tech.packRage * n0) / (1 + t.tech.packRage * pal.fallen); pal.dmg *= (1 + t.tech.packDmg * pal.fallen) / (1 + t.tech.packDmg * n0); } }
     if (src.place) { src.place.kills = (src.place.kills || 0) + 1; src.place.waveKills = (src.place.waveKills || 0) + 1; }
     this.events.push({ k: 'death', e: t });
     this.giveXp(t, src, !!(raw || (effect && effect !== 'poison')));   // gift gir XP som et vanlig drap

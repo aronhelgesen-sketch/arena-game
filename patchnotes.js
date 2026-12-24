@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 14:20', title: 'Stronger Frenzy', items: [
+    ['Wolf Pack', 'Frenzy now also gives the remaining wolves 10% more damage for each dead wolf in the squad. This stacks.']
+  ] },
   { v: '24.12 12:57', title: 'Wolf Pack: Frenzy', items: [
     ['Wolf Pack', 'Blood Hunt is now called Frenzy, and gives the remaining wolves 35% faster attacks for each dead wolf in the squad (was 15%). This stacks. The wolves pulse with a small red glow while it is active.'],
     ['Win rates', 'The column for abilities is removed.']
