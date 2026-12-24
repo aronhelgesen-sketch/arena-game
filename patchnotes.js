@@ -1,6 +1,11 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 12:45', title: 'New abilities for Slayer and Wolf Pack', items: [
+    ['Slayer', 'New ability: Execution, replaces Giant Slayer. +50% damage, and after a kill the Slayer leaps to the enemy with the lowest HP within 10 squares, sword raised overhead. The leap deals up to 4x damage the lower the HP, and a kill triggers a new leap.'],
+    ['Wolf Pack', 'Blood Hunt is changed: each time a wolf dies, the remaining wolves in its squad attack 15% faster. This stacks.'],
+    ['Win rates', 'New column: battles won with the ability bought. Counts matches from now on.']
+  ] },
   { v: '24.12 12:32', title: 'Balance changes', items: [
     ['Marksman', 'Shoots 5% more often, and the bolts fly twice as fast, so the damage lands sooner.'],
     ['Archmage', '10% more damage.'],

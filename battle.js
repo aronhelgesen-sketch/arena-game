@@ -244,7 +244,7 @@ Battle.prototype.reset = function () {
           x: c.x, z: c.z, hx: c.x, hz: c.z,
           hp: hp, maxHp: hp, dmg: s.dmg / pack * (T.dmgMult || 1), cd: s.cd / (T.rapid || 1) / M.rapid, range: s.range * (T.rangeMult || 1), heal: s.heal, tech: T, sunderT: 0, tauntT: 0, tauntBy: null, roarT: 0, guardT: 0, ward: 0, wardT: 0, airT: 1.5 + k * 0.3, beamT: T.beam ? T.beamFirst : 0, impT: d.imps ? d.imps.every : 0, imps: 0, cometT: T.comet ? T.cometFirst : 0, burnT: 0, stealthT: 0, faded: false, shattered: false, share: d.splits ? 0.5 : 1,
           speed: d.speed * M.speed, splashUp: M.splash, twin: M.twin, twinT: 0, twinAt: null, dmgType: d.dmgType, armor: d.armor, radius: d.radius || 0.35 * 1.5 * d.size * (pack > 1 ? 0.8 : 1),   // kollisjonsradius (+50 %)
-          cdT: 0.2 + k * 0.07, healT: 0, rootT: d.root ? 1 : 0, stun: 0, charm: 0, alive: true,
+          cdT: 0.2 + k * 0.07, fallen: 0, healT: 0, rootT: d.root ? 1 : 0, stun: 0, charm: 0, alive: true,
           target: null, retarget: 0, flying: !!d.flying, moving: false, curseT: 0, curseAmt: 0, hasteT: 0,
           projRes: T.projectileResist || 0, swings: 0, shotAt: [], deathDmg: d.deathBlast ? d.deathBlast * s.dmg / d.dmg : 0, blastR: d.blastRadius || 0, curseCdT: 1, atk: 0, face: A.side === 0 ? Math.PI : 0
         });
@@ -322,7 +322,9 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   }
   if (t.hp <= 0) {
     t.alive = false; t.hp = 0; t.deadT = 0;
-    if (!raw && !effect && src.alive && src.tech && src.tech.leap) src.wantLeap = true;   // Blood Hunt (Wolf Pack-tech)
+    if (!raw && !effect && src.alive && src.tech && src.tech.leap) src.wantLeap = true;   // Execution (Slayer-tech)
+    // Blood Hunt (Wolf Pack-tech): de andre i squaden angriper raskere for hver som er død
+    if (t.tech.packRage) for (var w = 0; w < this.entities.length; w++) { var pal = this.entities[w]; if (pal.alive && pal.place === t.place) { pal.cd *= 1 + t.tech.packRage * pal.fallen; pal.cd /= 1 + t.tech.packRage * ++pal.fallen; } }
     if (src.place) { src.place.kills = (src.place.kills || 0) + 1; src.place.waveKills = (src.place.waveKills || 0) + 1; }
     this.events.push({ k: 'death', e: t });
     this.giveXp(t, src, !!(raw || (effect && effect !== 'poison')));   // gift gir XP som et vanlig drap
@@ -349,7 +351,7 @@ function halfDef(d) { return d.half || (Object.defineProperty(d, 'half', { value
 Battle.prototype.birth = function (from, over, how) {
   var e = Object.assign({}, from, {
     id: from.id + '_b' + (this.bornN++), alive: true, deadT: 0, hitT: 0, hitBy: null, target: null, retarget: 0, stun: 0, charm: 0, curseT: 0, hasteT: 0, sunderT: 0, shattered: false,
-    tauntT: 0, tauntBy: null, guardT: 0, ward: 0, wardT: 0, stealthT: 0, faded: false, atk: 0, moving: false, leap: null, wantLeap: false, lastHit: null, by: null, imps: 0, poison: null,
+    tauntT: 0, tauntBy: null, guardT: 0, ward: 0, wardT: 0, stealthT: 0, faded: false, atk: 0, moving: false, leap: null, wantLeap: false, fallen: 0, lastHit: null, by: null, imps: 0, poison: null,
     path: null, goal: null, ghostT: 0, stuckN: 0, wayT: 0, wayD: 0, wayX: undefined, wayZ: undefined
   }, over);
   e.maxHp = e.hp; this.born.push(e);
@@ -518,9 +520,9 @@ Battle.prototype.step = function (dt) {
     }
     if (e.hitT) e.hitT -= dt;
     if (e.stun > 0) { e.moving = false; continue; }
-    // Blood Hunt (Wolf Pack-tech): etter et drap hopper ulven til fienden med lavest HP innen rekkevidde. Dreper hoppet, hopper den videre.
+    // Execution (Slayer-tech): etter et drap hopper Slayeren til fienden med lavest HP innen rekkevidde. Dreper hoppet, hopper den videre. Den står et øyeblikk (0,15 s) så hugget rekker å synes.
     if (e.leap) { this.stepLeap(e, dt); continue; }
-    if (e.wantLeap) { e.wantLeap = false; if (this.startLeap(e)) continue; }
+    if (e.wantLeap) { if (e.atk > 0.1) { e.moving = false; continue; } e.wantLeap = false; if (this.startLeap(e)) continue; }
     // Twin Shot (kort): en ekstra pil like etter den vanlige. Den går til den nærmeste andre fienden innen rekkevidde.
     if (e.twinT > 0 && (e.twinT -= dt) <= 0) this.twinShot(e);
     // Sunder Armor (Cinder Knight-tech): fiender i nærheten får svakere armor
@@ -681,16 +683,13 @@ Battle.prototype.step = function (dt) {
         if (e.twin) { e.twinT = 0.12; e.twinAt = t3; }
         continue;
       }
-      // Giant Slayer (Greatsword-tech): slagene (hvert maxHpEvery-te) gjør i tillegg en andel av målets maks-HP i skade
-      var bonus = 0;
-      if (e.tech.maxHpHit && ++e.swings % e.tech.maxHpEvery === 0) { bonus = t3.maxHp * e.tech.maxHpHit; this.events.push({ k: 'giant', from: e, to: t3, x: t3.x, z: t3.z, n: Math.round(bonus) }); }
       if (e.def.splash) {
         var r = e.def.splash * (e.tech.splashMult || 1) * (e.splashUp || 1);   // Earthshaker (Ogre-tech) gir større radius
         this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, splash: r, ball: this.launch(e, t3, t3.x, t3.z, flyTime(e, t3), hitArea(e.dmg, r)) });
       } else {
         // Piercing Arrows (Ranger-tech): hvert fjerde skudd gjør Spell damage og spretter videre
         var first = tipped(e, t3), pierce = !!e.tech.spellEvery && ++e.swings % e.tech.spellEvery === 0;
-        this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, pierce: pierce, first: first, ball: this.launch(e, t3, t3.x, t3.z, flyTime(e, t3), hitTarget(e.dmg, bonus, pierce, first)) });
+        this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, pierce: pierce, first: first, ball: this.launch(e, t3, t3.x, t3.z, flyTime(e, t3), hitTarget(e.dmg, 0, pierce, first)) });
         if (e.twin) { e.twinT = 0.12; e.twinAt = t3; }
       }
     }
@@ -807,7 +806,7 @@ Battle.prototype.startLeap = function (e) {
     if (o.alive && o.side !== e.side && !(o.stealthT > 0) && canHit(e, o) && d2(o, e) <= r * r && (!best || o.hp < best.hp)) best = o;
   }
   if (!best) return false;
-  e.leap = { x0: e.x, z0: e.z, t: 0, dur: 0.3, to: best }; e.target = best; e.moving = false;
+  e.leap = { x0: e.x, z0: e.z, t: 0, dur: e.tech.leapDur, to: best }; e.target = best; e.moving = false;
   return true;
 };
 Battle.prototype.stepLeap = function (e, dt) {

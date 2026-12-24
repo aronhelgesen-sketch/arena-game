@@ -1494,8 +1494,8 @@ function syncMeshes(dt, t) {
       else if (model.userData.swing) model.userData.swing.rotation.x = (model.userData.swingBase || 0) - 1.6 * sw * (model.userData.swingAmt || 1);
       healAnim(model, dt * playSpeed());
       if (model.userData.flap) { const fl = model.userData.flap; fl.position.y = 0.55 + Math.sin(t * 3 + e.x) * 0.06; fl['wing1'].rotation.z = 0.4 + Math.sin(t * 16) * 0.4; fl['wing-1'].rotation.z = -0.4 - Math.sin(t * 16) * 0.4; }
-      // ulven er midt i et hopp (Blood Hunt)
-      if (e.leap) { m.position.y += Math.sin(Math.min(1, e.leap.t / e.leap.dur) * Math.PI) * 1.5; if (Math.random() < 0.8) SPARKS.add(e.x, m.position.y + 0.5, e.z, 0, 0, 0, 0.35, 0.3, 0xff5038, 0x900c08, 0, 0.7); }
+      // Slayeren er midt i et hopp (Execution)
+      if (e.leap) m.position.y += Math.sin(Math.min(1, e.leap.t / e.leap.dur) * Math.PI) * 1.5;
       // Sunder Armor: brennende ring rundt Cinder Knight, og sprukket skjold på dem som er svekket
       const fight = G.phase === 'battle' && e.alive;
       if (e.tech && e.tech.sunder) {
@@ -1583,33 +1583,41 @@ const POSES = {
   // Greatsword: vannrett hugg fra siden. Armene holdes ut foran (x), og hele hugget er en sving rundt kroppen (y = armens vri, twist = overkroppen).
   // hx (0-1): hvor mye klingen legges i forlengelsen av armene, altså vannrett når armene er strakt ut. Hugget går fra høyre side til venstre.
   great: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -1.45, y: -1.25, z: 0, hx: 1, twist: -0.75, lean: -0.04 }, strike: { x: -1.45, y: 1.2, z: 0, hx: 1, twist: 0.75, lean: 0.12 } },
-  // Slayer med Giant Slayer: hvert slag gir ekstra skade (gyllent skjær), og hvert slag er et stikk rett fram. Sverdet trekkes tilbake langs siden, så støtes det fram med hele kroppen.
-  // out = hvor langt armene skyves fram fra skuldrene, step = hvor langt figuren går fram (minus = tilbake)
-  stab: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -1.3, y: 0.7, z: 0, hx: 1, twist: -0.7, lean: -0.12, out: -0.42, step: -0.4 }, strike: { x: -1.5, y: -0.45, z: 0, hx: 1, twist: 0.45, lean: 0.24, out: 0.1, step: 0.22 } }
+  // Execution (Slayer-tech): sverdet løftes over hodet i hoppet og slås rett ned idet figuren lander (Aron 24.12)
+  chop: { guard: { x: -0.9, z: 0, twist: 0, lean: 0 }, raised: { x: -3.0, z: 0, hx: 0.75, twist: 0, lean: -0.22 }, strike: { x: -0.75, z: 0, hx: 1, twist: 0, lean: 0.42 } }
 };
 const ease = t => t * t * (3 - 2 * t), easeIn = t => t * t * t;
-function mixPose(a, b, f) { const m = k => (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * f; return { x: m('x'), y: m('y'), z: m('z'), hx: m('hx'), twist: m('twist'), lean: m('lean'), out: m('out'), step: m('step') }; }
+function mixPose(a, b, f) { const m = k => (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * f; return { x: m('x'), y: m('y'), z: m('z'), hx: m('hx'), twist: m('twist'), lean: m('lean') }; }
 function swordAnim(model, e, dt) {
-  const ud = model.userData, P = e.tech && e.tech.maxHpHit ? POSES.stab : POSES[ud.anim] || POSES.sword;   // Slayer med Giant Slayer stikker på hvert slag (Aron 23.12)
+  const ud = model.userData, L = e.leap;
+  if (L) ud.chop = true;
+  const P = ud.chop ? POSES.chop : POSES[ud.anim] || POSES.sword;
   if (ud.st === undefined) ud.st = 9;
-  if (e.atk > (ud.prevAtk || 0) + 0.01) { ud.st = 0; ud.alt = !ud.alt; }     // nytt angrep startet akkurat nå (Berserker veksler mellom øksene)
+  if (e.atk > (ud.prevAtk || 0) + 0.01) { ud.st = 0; ud.alt = !ud.alt; if (ud.chop) ud.st = 0.14; }     // nytt angrep startet akkurat nå (Berserker veksler mellom øksene)
   ud.prevAtk = e.atk; ud.st += dt;
   if (window.__animST !== undefined && e.alive) ud.st = window.__animST;   // bare for automatiske tester
   const T1 = ud.anim === 'great' ? 0.14 : 0.1, HOLD = 0.1, BACK = 0.35, WIND = ud.anim === 'great' ? 0.45 : 0.3;
   let pose, lunge = 0;
-  if (ud.st < T1) { const f = easeIn(ud.st / T1); pose = mixPose(P.raised, P.strike, f); lunge = f; }
+  if (L) {   // i lufta: opp over hodet, hold, og ned i det siste tidelet så klingen treffer når figuren lander
+    const left = L.dur - L.t, DOWN = 0.12, UP = 0.16;
+    if (!ud.leapFrom || ud.leapOf !== L) { ud.leapOf = L; ud.leapFrom = ud.pose || P.guard; }
+    pose = left > DOWN ? mixPose(ud.leapFrom, P.raised, ease(Math.min(1, L.t / UP))) : mixPose(P.raised, P.strike, easeIn(1 - Math.max(0, left) / DOWN));
+    ud.st = T1;
+  }
+  else if (ud.st < T1) { const f = easeIn(ud.st / T1); pose = mixPose(P.raised, P.strike, f); lunge = f; }
   else if (ud.st < T1 + HOLD) { pose = P.strike; lunge = 1; }
   else if (ud.st < T1 + HOLD + BACK) { const f = ease((ud.st - T1 - HOLD) / BACK); pose = mixPose(P.strike, P.guard, f); lunge = 1 - f; }
   else {
+    ud.chop = false;
     // står i kamp og venter på neste slag: løft sverdet mens nedtellingen går mot null
     const fighting = e.alive && e.target && e.target.alive && !e.moving && fightTime();
     const w = fighting ? ease(Math.max(0, Math.min(1, 1 - e.cdT / WIND))) : 0;
     pose = mixPose(P.guard, P.raised, w);
   }
+  ud.pose = pose;
   // Berserker: annethvert slag med venstre øks (speilvendt), den andre armen holdes i vakt
   const left = ud.anim === 'dual' && ud.alt, g0 = P.guard;
   const arm = left ? ud.armL : ud.swing, other = left ? ud.swing : ud.armL, sg = left ? -1 : 1;
-  if (ud.anim === 'great') for (const o of [ud.swing, ud.armL]) if (o) { if (o.userData.z0 === undefined) o.userData.z0 = o.position.z; o.position.z = o.userData.z0 + (pose.out || 0); }
   arm.rotation.order = 'YXZ'; arm.rotation.set(pose.x, pose.y * sg, pose.z * sg);
   if (ud.anim === 'dual' && other) { other.rotation.order = 'YXZ'; other.rotation.set(g0.x, 0, g0.z * -sg); }
   if (left) pose = Object.assign({}, pose, { twist: -pose.twist });
@@ -1620,9 +1628,9 @@ function swordAnim(model, e, dt) {
     if (!ud.alongQ) { ud.alongQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI).multiply(ud.hand.children[0].quaternion.clone().invert()); ud.idQ = new THREE.Quaternion(); }
     ud.hand.quaternion.copy(ud.idQ).slerp(ud.alongQ, pose.hx);
   }
-  if (ud.anim === 'great' && ud.armL) { ud.armL.rotation.order = 'YXZ'; if (P === POSES.stab) ud.armL.rotation.set(pose.x + 0.1, pose.y + 0.55 * pose.hx, -0.45 * (1 - pose.hx)); else ud.armL.rotation.set(pose.x + 0.1, pose.y - 0.35, -0.45 - pose.z * 0.3); }   // venstre hånd holder også
+  if (ud.anim === 'great' && ud.armL) { ud.armL.rotation.order = 'YXZ'; ud.armL.rotation.set(pose.x + 0.1, pose.y - 0.35, -0.45 - pose.z * 0.3); }   // venstre hånd holder også
   if (ud.body) { ud.body.rotation.y = pose.twist; ud.body.rotation.x = pose.lean; }
-  const fc = e.face || 0; const fwd = P === POSES.stab ? pose.step || 0 : lunge * 0.12; model.position.x = Math.sin(fc) * fwd; model.position.z = Math.cos(fc) * fwd;
+  const fc = e.face || 0; const fwd = lunge * 0.12; model.position.x = Math.sin(fc) * fwd; model.position.z = Math.cos(fc) * fwd;
 }
 // ---------- Great Eagle: stup med klørne ----------
 // Før angrepet stiger ørnen, legger hodet bakover og løfter vingene. Så stuper den fram med klørne først, river, og slår seg opp igjen med et kraftig vingeslag.
@@ -2045,13 +2053,6 @@ function felComet(ev) {
 }
 // Tekst som stiger og blekner
 function floatText(txt, col, x, y, z) { const s = textSprite(txt, col); s.scale.set(1.5, 0.75, 1); s.position.set(x, y, z); scene.add(s); fx.push({ o: s, t: 0, life: 0.9, upd: (f, p) => { f.o.position.y = y + p * 0.9; f.o.material.opacity = Math.min(1, (1 - p) * 2); } }); }
-// Slayer-stikket: en smal lysstråle gjennom målet, og gnister som skytes ut på baksiden
-function stabFx(ev, y) {
-  const a = ev.from, dx = ev.x - a.x, dz = ev.z - a.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
-  const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xffd880, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.userData.keep = true; m.quaternion.setFromUnitVectors(UP, new THREE.Vector3(ux, 0, uz)); scene.add(m);
-  m.visible = false; fx.push({ o: m, t: -0.09, life: 0.24, upd: (f, p) => { if (p <= 0) return; f.o.visible = true; const l = 0.6 + 1.5 * Math.min(1, p * 3); f.o.position.set(a.x + ux * (0.5 + l / 2), y, a.z + uz * (0.5 + l / 2)); f.o.scale.set(0.11 * (1 - p), l, 0.11 * (1 - p)); f.o.material.opacity = 1 - p * p; } });
-  for (let i = many(26); i > 0; i--) { const v = rnd(3, 9); SPARKS.add(ev.x, y + rnd(-0.1, 0.1), ev.z, ux * v + rnd(-1, 1), rnd(-0.6, 1.4), uz * v + rnd(-1, 1), rnd(0.2, 0.5), rnd(0.1, 0.24), 0xffe6a0, 0xe07a10, 3, 0.95); }
-}
 // Lysende bue etter et tungt hugg
 function slashArc(x, y, z, col, R) {
   const m = new THREE.Mesh(new THREE.RingGeometry(R * 0.72, R, 28, 1, 0.3, 2.4), new THREE.MeshBasicMaterial({ color: col, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -2169,7 +2170,6 @@ function spawnFx(li, ev) {
     const a = ev.from, melee = a.range < 2;
     const col = new THREE.Color(CSSC[a.dmgType]);
     if (melee) {
-      if (a.tech && a.tech.maxHpEvery && !(ev.to && ev.to.castle) && a.swings % a.tech.maxHpEvery === 0) { hitSparks(ev.x, 0.8, ev.z, 0xffc850, a.dmgType); return; }   // stikket har sin egen effekt (se giant)
       if (a.type === 'owl') { const y = ev.to && ev.to.flying ? AIRY : ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z); hitSparks(ox + ev.x, y, ev.z, 0xffe6b0, a.dmgType); return; }
       if (a.type === 'barkbear' || a.type === 'wolfpack') { const y = ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z, a.type === 'wolfpack' ? 0.6 : 1); hitSparks(ox + ev.x, y, ev.z, 0xffd890, a.dmgType); return; }
       if (a.type === 'infernal') {   // steinnever: gnister der de treffer, og støv og stein fra bakken når begge slår
@@ -2284,12 +2284,9 @@ function spawnFx(li, ev) {
     smoke(ev.x, AIRY + 0.1, ev.z, 14, 0.7, 0xdfe6f0, 0.8); burst(ev.x, AIRY + 0.1, ev.z, 0xf4efe2, 16, 2.2, 1.1, 0.24, 1.2, false); flash(ev.x, AIRY + 0.1, ev.z, 0xbcd8ff, 1.2, 1); ringFx(ev.x, ev.z, 1, 0xbcd8ff);
   } else if (ev.k === 'shatter') {
     burst(ev.e.x, 0.8, ev.e.z, 0xd6dee8, 12, 3.6, 0.6, 0.18, 5);
-  } else if (ev.k === 'giant') {
-    // Giant Slayer: tungt stikk med gyllent skjær (uten tall, Aron 23.12)
-    const y = ev.to.flying ? AIRY : 0.9; flash(ev.x, y, ev.z, 0xffb030, 1.3, 1.6); burst(ev.x, y, ev.z, 0xffd070, 20, 4.6, 0.5, 0.2); ringFx(ev.x, ev.z, 1.1, 0xffb030);
-    stabFx(ev, y);
   } else if (ev.k === 'pounce') {
-    clawMarks(ev.x, 0.7, ev.z); flash(ev.x, 0.7, ev.z, 0xff3020, 0.9, 0.9); hitSparks(ev.x, 0.7, ev.z, 0xff5030, 'Physical'); burst(ev.x, 0.1, ev.z, 0x9a8a74, 9, 2.2, 0.7, 0.45, 1, false);
+    // Execution: sverdet slås ned i målet, med støv der figuren lander
+    const y = ev.to.flying ? AIRY : 0.8; hitSparks(ev.x, y, ev.z, 0xffffff, 'Physical'); burst(ev.x, y, ev.z, 0xe6eaf0, 14, 4, 0.4, 0.16); burst(ev.x, 0.1, ev.z, 0x9a8a74, 16, 2.8, 0.8, 0.5, 1, false);
   } else if (ev.k === 'leech') {
     // røde dråper som trekkes fra offeret til Berserkeren
     for (let k = many(7); k > 0; k--) { const L = rnd(0.3, 0.5), x = ev.from.x + rnd(-0.2, 0.2), y = rnd(0.5, 1), z = ev.from.z + rnd(-0.2, 0.2); SPARKS.add(x, y, z, (ev.to.x - x) / L, (1 - y) / L, (ev.to.z - z) / L, L, rnd(0.12, 0.22), 0xff4030, 0xa00810, 0, 0.95); }
@@ -2898,7 +2895,7 @@ function statStart(d) {
 }
 function statBattle(winner) {   // kalles etter hvert slag: hvilke units hver spiller hadde på banen, og om laget vant
   if (!G.stat) return; G.stat.n++;
-  G.armies.forEach((a, i) => { const o = G.stat.seats[i]; if (o) new Set(a.placed.map(p => p.type)).forEach(id => { const q = o[id] || (o[id] = [0, 0]); q[0]++; q[1] += winner < 0 ? 1 : winner === a.side ? 2 : 0; }); });
+  G.armies.forEach((a, i) => { const o = G.stat.seats[i]; if (o) new Set(a.placed.map(p => p.type)).forEach(id => { const q = o[id] || (o[id] = [0, 0, 0, 0]), pts = winner < 0 ? 1 : winner === a.side ? 2 : 0; q[0]++; q[1] += pts; if (a.techs.some(t => t.startsWith(id + ':'))) { q[2]++; q[3] += pts; } }); });
 }
 function statEnd(win) {   // win: 0 eller 1 = laget som vant, 'd' = uavgjort, 'x' = forbindelsen røk
   const q = G.stat; G.stat = null; if (!q || !q.n) return;
@@ -2915,11 +2912,11 @@ function statSync() {
   }
   const now = statList(), lh = STATS.hash(now), differ = all.some(p => p.presence.lh !== lh);
   if (!differ || !now.length) { if (STAT.sent !== lh || STAT.log) { STAT.sent = lh; STAT.log = false; NET.room.presence({ lh, log: null }); } return; }
-  const pages = Math.ceil(now.length / 16), k = STAT.i++ % pages; STAT.sent = lh; STAT.log = true;
-  NET.room.presence({ lh, ln: STAT.i, log: now.slice(k * 16, k * 16 + 16) });
+  const pages = Math.ceil(now.length / 12), k = STAT.i++ % pages; STAT.sent = lh; STAT.log = true;
+  NET.room.presence({ lh, ln: STAT.i, log: now.slice(k * 12, k * 12 + 12) });
 }
 setInterval(statSync, 900);
-const RATE_COLS = [['use', 'Used', 'Share of players who had this unit on the field'], ['match', 'Match wins', 'Share of matches won by players who used this unit'], ['battle', 'Battle wins', 'Share of single battles won with this unit on the field']];
+const RATE_COLS = [['use', 'Used', 'Share of players who had this unit on the field'], ['match', 'Match wins', 'Share of matches won by players who used this unit'], ['battle', 'Battle wins', 'Share of single battles won with this unit on the field'], ['ability', 'With ability', 'Share of single battles won with this unit on the field and its ability bought']];
 function renderRates() {
   const T = STATS.table(statList(), STAT.mode, allUnits()), key = STAT.sort, v = o => o[key] === null || !o.used ? -1 : o[key];
   const rows = T.rows.sort((a, b) => v(b) - v(a) || b.used - a.used || DATA.units[a.id].name.localeCompare(DATA.units[b.id].name));
@@ -2927,7 +2924,7 @@ function renderRates() {
   $('rSum').textContent = T.matches ? T.matches + (T.matches === 1 ? ' online match' : ' online matches') + (T.matches < 20 ? '. The numbers get more reliable with more matches.' : '') : 'No online matches yet. Play one with a friend, and it shows up here.';
   const cell = (x, n, k) => `<td class="${k === key ? 'by' : ''}">${x === null || !n ? '<span>–</span>' : `<b>${Math.round(x * 100)}%</b><small>${n}</small>`}</td>`;
   $('rTable').innerHTML = `<thead><tr><th>Unit</th>${RATE_COLS.map(([k, t, tip]) => `<th class="${k === key ? 'by' : ''}"${k === key ? ' aria-sort="descending"' : ''}><button data-rsort="${k}" data-tip="${tip}">${t}</button></th>`).join('')}</tr></thead><tbody>`
-    + rows.map(o => { const d = DATA.units[o.id]; return `<tr class="${o.used ? '' : 'none'}"><th><div><i style="background-image:url(${d.art})"></i>${d.name}</div></th>${cell(T.players ? o.use : null, T.players && o.used, 'use')}${cell(o.match, o.m, 'match')}${cell(o.battle, o.b, 'battle')}</tr>`; }).join('') + '</tbody>';
+    + rows.map(o => { const d = DATA.units[o.id]; return `<tr class="${o.used ? '' : 'none'}"><th><div><i style="background-image:url(${d.art})"></i>${d.name}</div></th>${cell(T.players ? o.use : null, T.players && o.used, 'use')}${cell(o.match, o.m, 'match')}${cell(o.battle, o.b, 'battle')}${cell(o.ability, o.t, 'ability')}</tr>`; }).join('') + '</tbody>';
 }
 function openRates() { $('start').hidden = true; $('rates').hidden = false; $('rates').scrollTop = 0; renderRates(); }
 // ---------- Elo ----------
