@@ -1413,7 +1413,8 @@ function createMesh(e) {
   root.add(hb);
   root.userData.hb = hb; root.userData.fg = fg;
   // Militært rank-merke rett til venstre for HP-baren (Aron 23.12). Det flyttes via center, så venstre er venstre på skjermen uansett kameraside. Vises også når baren er skjult.
-  if (e.level > 1) { const rs = new THREE.Sprite(rankMat(e.level)), q = figures(e.type) > 1 ? 0.42 : 0.6;
+  if (e.level > 1 && DATA.units[e.type]) {   // Imps og Infernal arver rank, men er ikke egne units og har ikke merke
+    const rs = new THREE.Sprite(rankMat(e.level)), q = figures(e.type) > 1 ? 0.42 : 0.6;
     rs.scale.setScalar(q); rs.position.copy(hb.position); rs.center.set(0.5 + (len / 2 + 0.03 + q * 0.42) / q, 0.5); rs.renderOrder = 10; root.add(rs); root.userData.rankUp = q / 2; }
   if (e.shield > 0) {
     const bub = new THREE.Mesh(bubbleGeo, new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.28, depthWrite: false }));
@@ -1463,7 +1464,7 @@ function syncMeshes(dt, t) {
   if (!G.battle) return;
   [G.battle].forEach((lane, li) => {
     const ox = 0;
-    for (const e of lane.entities) {
+    for (const e of lane.entities) try {
       const key = e.id + ':' + (e.level || 0) + ':' + (e.growth || 0);
       seen.add(key);
       let m = meshes.get(key);
@@ -1566,7 +1567,7 @@ function syncMeshes(dt, t) {
       }
       if (e.hitT > 0 && e.alive) model.position.y += 0.04;
       m.visible = (up || gone < 0.6) && !(G.phase === 'deploy' && !mine(e) && e.fresh === G.round);
-    }
+    } catch (err) { oopsAt(e.type, err); }   // én figur som feiler, skal ikke stoppe tegningen av resten
   });
   for (const [k, m] of meshes) if (!seen.has(k)) { scene.remove(m); meshes.delete(k); }
 }
@@ -3462,12 +3463,13 @@ function drawFrame(now) {
     const evs = G.battle.events; G.battle.events = []; for (const ev of evs) try { spawnFx(0, ev); } catch (err) { oopsAt(ev.k, err); }
     if (!G.battle.active) startStrike();
   } else if (G.phase === 'strike') stepStrike(dt * baseSpeed());
+  const part = (name, f) => { try { f(); } catch (err) { oopsAt(name, err); } };   // bildet skal tegnes selv om en del feiler
   autoQuality(now); stepZoom(Math.min(0.1, dt));
-  syncMeshes(dt, clock);
-  syncCastles(dt * (G.phase === 'battle' ? baseSpeed() : 1));
+  part('figures', () => syncMeshes(dt, clock));
+  part('castles', () => syncCastles(dt * (G.phase === 'battle' ? baseSpeed() : 1)));
   if (G.marks) G.marks.visible = G.phase !== 'battle';
-  updateFx(dt * playSpeed());
-  hudT -= dt; if (hudT <= 0) { hudT = 0.25; renderHud(); if (G.phase === 'battle') { renderInfo(); if (G.selPid) renderSel(); } }
+  part('effects', () => updateFx(dt * playSpeed()));
+  hudT -= dt; if (hudT <= 0) { hudT = 0.25; part('panels', () => { renderHud(); if (G.phase === 'battle') { renderInfo(); if (G.selPid) renderSel(); } }); }
   renderer.render(scene, camera);
   if (G.warm) { scene.remove(G.warm); G.warm = null; }
 }

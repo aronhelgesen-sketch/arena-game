@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 02:17', title: 'Pit Fiend freeze fixed', items: [
+    ['Pit Fiend', 'The game no longer freezes when a Pit Fiend of rank 2 or higher summons Imps or an Infernal.'],
+    ['Stability', 'If one figure cannot be drawn, everything else keeps moving.']
+  ] },
   { v: '24.12 01:53', title: 'Freeze fix', items: [
     ['AI', 'The game no longer freezes after a battle in the later rounds. The AI now plans its army little by little while you deploy.'],
     ['Infernal Comet', 'Lighter on the graphics card when many comets fall at the same time.'],
