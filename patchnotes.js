@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 02:29', title: 'Full comets again', items: [
+    ['Infernal Comet', 'Full fire and sparks are back, also when many comets fall at the same time.']
+  ] },
   { v: '24.12 02:17', title: 'Pit Fiend freeze fixed', items: [
     ['Pit Fiend', 'The game no longer freezes when a Pit Fiend of rank 2 or higher summons Imps or an Infernal.'],
     ['Stability', 'If one figure cannot be drawn, everything else keeps moving.']

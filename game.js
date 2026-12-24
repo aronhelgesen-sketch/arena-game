@@ -2024,9 +2024,7 @@ function warmFel() {
   g.add(createMesh({ def: DATA.summons.infernal, type: 'infernal', side: 0, tech: {}, hp: 1, maxHp: 1 }), c, new THREE.Mesh(new THREE.RingGeometry(0.1, 0.2, 8), plain), new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: runeTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), new THREE.Sprite(glowMat(FEL.glow, 1)));
   g.position.set(W / 2, -6, D / 2); g.traverse(o => { o.frustumCulled = false; }); scene.add(g);
 }
-let cometsUp = 0;   // kometer i lufta nå. Er det mange samtidig, deler de på partiklene, så skjermkortet ikke får alt på en gang
 function felComet(ev) {
-  cometsUp++;
   const tx = ev.x, tz = ev.z, R = ev.r, side = Math.random() < 0.5 ? -1 : 1, x0 = tx + side * 5, y0 = 15, z0 = tz - 4;
   const rune = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: runeTex, color: FEL.glow, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
   rune.rotation.x = -Math.PI / 2; rune.position.set(tx, 0.07, tz); scene.add(rune);
@@ -2034,11 +2032,10 @@ function felComet(ev) {
   const c = boulder(0.55), halo = new THREE.Sprite(glowMat(FEL.glow, 1)); c.material = felRockMat; halo.scale.setScalar(6); c.add(halo); c.visible = false; scene.add(c); let px = x0, py = y0, pz = z0;
   fx.push({ o: c, t: 0, life: ev.fall, upd: (f, p) => {
     const q = Math.max(0, (p - 0.3) / 0.7); if (!q) return; const e = q * (0.5 + 0.5 * q), x = x0 + (tx - x0) * e, y = y0 + (0.3 - y0) * e, z = z0 + (tz - z0) * e; f.o.visible = true; f.o.position.set(x, y, z); f.o.rotation.set(q * 8, q * 5, 0);
-    for (let i = many(46 * Math.min(1, 2 / cometsUp)); i > 0; i--) { const u = Math.random(); SPARKS.add(px + (x - px) * u + rnd(-0.35, 0.35), py + (y - py) * u + rnd(-0.35, 0.35), pz + (z - pz) * u + rnd(-0.35, 0.35), rnd(-0.6, 0.6), rnd(0, 1.6), rnd(-0.6, 0.6), rnd(0.3, 0.9), rnd(0.3, 0.8), FEL.hot, FEL.cool, 0, 0.95); }
+    for (let i = many(46); i > 0; i--) { const u = Math.random(); SPARKS.add(px + (x - px) * u + rnd(-0.35, 0.35), py + (y - py) * u + rnd(-0.35, 0.35), pz + (z - pz) * u + rnd(-0.35, 0.35), rnd(-0.6, 0.6), rnd(0, 1.6), rnd(-0.6, 0.6), rnd(0.3, 0.9), rnd(0.3, 0.8), FEL.hot, FEL.cool, 0, 0.95); }
     smoke(px, py, pz, 2, 0.8, 0x1e2a1c, 0.2); px = x; py = y; pz = z;
   }, end: () => {
-    const few = Math.min(1, 2 / cometsUp); cometsUp = Math.max(0, cometsUp - 1);
-    flash(tx, 0.7, tz, FEL.glow, R * 1.6, 3); ringFx(tx, tz, R, FEL.glow); burst(tx, 0.3, tz, FEL.glow, 34 * few, 7, 0.8, 0.36); burst(tx, 0.2, tz, 0x6a6862, 22, 3.6, 1.2, 0.9, 1.5, false); embers(tx, 0.3, tz, 50 * few, R * 0.5, 0.26, FEL.hot, FEL.cool, 2.2); smoke(tx, 0.4, tz, 12, 1.1, 0x1e2a1c, 1);
+    flash(tx, 0.7, tz, FEL.glow, R * 1.6, 3); ringFx(tx, tz, R, FEL.glow); burst(tx, 0.3, tz, FEL.glow, 34, 7, 0.8, 0.36); burst(tx, 0.2, tz, 0x6a6862, 22, 3.6, 1.2, 0.9, 1.5, false); embers(tx, 0.3, tz, 50, R * 0.5, 0.26, FEL.hot, FEL.cool, 2.2); smoke(tx, 0.4, tz, 12, 1.1, 0x1e2a1c, 1);
     for (let k = 0; k < 8; k++) { const b = boulder(rnd(0.08, 0.2)), a = k / 8 * 6.28 + rnd(-0.3, 0.3), v = rnd(2, 4.5); scene.add(b); fx.push({ o: b, t: 0, life: 1, upd: (g, p) => { const s = g.t; g.o.position.set(tx + Math.cos(a) * v * s, Math.max(0.06, 0.3 + 5 * s - 8 * s * s), tz + Math.sin(a) * v * s); g.o.rotation.set(s * 8, a, s * 5); } }); }
     const scar = new THREE.Mesh(new THREE.PlaneGeometry(R * 1.5, R * 1.5), new THREE.MeshBasicMaterial({ map: glowMat(0xffffff, 1).map, color: 0x2a8a1c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); scar.rotation.x = -Math.PI / 2; scar.position.set(tx, 0.05, tz); scene.add(scar);
     fx.push({ o: scar, t: 0, life: 3, upd: (g, p) => { g.o.material.opacity = 0.8 * (1 - p); } });
