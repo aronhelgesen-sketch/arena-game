@@ -948,7 +948,8 @@ window.ArenaModels = (() => {
   };
   // Gargoyle: levende steinstatue. Lutende kropp, flaggermusvinger, horn, hale og glødende røde øyne (muzzle = mellom øynene, laseren kommer derfra)
   DEF.gargoyle = up => {
-    const f = 0x747a84, d = 0x3c4048, li = 0x9aa1ab, mo = 0x5f7040, R = human({ skin: f, torso: 'bare', arms: 'bare', legs: 'bare', arm: 1.3, wide: 1.12, scale: 1.3, glove: f, bracer: d, face: false, belt: false });
+    const dim = c => !up ? c : [16, 8, 0].reduce((o, k) => o + (Math.round((c >> k & 255) * 0.74) << k), 0);   // med oppgraderingen er steinen 26 % mørkere (Aron 25.12)
+    const f = dim(0x747a84), d = dim(0x3c4048), li = dim(0x9aa1ab), mo = dim(0x5f7040), R = human({ skin: f, torso: 'bare', arms: 'bare', legs: 'bare', arm: 1.3, wide: 1.12, scale: 1.3, glove: f, bracer: d, face: false, belt: false });
     R.joints.body.r = [0.32, 0, 0]; R.joints.head.p = [0, 0.75, 0.09]; R.joints.head.r = [-0.25, 0, 0];
     // rygg, steinplater på brystet, sprekker og litt mose
     R.on('body').add(ball(0.14, 12, 8), 'matte', f, 0, 0.64, -0.04, 0, 0, 0, 1.45, 0.8, 0.95);
@@ -957,7 +958,7 @@ window.ArenaModels = (() => {
     for (const [x, y, z, r] of [[0.13, 0.7, 0.0, 0.05], [-0.1, 0.71, -0.06, 0.06], [-0.15, 0.63, 0.05, 0.035]]) R.add(ball(r, 7, 5), 'matte', mo, x, y, z, 0, 0, 0, 1.2, 0.45, 1);
     for (let k = 0; k < 6; k++) R.add(cone(0.03 - k * 0.002, 0.1 - k * 0.009, 5), 'matte', d, 0, 0.75 - k * 0.075, -0.16 + (k > 2 ? (k - 2) * 0.012 : 0), -1.2, 0, 0, 1, 1, 1, { tip: li });
     R.add(tube([[0, 0.37, -0.09], [0.03, 0.24, -0.26], [0.1, 0.18, -0.44], [0.06, 0.26, -0.58]], [0.055, 0.038, 0.024, 0.014], 7, 16), 'matte', f).add(plate(mirror([[0, -0.03], [0.055, 0.02], [0.02, 0.035], [0, 0.11]]), 0.014, 0.008), 'matte', d, 0.06, 0.26, -0.58, -0.7);
-    R.add(ring(0.155, 0.024, 6, 20), 'matte', d, 0, 0.375, 0, PI / 2, 0, 0, 1.04, 0.82, 1.3); R.cloth = 0x4c5058; tabard(R, 0.22, 0.15, false);
+    R.add(ring(0.155, 0.024, 6, 20), 'matte', d, 0, 0.375, 0, PI / 2, 0, 0, 1.04, 0.82, 1.3); R.cloth = dim(0x4c5058); tabard(R, 0.22, 0.15, false);
     // hode: tung panne, spisse ører, horn, underbitt med hoggtenner
     R.on('head').add(ball(0.1, 14, 11), 'matte', f, 0, 0.035, 0, 0, 0, 0, 0.96, 1.02, 1.02).add(box(0.125, 0.07, 0.1, 0.026), 'matte', f, 0, -0.03, 0.055).add(box(0.09, 0.014, 0.02, 0.004), 'matte', 0x17181c, 0, -0.01, 0.106).add(cone(0.026, 0.05, 5), 'matte', li, 0, 0.022, 0.108, -0.5);
     S2(s => {
@@ -969,7 +970,7 @@ window.ArenaModels = (() => {
     for (const n of ['armL', 'armR']) { R.on(n); for (let k = -1; k < 2; k++) R.add(cone(0.015, 0.085, 5), 'matte', d, k * 0.03, -0.335, 0.06, PI - 0.3); }
     for (const n of ['legL', 'legR']) { R.on(n); for (let k = -1; k < 2; k++) R.add(cone(0.018, 0.08, 5), 'matte', d, k * 0.036, -0.335, 0.15, PI / 2 + 0.3); }
     R.joint('muzzle', 'head', 0, 0.045, 0.115);
-    S2(s => { R.joint('wing' + s, 'body', s * 0.09, 0.68, -0.13); R.joint('wingIn' + s, 'wing' + s, 0, 0, 0, -0.1, s * 0.15, s * 0.2); skinWing(R, s, 0.8, d, 0x5c626c, li); });
+    S2(s => { R.joint('wing' + s, 'body', s * 0.09, 0.68, -0.13); R.joint('wingIn' + s, 'wing' + s, 0, 0, 0, -0.1, s * 0.15, s * 0.2); skinWing(R, s, 0.8, d, dim(0x5c626c), li); });
     return { R, swing: 'head', swingAmt: 0.12, muzzle: 'muzzle', wings: true, slow: 0.4, glowK: up ? 1.9 : 1 };
   };
   // Imp: liten ildrød djevel med stort hode, horn, klør og pilhale. Pit Fiend slipper dem løs i kampen, så den er enklere bygd enn de store.
