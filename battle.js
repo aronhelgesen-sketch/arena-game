@@ -912,9 +912,10 @@ function cloneArmy(a) {
 }
 function seenArmy(a, round) { var c = cloneArmy(a); c.placed = c.placed.filter(function (p) { return p.round < round; }); return c; }
 // Prøvekamp: poeng = verdien av egne overlevende minus fiendens overlevende, pluss bonus for seier
-function aiScore(me, allies, opps) {
+// Prøvekampen er delt i biter (yield), så spillet kan regne litt i hvert bilde i stedet for å fryse til AI-en er ferdig.
+function* aiScore(me, allies, opps) {
   var arm = [me].concat(allies, opps), b = new Battle(arm); b.start();
-  var guard = 0; while (b.active && guard++ < 2000) { b.step(0.1); var alv = 0; for (var q = 0; q < b.entities.length; q++) if (b.entities[q].alive) alv++; aiScore.work += alv * alv + 60; }
+  var guard = 0, pause = aiScore.work + 2e4; while (b.active && guard++ < 2000) { if (aiScore.work > pause) { pause = aiScore.work + 2e4; yield; } b.step(0.1); var alv = 0; for (var q = 0; q < b.entities.length; q++) if (b.entities[q].alive) alv++; aiScore.work += alv * alv + 60; }
   var sc = 0, alive = [0, 0];
   b.entities.forEach(function (e) {
     if (!e.alive) return;
@@ -925,7 +926,8 @@ function aiScore(me, allies, opps) {
   return sc;
 }
 // Teller hvor mye regning prøvekampene har brukt. Et fast tak gjør at AI-en ikke fryser spillet i store kamper (lik på alle maskiner, i motsetning til en klokke).
-aiScore.work = 0; ARENA.aiBudget = 5e6;
+// aiBudget = ingen nye kjøpsrunder etter dette. aiLimit = stopper også midt i en runde og tar det beste som er prøvd til nå.
+aiScore.work = 0; ARENA.aiBudget = 5e6; ARENA.aiLimit = 3e7;
 // Hvor en ny squad skal stå: tanks og nærkamp foran, skyttere bak, fra midten og utover
 // Setter ut squads som er gratis fra starten
 function aiPlaceFree(me, round) { me.free.slice().forEach(function (type) { aiPlace(me, type, round); }); }
@@ -951,7 +953,10 @@ function aiCard(me, round, rng) {
   });
   me.giveCard(best, round);
 }
-function arenaAI(me, opps, round, rng, allies) {
+// Hele turen på en gang (startskjermen og testverktøy). Spillet bruker aiThink og regner videre i hvert bilde.
+function arenaAI(me, opps, round, rng, allies) { var g = aiThink(me, opps, round, rng, allies); while (!g.next().done); }
+function* aiThink(me, opps, round, rng, allies, limit) {
+  limit = limit || ARENA.aiLimit;
   aiCard(me, round, rng);
   aiPlaceFree(me, round);   // de gratis startsquadene først
   opps = [].concat(opps); allies = allies || [];
@@ -962,13 +967,13 @@ function arenaAI(me, opps, round, rng, allies) {
   // Fyll opp en kopi av hæren med det vi har råd til (enkel plan), så prøvekampen viser hvordan hæren blir etter runden
   function fill(a) { var g = 0; while (g++ < 12) { var aff = a.unlocked.filter(function (id) { return DATA.units[id].speed > 0 && a.priceOf(id) <= a.supply; }); if (!aff.length) break; aff.sort(function (x, y) { return squadCost(y) - squadCost(x); }); if (!aiPlace(a, aff[0], round)) break; } return a; }
   var evals = 0; aiScore.work = 0;
-  function test(apply) { var c = cloneArmy(me); if (apply(c) === false) return -1e9; evals++; return aiScore(fill(c), mates, seen); }
+  function* test(apply) { var c = cloneArmy(me); if (apply(c) === false) return -1e9; evals++; return yield* aiScore(fill(c), mates, seen); }
 
   // 0) Recruiter-kortet: den gratis uniten velges med prøvekamper blant noen kandidater
   if (me.recruit) {
     var free = allUnits().filter(function (id) { return me.unlocked.indexOf(id) < 0 && DATA.units[id].speed > 0; }), top = null, ts = -1e10;
     for (var n0 = 0; n0 < 7 && free.length; n0++) {
-      var cand = free.splice(Math.floor(rng() * free.length), 1)[0], ss = test(function (c) { if (!c.unlock(cand)) return false; aiPlace(c, cand, round); });
+      var cand = free.splice(Math.floor(rng() * free.length), 1)[0], ss = yield* test(function (c) { if (!c.unlock(cand)) return false; aiPlace(c, cand, round); });
       if (ss > ts) { ts = ss; top = cand; }
     }
     if (top) me.unlock(top);
@@ -977,11 +982,11 @@ function arenaAI(me, opps, round, rng, allies) {
   if (me.unlocked.length < ARENA.maxUnlocked && me.supply >= ARENA.unlockCost + 40) {
     var pool = allUnits().filter(function (id) { return me.unlocked.indexOf(id) < 0 && DATA.units[id].speed > 0; });
     for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)), t0 = pool[i]; pool[i] = pool[j]; pool[j] = t0; }
-    var bestU = null, bestS = test(function () {});
-    pool.slice(0, 5).forEach(function (id) {
-      var sc = test(function (c) { if (!c.unlock(id)) return false; if (!aiPlace(c, id, round)) return false; });
+    var bestU = null, bestS = yield* test(function () {});
+    var tryU = pool.slice(0, 5); for (var iu = 0; iu < tryU.length; iu++) {
+      let id = tryU[iu], sc = yield* test(function (c) { if (!c.unlock(id)) return false; if (!aiPlace(c, id, round)) return false; });
       if (sc > bestS + 15) { bestS = sc; bestU = id; }
-    });
+    }
     if (bestU) me.unlock(bestU);
   }
   // 2) Kjøp én ting om gangen: det alternativet som gir best prøvekamp
@@ -998,10 +1003,11 @@ function arenaAI(me, opps, round, rng, allies) {
     var ups = opts.filter(function (o) { return o.k === 'up'; }).sort(function (a, b) { return a.cost - b.cost; }).slice(3);
     opts = opts.filter(function (o) { return ups.indexOf(o) < 0; });
     if (!opts.length) break;
-    if (aiScore.work > ARENA.aiBudget) { fill(me); break; }   // tom for tenketid: bruk resten av gullet på det beste vi har råd til
+    if (aiScore.work > Math.min(ARENA.aiBudget, limit)) { fill(me); break; }   // tom for tenketid: bruk resten av gullet på det beste vi har råd til
     var best = null, bs = -1e9;
-    opts.forEach(function (o) {
-      var sc = test(function (c) {
+    for (var io = 0; io < opts.length; io++) {
+      if (best && aiScore.work > limit) break;
+      let o = opts[io], sc = yield* test(function (c) {
         if (o.k === 'buy') return aiPlace(c, o.id, round, o.flank);
         if (o.k === 'tech') return c.buyTech(o.id, o.t);
         return c.upgrade(o.pid);
@@ -1013,7 +1019,7 @@ function arenaAI(me, opps, round, rng, allies) {
         if (!tq.airburst || foeAir) sc += 100 * Math.min(1.5, 0.4 * have);
       }
       if (sc > bs) { bs = sc; best = o; }
-    });
+    }
     if (!best) break;
     var ok = best.k === 'buy' ? aiPlace(me, best.id, round, best.flank) : best.k === 'tech' ? me.buyTech(best.id, best.t) : me.upgrade(best.pid);
     if (!ok) break;

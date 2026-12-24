@@ -2015,7 +2015,17 @@ function comets(a, ev) {
   }
 }
 // Infernal Comet (Pit Fiend): ring på bakken som varsler, så en stor grønn komet som slår ned og etterlater et brennende krater
+// Første gang noe tegnes, må skjermkortet gjøre det klart, og det gir et hakk. Infernal og kometen tegnes derfor en gang under bakken idet kampen starter.
+let felWarm = false;
+function warmFel() {
+  if (felWarm || G.warm || !G.armies.some(a => a.techs.includes('pitfiend:infernal'))) return;
+  felWarm = true; const g = G.warm = new THREE.Group(), c = boulder(0.5), plain = new THREE.MeshBasicMaterial({ color: 0, transparent: true, side: THREE.DoubleSide, depthWrite: false }); c.material = felRockMat;
+  g.add(createMesh({ def: DATA.summons.infernal, type: 'infernal', side: 0, tech: {}, hp: 1, maxHp: 1 }), c, new THREE.Mesh(new THREE.RingGeometry(0.1, 0.2, 8), plain), new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: runeTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), new THREE.Sprite(glowMat(FEL.glow, 1)));
+  g.position.set(W / 2, -6, D / 2); g.traverse(o => { o.frustumCulled = false; }); scene.add(g);
+}
+let cometsUp = 0;   // kometer i lufta nå. Er det mange samtidig, deler de på partiklene, så skjermkortet ikke får alt på en gang
 function felComet(ev) {
+  cometsUp++;
   const tx = ev.x, tz = ev.z, R = ev.r, side = Math.random() < 0.5 ? -1 : 1, x0 = tx + side * 5, y0 = 15, z0 = tz - 4;
   const rune = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: runeTex, color: FEL.glow, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
   rune.rotation.x = -Math.PI / 2; rune.position.set(tx, 0.07, tz); scene.add(rune);
@@ -2023,10 +2033,11 @@ function felComet(ev) {
   const c = boulder(0.55), halo = new THREE.Sprite(glowMat(FEL.glow, 1)); c.material = felRockMat; halo.scale.setScalar(6); c.add(halo); c.visible = false; scene.add(c); let px = x0, py = y0, pz = z0;
   fx.push({ o: c, t: 0, life: ev.fall, upd: (f, p) => {
     const q = Math.max(0, (p - 0.3) / 0.7); if (!q) return; const e = q * (0.5 + 0.5 * q), x = x0 + (tx - x0) * e, y = y0 + (0.3 - y0) * e, z = z0 + (tz - z0) * e; f.o.visible = true; f.o.position.set(x, y, z); f.o.rotation.set(q * 8, q * 5, 0);
-    for (let i = many(46); i > 0; i--) { const u = Math.random(); SPARKS.add(px + (x - px) * u + rnd(-0.35, 0.35), py + (y - py) * u + rnd(-0.35, 0.35), pz + (z - pz) * u + rnd(-0.35, 0.35), rnd(-0.6, 0.6), rnd(0, 1.6), rnd(-0.6, 0.6), rnd(0.3, 0.9), rnd(0.3, 0.8), FEL.hot, FEL.cool, 0, 0.95); }
+    for (let i = many(46 * Math.min(1, 2 / cometsUp)); i > 0; i--) { const u = Math.random(); SPARKS.add(px + (x - px) * u + rnd(-0.35, 0.35), py + (y - py) * u + rnd(-0.35, 0.35), pz + (z - pz) * u + rnd(-0.35, 0.35), rnd(-0.6, 0.6), rnd(0, 1.6), rnd(-0.6, 0.6), rnd(0.3, 0.9), rnd(0.3, 0.8), FEL.hot, FEL.cool, 0, 0.95); }
     smoke(px, py, pz, 2, 0.8, 0x1e2a1c, 0.2); px = x; py = y; pz = z;
   }, end: () => {
-    flash(tx, 0.7, tz, FEL.glow, R * 1.6, 3); ringFx(tx, tz, R, FEL.glow); burst(tx, 0.3, tz, FEL.glow, 34, 7, 0.8, 0.36); burst(tx, 0.2, tz, 0x6a6862, 22, 3.6, 1.2, 0.9, 1.5, false); embers(tx, 0.3, tz, 50, R * 0.5, 0.26, FEL.hot, FEL.cool, 2.2); smoke(tx, 0.4, tz, 12, 1.1, 0x1e2a1c, 1);
+    const few = Math.min(1, 2 / cometsUp); cometsUp = Math.max(0, cometsUp - 1);
+    flash(tx, 0.7, tz, FEL.glow, R * 1.6, 3); ringFx(tx, tz, R, FEL.glow); burst(tx, 0.3, tz, FEL.glow, 34 * few, 7, 0.8, 0.36); burst(tx, 0.2, tz, 0x6a6862, 22, 3.6, 1.2, 0.9, 1.5, false); embers(tx, 0.3, tz, 50 * few, R * 0.5, 0.26, FEL.hot, FEL.cool, 2.2); smoke(tx, 0.4, tz, 12, 1.1, 0x1e2a1c, 1);
     for (let k = 0; k < 8; k++) { const b = boulder(rnd(0.08, 0.2)), a = k / 8 * 6.28 + rnd(-0.3, 0.3), v = rnd(2, 4.5); scene.add(b); fx.push({ o: b, t: 0, life: 1, upd: (g, p) => { const s = g.t; g.o.position.set(tx + Math.cos(a) * v * s, Math.max(0.06, 0.3 + 5 * s - 8 * s * s), tz + Math.sin(a) * v * s); g.o.rotation.set(s * 8, a, s * 5); } }); }
     const scar = new THREE.Mesh(new THREE.PlaneGeometry(R * 1.5, R * 1.5), new THREE.MeshBasicMaterial({ map: glowMat(0xffffff, 1).map, color: 0x2a8a1c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); scar.rotation.x = -Math.PI / 2; scar.position.set(tx, 0.05, tz); scene.add(scar);
     fx.push({ o: scar, t: 0, life: 3, upd: (g, p) => { g.o.material.opacity = 0.8 * (1 - p); } });
@@ -2338,14 +2349,22 @@ function ringFx(x, z, r, col) {
   fx.push({ o: s, t: 0, life: 0.4, upd: (f, p) => { f.o.scale.setScalar(r * (0.3 + ease(p) * 0.75)); f.o.material.opacity = 1 - p; } });
   const hex = new THREE.Color(col).getHex(), c2 = coolOf(hex); for (let k = many(26); k > 0; k--) { const a = Math.random() * 6.283, v = r * rnd(1.4, 2.4); SPARKS.add(x + Math.cos(a) * r * 0.3, 0.12, z + Math.sin(a) * r * 0.3, Math.cos(a) * v, rnd(0, 0.6), Math.sin(a) * v, rnd(0.3, 0.55), rnd(0.12, 0.24), hex, c2, 0, 0.9); }
 }
+// En feil i en effekt eller et bilde skal aldri fryse spillet: feilen vises lite nederst, og neste bilde tegnes som vanlig
+const oops = { n: 0 };
+function oopsAt(where, err) {
+  console.error(where, err); window.__oops = where + ': ' + (err && err.stack || err); if (oops.n++) return;
+  const b = document.createElement('div'); b.id = 'oops'; b.style.cssText = 'position:fixed;left:8px;bottom:4px;z-index:99;font:11px sans-serif;color:#aaa;pointer-events:none'; b.textContent = 'Error (' + where + '): ' + String(err && err.message || err).slice(0, 120); document.body.appendChild(b);
+}
+// Skjermkortet kan slippe taket i tegningen når det er overbelastet. Da ber vi om å få det tilbake i stedet for at bildet blir stående.
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('The graphics card stopped responding. Trying to recover...', true); });
+renderer.domElement.addEventListener('webglcontextrestored', () => { if (pDensity > 0.36) pDensity *= 0.6; renderer.shadowMap.needsUpdate = true; });
 function updateFx(dt) {
   pSize.value = renderer.domElement.height * 0.5 * camera.projectionMatrix.elements[5]; SPARKS.step(dt); SMOKE.step(dt); ambientFx(dt, clock);
   for (let i = fx.length - 1; i >= 0; i--) {
     const f = fx[i]; f.t += dt;
-    const p = Math.min(1, f.t / f.life);
-    f.upd(f, p);
+    let p = Math.min(1, f.t / f.life);
+    try { f.upd(f, p); if (p >= 1 && f.end) f.end(); } catch (err) { oopsAt('effect', err); p = 1; }
     if (p >= 1) {
-      if (f.end) f.end();
       if (f.o) { scene.remove(f.o); if (f.o.isSprite) f.o.material.dispose(); else if (f.o.geometry && !f.o.userData.keep && f.o.geometry !== projGeo && f.o.geometry !== cometGeo) f.o.geometry.dispose(); }
       fx.splice(i, 1);
     }
@@ -2708,17 +2727,28 @@ function toLobby() {
 function clearMatch() {
   G.online = false; G.left = false; G.ready = false;
   clearStrike(); toggleUnlock(false);
-  G.phase = 'start'; G.sel = null; G.selPid = null; hover.visible = false; rangeRing.visible = false;
+  G.phase = 'start'; G.think = null; G.sel = null; G.selPid = null; hover.visible = false; rangeRing.visible = false;
   G.armies.forEach(a => { a.placed = []; }); G.last = null;
   if (G.battle) { G.battle.reset(); G.battle.active = false; G.battle.events = []; }
   $('end').hidden = true; $('start').hidden = false; netStatus(''); $('seed').value = newSeed();
   refresh();
 }
+// AI-en tenker litt i hvert bilde mens du plasserer units. Squadene den kjøper er uansett skjult til kampen starter.
+function stepThink(ms) {
+  const T = G.think; if (!T) return; const end = performance.now() + ms;
+  while (T.length && performance.now() < end) if (T[0].next().done) T.shift();
+  if (T.length) return;
+  G.think = null; if (G.phase === 'deploy' && G.battle) { G.battle.reset(); G.battle.events = []; }
+  if (G.hurry) { G.hurry = false; beginBattle(); }
+}
 function enterDeploy() {
   G.phase = 'deploy'; G.timer = A.deployTime; G.sel = null; G.ready = false;
   if (cardRound(G.round)) G.armies.forEach(a => { a.cardOffer = drawCards(a, G.seed, G.round); });   // samme seed på alle maskiner
   // AI-spillere bygger (online regner alle maskiner ut det samme fordi tilfeldighetene har samme seed)
-  G.armies.forEach((a, i) => { if (!G.human.includes(i)) arenaAI(a, G.armies.filter(o => o.side !== a.side), G.round, G.rng, G.armies.filter(o => o !== a && o.side === a.side)); });
+  // AI-en får se hærene slik de er nå, ikke det spillerne kjøper mens den tenker. Da blir svaret også likt på alle maskiner.
+  const now = G.armies.map(cloneArmy), ais = G.armies.map((a, i) => i).filter(i => !G.human.includes(i)), jobs = ais.map(i => { const a = G.armies[i], S = a.side;
+    return aiThink(a, now.filter(o => o.side !== S), G.round, G.rng, G.armies.map((o, k) => k === i || o.side !== S ? null : G.human.includes(k) ? now[k] : o).filter(Boolean), A.aiLimit / ais.length); });   // flere AI-spillere deler på tenketiden
+  G.think = jobs.length ? jobs : null; G.hurry = false; stepThink(4);
   clearStrike(); G.battle.reset(); G.battle.events = [];
   renderShop(); if (ME().cardOffer) toggleUnlock(true); refresh();
 }
@@ -2731,6 +2761,8 @@ function startBattle() {
   beginBattle();
 }
 function beginBattle() {
+  if (G.think) { if (!G.hurry) { G.hurry = true; toast('The AI is placing its last units...'); } return; }   // stepThink starter kampen når AI-en er ferdig
+  warmFel();
   G.phase = 'battle'; G.sel = null; hover.visible = false; rangeRing.visible = false;
   G.battle.start(G.round);
   toast('Round ' + (G.round + 1) + ': battle!');
@@ -2815,7 +2847,7 @@ function endBattle() {
   enterDeploy();
 }
 function endMatch() {
-  clearStrike();
+  clearStrike(); G.think = null;
   G.phase = 'end';
   const me = ME(), ai = OPP();
   // Går en motstander ut med vilje, vinner du. Går lagkameraten ut, eller ryker forbindelsen, teller kampen ikke for deg.
@@ -3404,6 +3436,10 @@ function autoQuality(now) {
   sun.castShadow = false;
 }
 function frame(now) {
+  try { drawFrame(now); } catch (err) { oopsAt('frame', err); }
+  requestAnimationFrame(frame);
+}
+function drawFrame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now; clock += dt;
   if (NET.room && inLobby()) { G.netT = (G.netT || 0) - dt; if (G.netT <= 0) { G.netT = 0.5; netCheck(); } }
   if (G.online && G.phase !== 'end') {
@@ -3414,6 +3450,7 @@ function frame(now) {
     if (gone) { NET.lostT += dt; if (NET.lostT > 15) { G.left = true; endMatch(); } } else NET.lostT = 0;
   }
   if (G.phase === 'deploy') {
+    stepThink(G.hurry ? 40 : 7); if (G.phase !== 'deploy') return;
     const was = G.timer; G.timer -= dt;
     if (was > DEPLOY_WARN && G.timer <= DEPLOY_WARN && !G.ready) toast(DEPLOY_WARN + ' seconds left!', true);   // varsel før tiden går ut
     if (G.timer <= 0 && !G.ready) startBattle();
@@ -3422,7 +3459,7 @@ function frame(now) {
     G.acc += dt * baseSpeed() * lateBoost();
     let n = 0;
     while (G.acc >= STEP && n++ < 40) { G.acc -= STEP; G.battle.step(STEP); }
-    G.battle.events.forEach(ev => spawnFx(0, ev)); G.battle.events = [];
+    const evs = G.battle.events; G.battle.events = []; for (const ev of evs) try { spawnFx(0, ev); } catch (err) { oopsAt(ev.k, err); }
     if (!G.battle.active) startStrike();
   } else if (G.phase === 'strike') stepStrike(dt * baseSpeed());
   autoQuality(now); stepZoom(Math.min(0.1, dt));
@@ -3432,7 +3469,7 @@ function frame(now) {
   updateFx(dt * playSpeed());
   hudT -= dt; if (hudT <= 0) { hudT = 0.25; renderHud(); if (G.phase === 'battle') { renderInfo(); if (G.selPid) renderSel(); } }
   renderer.render(scene, camera);
-  requestAnimationFrame(frame);
+  if (G.warm) { scene.remove(G.warm); G.warm = null; }
 }
 // Hjelp for automatiske tester: skjermposisjon for midten av en rute i din sone
 window.__cell = (gx, gz) => { const c = cellCenter(SIDE(), gx, gz, ME().slot), v = new THREE.Vector3(c.x, 0, c.z).project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; };

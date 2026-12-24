@@ -1,6 +1,11 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 01:53', title: 'Freeze fix', items: [
+    ['AI', 'The game no longer freezes after a battle in the later rounds. The AI now plans its army little by little while you deploy.'],
+    ['Infernal Comet', 'Lighter on the graphics card when many comets fall at the same time.'],
+    ['Stability', 'An error in a visual effect no longer stops the game, and the game tries to recover if the graphics card stops responding.']
+  ] },
   { v: '24.12 01:20', title: 'Infernal attack', items: [
     ['Infernal', 'New attack animation: a heavy right fist, a heavy left fist, then both fists into the ground. Damage and attack speed are unchanged.']
   ] },
