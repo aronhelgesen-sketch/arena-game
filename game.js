@@ -265,7 +265,9 @@ function flatDist(x, z) {   // hvor langt utenfor det flate området et punkt li
   const dx = Math.max(-6 - x, 0, x - (W + 6)), dz = Math.max(-7 - z, 0, z - (D + 7));
   return Math.hypot(dx, dz);
 }
+const riverAt = () => { const m = mapOf(A.map); return m && m.river ? { z0: D / 2 - m.river.d / 2, z1: D / 2 + m.river.d / 2, m: m.river } : null; };
 function terrainH(x, z) {
+  if (x > -2.5 && x < W + 2.5 && Math.abs(z - D / 2) < 2.5 && riverAt()) return -1.2;   // plass til elveleiet under banen
   const d = flatDist(x, z), k = Math.min(1, d / 14), ramp = k * k * (3 - 2 * k);
   return ramp * (1.6 + 1.2 * noise2(x, z) + d * 0.08) + Math.min(1, d / 3) * 0.06 * (1 + noise2(x * 3, z * 3));
 }
@@ -550,9 +552,11 @@ function buildSteps(grp) {
 // Hver rute får sin egen stein: en tilfeldig av de 64 på bildet, tilfeldig snudd, med sin egen gråtone. Da gjentar mønsteret seg aldri.
 // Store, svake flekker (støv og slitasje) går på tvers av rutene, så gulvet lever uten at det blir synlige soner.
 function fieldGeometry(MX, MZ) {
-  const cuts = (m, L) => { const o = [-m]; for (let i = Math.ceil(-m); i < L + m; i++) o.push(i); o.push(L + m); return o; }, xs = cuts(MX, W), zs = cuts(MZ, D), pos = [], uv = [], col = [], nor = [], r = makeRng(91);
+  const rv = riverAt();
+  const cuts = (m, L) => { const o = [-m]; for (let i = Math.ceil(-m); i < L + m; i++) o.push(i); o.push(L + m); return o; }, xs = cuts(MX, W), zs = cuts(MZ, D).concat(rv ? [rv.z0, rv.z1] : []).sort((a, b) => a - b), pos = [], uv = [], col = [], nor = [], r = makeRng(91);
   const patch = (x, z) => 1 + 0.05 * noise2(x * 1.5 + 11, z * 1.5 - 4) + 0.025 * noise2(x * 4 - 3, z * 4 + 8);
   for (let a = 0; a + 1 < xs.length; a++) for (let b = 0; b + 1 < zs.length; b++) {
+    if (rv && zs[b] >= rv.z0 - 1e-6 && zs[b + 1] <= rv.z1 + 1e-6) continue;   // ingen heller der elva går
     const x0 = xs[a], x1 = xs[a + 1], z0 = zs[b], z1 = zs[b + 1], cx = Math.floor(x0), cz = Math.floor(z0), u = Math.floor(r() * 8), v = Math.floor(r() * 8), fx = r() < 0.5, fz = r() < 0.5, odd = r();
     const tone = 1 + (r() - 0.5) * 0.17 + (odd < 0.06 ? -0.14 : odd > 0.95 ? 0.12 : 0), warm = (r() - 0.45) * 0.09;
     const vert = (x, z) => { const p = x - cx, q = z - cz, k = tone * patch(x, z); pos.push(x, 0.01, z); nor.push(0, 1, 0); uv.push((u + (fx ? 1 - p : p)) / 8, (v + (fz ? 1 - q : q)) / 8); col.push(k * (1 + warm), k, k * (1 - warm)); };
@@ -565,10 +569,55 @@ function buildField(grp) {
   const M = STAIR.at + 0.3, tex = canvasTex(2048, (x, n) => flagstones(x, n, 96, 12), 1, 1);
   const field = new THREE.Mesh(fieldGeometry(M, M), new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.035, roughness: 0.92, vertexColors: true })); field.receiveShadow = true; grp.add(field);
 }
+// ---------- Hindringer på banen (Aron 25.12). Hvor de står, bestemmes av mapRects i battle.js ----------
+const RUIN = { stone: [0x5e5a52, 0x6a655b, 0x534f48, 0x747064], moss: [0x3f5228, 0x4c6030], dark: 0x35322d };
+// Ruinvegg: murte steiner i ujevn høyde, lavest der den er rast, med nedfalte blokker og mose
+function buildRuin(grp, q) {
+  const { Rig, shapes: S } = window.ArenaModels, R = new Rig(), r = makeRng(404), w = q.x1 - q.x0, cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, d = q.z1 - q.z0, pick = L => L[Math.floor(r() * L.length)];
+  const H = 0.34, top = x => { const u = x / w; return 0.5 + 1.15 * Math.max(0, 1 - Math.pow(Math.abs(u - 0.5) * 2, 3)) * (0.62 + 0.38 * Math.sin(u * 17 + 1)) + (Math.abs(u - 0.64) < 0.07 ? -0.55 : 0); };
+  R.add(S.box(w, 0.12, d, 0.02), 'matte', RUIN.dark, 0, 0.05, 0);
+  for (let c = 0; c < 6; c++) for (let x = c % 2 ? -0.3 : 0; x < w - 0.05;) {
+    const l = Math.min(w - x, 0.62 + r() * 0.5), a = Math.max(0, x), b = x + l; x = b; if (b - a < 0.2) continue;
+    const m = (a + b) / 2, y = c * H; if (y + H * 0.6 > top(m) + (r() - 0.5) * 0.3 && c > 0) continue;
+    const dd = d * (0.78 - c * 0.02) + (r() - 0.5) * 0.08; R.add(S.box(b - a - 0.03, H - 0.02, dd, 0.035), 'matte', pick(RUIN.stone), m - w / 2, y + H / 2, (r() - 0.5) * 0.05, 0, (r() - 0.5) * 0.03, c && r() < 0.15 ? (r() - 0.5) * 0.1 : 0);
+    if (r() < 0.3) R.add(S.ball(0.13, 7, 5), 'matte', pick(RUIN.moss), m - w / 2, y + H, (r() - 0.5) * dd * 0.8, 0, r() * 3, 0, 1.3 + r(), 0.3, 1);
+  }
+  // to knekte søyler i endene, og steiner som har rast ned langs foten
+  for (const s of [-1, 1]) { const X = s * (w / 2 - 0.42), h = s < 0 ? 1.5 : 0.95; R.add(S.box(0.84, 0.2, 0.98, 0.04), 'matte', RUIN.stone[2], X, 0.12, 0).add(S.cyl(0.32, 0.36, h, 12), 'matte', RUIN.stone[1], X, 0.2 + h / 2, 0).add(S.rock(0.31, 4 + s, 0), 'matte', RUIN.stone[3], X, 0.2 + h, 0, 0, 0, 0, 1, 0.45, 1); }
+  for (let i = 0; i < w * 3; i++) { const k = 0.07 + r() * 0.13; R.add(S.rock(k, i, 0), 'matte', pick(RUIN.stone), (r() - 0.5) * (w - 0.3), k * 0.5, (r() < 0.5 ? -1 : 1) * (d / 2 - 0.12 + r() * 0.12), r(), r() * 3, 0); }
+  const g = R.bake().instance().root; g.position.set(cx, 0, cz); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); grp.add(g);
+}
+// Elv: vann litt lavere enn banen, steinkanter på begge sider og to trebroer
+function buildRiver(grp, v) {
+  const { Rig, shapes: S } = window.ArenaModels, R = new Rig(), r = makeRng(505), a = -1.25, b = W + 1.25, d = v.z1 - v.z0, zc = D / 2, pick = L => L[Math.floor(r() * L.length)];
+  const tex = canvasTex(256, (x, n) => {   // rolige striper som glir med strømmen
+    const q = makeRng(9); x.fillStyle = '#8f9a98'; x.fillRect(0, 0, n, n); x.lineCap = 'round';
+    for (let i = 0; i < 70; i++) { const y = q() * n, l = 20 + q() * 90, X = q() * n, li = q() < 0.45; x.strokeStyle = li ? `rgba(235,245,240,${0.12 + q() * 0.25})` : `rgba(30,45,45,${0.1 + q() * 0.2})`; x.lineWidth = 1 + q() * 3; for (const o of [-n, 0, n]) { x.beginPath(); x.moveTo(X + o, y); x.quadraticCurveTo(X + o + l / 2, y + (q() - 0.5) * 8, X + o + l, y); x.stroke(); } }
+  }, (b - a) / 6, d / 4);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(b - a, d + 0.3), new THREE.MeshStandardMaterial({ color: 0x36504e, map: tex, roughness: 0.35, metalness: 0.1 })); water.rotation.x = -Math.PI / 2; water.position.set(W / 2, -0.42, zc); water.receiveShadow = true; grp.add(water); G.water = tex;
+  for (const s of [-1, 1]) {
+    const z = s < 0 ? v.z0 : v.z1;
+    for (let x = a; x < b - 0.05;) { const l = Math.min(b - x, 0.7 + r() * 0.8), j = (r() - 0.5) * 0.07; R.add(S.box(l - 0.03, 0.6, 0.34, 0.04), 'matte', pick(RUIN.stone), x + l / 2, -0.26 + j * 0.3, z + s * 0.02 + j, 0, (r() - 0.5) * 0.03); x += l; }   // kantsteiner
+    for (let i = 0; i < W * 0.9; i++) { const k = 0.08 + r() * 0.16, x = a + r() * (b - a); R.add(S.rock(k, i, 0), 'matte', pick(RUIN.stone), x, -0.4, z - s * (0.25 + r() * 0.3), r(), r() * 3, 0); if (r() < 0.4) R.add(S.ball(0.12, 7, 5), 'matte', pick(RUIN.moss), a + r() * (b - a), 0.02, z + s * 0.04, 0, r() * 3, 0, 1.3 + r(), 0.3, 0.9); }
+    // steinhvelv der elva går inn under muren
+    R.add(S.box(0.3, 0.55, d + 0.2, 0.03), 'matte', RUIN.stone[2], s < 0 ? a + 0.12 : b - 0.12, -0.16, zc).add(S.box(0.1, 0.3, d * 0.62, 0.02), 'matte', 0x0d0f0f, s < 0 ? a + 0.25 : b - 0.25, -0.31, zc);
+  }
+  const wood = [0x5e4128, 0x6a4a2e, 0x523821, 0x70502f], bw = v.m.bridge, L = d + 1;
+  for (const at of v.m.at) {
+    const x = W * at; for (const s of [-1, 0, 1]) R.add(S.box(0.2, 0.24, L, 0.02), 'matte', 0x3a281a, x + s * (bw / 2 - 0.25), -0.16, zc);
+    const n = Math.round(L / 0.34); for (let i = 0; i < n; i++) R.add(S.box(bw - 0.04 + (r() - 0.5) * 0.12, 0.08, L / n - 0.03, 0.012), 'matte', pick(wood), x + (r() - 0.5) * 0.05, -0.005 + (r() - 0.5) * 0.012, zc - L / 2 + (i + 0.5) * L / n, 0, (r() - 0.5) * 0.012);
+    for (const s of [-1, 1]) { const X = x + s * (bw / 2 + 0.02); for (let i = 0; i < 4; i++) R.add(S.box(0.16, 0.72, 0.16, 0.02), 'matte', 0x4a3320, X, 0.3, zc - L / 2 + 0.2 + i * (L - 0.4) / 3); R.add(S.box(0.1, 0.1, L, 0.015), 'matte', 0x5e4128, X, 0.56, zc); }
+  }
+  const g = R.bake().instance().root; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); grp.add(g);
+}
+function buildObstacles(grp) {
+  G.water = null; if (!window.ArenaModels) return;
+  const v = riverAt(); if (v) buildRiver(grp, v); else for (const q of mapRects()) buildRuin(grp, q);
+}
 function buildWorld() {
-  if (G.world && W === A.width) return;   // samme bane som før: ingen grunn til å bygge den på nytt
+  if (G.world && W === A.width && G.worldMap === A.map) return;   // samme bane som før: ingen grunn til å bygge den på nytt
   if (G.world) { scene.remove(G.world); G.world.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); }); }
-  W = A.width;
+  W = A.width; G.worldMap = A.map;
   // skyggene må dekke hele banen (2 mot 2 er dobbelt så bred)
   sun.position.x = W / 2 - 28; sun.target.position.x = W / 2; const sr = Math.max(32, W / 2 + 9); sun.shadow.camera.left = -sr; sun.shadow.camera.right = sr; sun.shadow.camera.updateProjectionMatrix();
   const grp = G.world = new THREE.Group(); scene.add(grp);
@@ -587,7 +636,7 @@ function buildWorld() {
     const edge = new THREE.Mesh(new THREE.PlaneGeometry(W, 0.12), new THREE.MeshBasicMaterial({ color: side ? 0xe0453a : 0x3d8bfd }));
     edge.rotation.x = -Math.PI / 2; edge.position.set(W / 2, 0.056, side ? A.rows * C : D - A.rows * C); marks.add(edge); G['edge' + side] = edge;
   }
-  buildSteps(grp);
+  buildSteps(grp); buildObstacles(grp);
   // murer rundt hele banen: borgen står midt på hver kortside
   G.fires = [];
   for (const s of [0, 1]) {
@@ -2755,11 +2804,22 @@ function pickFoe(ev) {
 function refresh() { renderHud(); renderFoe(); updateShop(); renderSel(); renderInfo(); }
 
 // ---------- Spillflyt ----------
+// Map: spilleren velger mot AI, verten velger i lobbyen, og i køen er det tilfeldig. Samme seed gir samme map hos alle.
+const MAP_PICK = ['random', ...MAPS.map(m => m.id)], mapPick = () => { const v = store.get('arenaMap'); return MAP_PICK.includes(v) ? v : 'random'; };
+const setMap = (pick, seed) => { A.map = mapOf(pick) ? pick : pickMap(seed); };
+const mapName = id => id === 'random' ? 'Random map' : mapOf(id).name;
+function renderMaps() {
+  const lobby = !$('lobby').hidden, host = NET.role === 'host', now = lobby ? (MAP_PICK.includes(NET.map) ? NET.map : 'random') : mapPick();
+  document.querySelectorAll('.maps').forEach(box => {
+    const inLob = box.id === 'lMap', html = MAP_PICK.map(id => `<button data-map="${id}">${mapName(id)}</button>`).join(''); if (box.childElementCount !== MAP_PICK.length) box.innerHTML = html;
+    box.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.map === now); b.disabled = inLob && (!host || !NET.room); });
+  });
+}
 function newSeed() { return Math.floor(Math.random() * 900000) + 100000; }
 // Setter opp hærene. 1 mot 1: [deg, motstander]. 2 mot 2: [lag 0 venstre, lag 1 venstre, lag 0 høyre, lag 1 høyre].
 function setupArmies(mode, starts) {
   const n = mode === '2v2' ? 2 : 1;
-  setPlayersPerSide(n); buildWorld();
+  setPlayersPerSide(n); setMap(G.mapPick, G.seed); buildWorld();
   const layout = n === 1 ? [[0, 0], [1, 0]] : [[0, 0], [1, 0], [0, 1], [1, 1]];
   G.armies = layout.map(([side, slot]) => new Army(side, null, slot));
   G.armies.forEach((a, i) => { const packs = startPacks(G.seed); if (starts[i] != null) a.giveStart(packs[starts[i]]); else a.offer = packs; });   // AI-ene har alt valgt, spillere får valget
@@ -2771,7 +2831,7 @@ function setupArmies(mode, starts) {
   meshes.clear();
 }
 function startMatch(seed, mode) {
-  G.online = false; G.me = 0; G.mode = mode || '1v1'; G.human = [0]; G.left = false; netLeave();
+  G.online = false; G.mapPick = mapPick(); G.me = 0; G.mode = mode || '1v1'; G.human = [0]; G.left = false; netLeave();
   G.seed = seed; G.round = 0; G.last = null; G.foe = null; G.rng = makeRng(seed);
   const starts = [null];   // du velger selv; AI-ene velger tilfeldig mellom de samme to parene (0 eller 1)
   for (let i = 1; i < (G.mode === '2v2' ? 4 : 2); i++) starts.push(Math.floor(G.rng() * 2));
@@ -2779,7 +2839,7 @@ function startMatch(seed, mode) {
   $('start').hidden = true; $('end').hidden = true;
   speedButtons(); $('bRestart').hidden = G.online;   // online kan ikke én spiller starte på nytt alene, bare gå ut
   resetZoom(true); placeCamera(); colorForts(); renderShop(); enterDeploy();
-  toast('Choose your starting units.' + (G.mode === '2v2' ? ' Your AI teammate builds on the right.' : ''));
+  toast(mapOf(A.map).name + '. Choose your starting units.' + (G.mode === '2v2' ? ' Your AI teammate builds on the right.' : ''));
   toggleUnlock(true);
 }
 // Avbryter kampen og går tilbake til startmenyen. Online forlates rommet, så de andre får beskjed om at en spiller har gått.
@@ -3104,7 +3164,7 @@ async function netOpen(role, code, auto) {
   code = String(code || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8);
   if (!code) { netStatus('Type the code your friend gave you.'); return; }
   const token = NET.token; netStatus('');
-  NET.role = role; NET.code = code; NET.mode = auto ? auto.mode : '1v1'; NET.auto = auto || null; NET.queued = auto ? auto.mode : null; NET.seats = []; NET.wants = {}; NET.view = ''; NET.hadHost = false; NET.lready = !!auto;
+  NET.role = role; NET.code = code; NET.mode = auto ? auto.mode : '1v1'; NET.auto = auto || null; NET.queued = auto ? auto.mode : null; NET.seats = []; NET.wants = {}; NET.view = ''; NET.hadHost = false; NET.lready = !!auto; NET.map = null;
   $('start').hidden = true; $('lobby').hidden = false; $('lName').value = NET.name = NET.name || loadName();
   renderLobby('Connecting…');
   let room = null;
@@ -3137,8 +3197,9 @@ function hostSeats() {
   }
   // nye spillere: verten først, så lagkamerat, så motstandere
   for (const id of ids) if (!S.includes(id)) { const f = [0, ...(n === 4 ? [2, 1, 3] : [1])].find(i => !S[i]); if (f !== undefined) S[f] = id; else if (id === me.peer) S[n - 1] = id; }   // verten får alltid plass, også når 2 mot 2 blir til 1 mot 1
-  const key = NET.mode + JSON.stringify(S); NET.seats = S;
-  if (key !== NET.seatKey || !me.presence.seats || !me.presence.seats.length) { NET.seatKey = key; NET.room.presence({ mode: NET.mode, seats: S }); }
+  if (!NET.map) NET.map = mapPick();
+  const key = NET.mode + NET.map + JSON.stringify(S); NET.seats = S;
+  if (key !== NET.seatKey || !me.presence.seats || !me.presence.seats.length) { NET.seatKey = key; NET.room.presence({ mode: NET.mode, map: NET.map, seats: S }); }
 }
 function takeSeat(s) {
   if (!NET.room || !inLobby()) return;
@@ -3169,6 +3230,8 @@ function renderLobby(msg) {
   $('lCode').textContent = NET.code.toUpperCase();
   const ranked = isRanked(); $('lRank').hidden = !hostId; $('lRank').className = ranked ? 'on' : ''; $('lRank').textContent = ranked ? 'Ranked match: it counts for Elo' : 'Not ranked: Elo needs a real player in every place';
   document.querySelectorAll('[data-lmode]').forEach(b => { b.classList.toggle('on', b.dataset.lmode === NET.mode); b.disabled = !host || !NET.room; });
+  if (!host) NET.map = ((netHost() || {}).presence || {}).map;
+  renderMaps(); $('lMap').hidden = !!NET.auto;
   const wait = host ? lobbyWait() : '';
   $('bNetGo').hidden = !host; $('bNetGo').disabled = !NET.room || !!wait;
   $('bLReady').hidden = host; $('bLReady').disabled = !hostId; $('bLReady').textContent = NET.lready ? 'Not ready' : 'Ready';
@@ -3187,14 +3250,14 @@ function netStart() {
   const seed = Math.floor(Math.random() * 1e9), rng = makeRng(seed);
   for (let i = 0; i < starts.length; i++) if (starts[i] === -1) starts[i] = Math.floor(rng() * 2);
   const at = roster.map(id => id && (netPeer(id) || {}).presence), elos = at.map(q => q ? cleanElo(q.elo) : null);
-  const d = { go: true, mode: NET.mode, seed, roster, starts, elos, ranked: isRanked(), t: Date.now() };
+  const d = { go: true, mode: NET.mode, map: NET.auto ? 'random' : NET.map || 'random', seed, roster, starts, elos, ranked: isRanked(), t: Date.now() };
   NET.room.presence(d);
   startOnlineMatch(d);
 }
 function startOnlineMatch(d) {
   const me = netSelf(); if (!me) return;
   NET.auto = null; if (document.hidden) document.title = 'Match found!';
-  G.online = true; G.left = false; G.quitter = null; G.mode = d.mode === '2v2' ? '2v2' : '1v1';
+  G.online = true; G.mapPick = d.map; G.left = false; G.quitter = null; G.mode = d.mode === '2v2' ? '2v2' : '1v1';
   G.roster = d.roster; G.me = d.roster.indexOf(me.peer);
   G.human = d.roster.map((p, i) => p ? i : -1).filter(i => i >= 0);
   G.seed = NET.played = d.seed; G.round = 0; G.last = null; G.rng = makeRng(d.seed + 1);
@@ -3205,7 +3268,7 @@ function startOnlineMatch(d) {
   speedButtons(); $('bRestart').hidden = G.online;   // online kan ikke én spiller starte på nytt alene, bare gå ut
   resetZoom(true); placeCamera(); colorForts(); renderShop(); enterDeploy();
   const mate = MATE();
-  toast('Connected! ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? nameOf(mate) || 'a friend' : 'the AI') + '.' : 'Good luck.') + ' Choose your starting units.');
+  toast('Connected! Map: ' + mapOf(A.map).name + '. ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? nameOf(mate) || 'a friend' : 'the AI') + '.' : 'Good luck.') + ' Choose your starting units.');
   toggleUnlock(true);
 }
 // Er spilleren klar i denne runden av denne kampen? Kampens seed (m) er med, så noe som henger igjen fra forrige kamp i samme lobby aldri teller.
@@ -3482,6 +3545,7 @@ document.addEventListener('click', ev => {
   else if (b.dataset.rmode) { STAT.mode = b.dataset.rmode; renderRates(); }
   else if (b.dataset.rsort) { STAT.sort = b.dataset.rsort; renderRates(); }
   else if (b.id === 'bHost') netOpen('host', Math.random().toString(36).slice(2, 7));
+  else if (b.dataset.map) { if ($('lobby').hidden) store.set('arenaMap', b.dataset.map); else if (NET.role === 'host' && NET.room) { NET.map = b.dataset.map; store.set('arenaMap', NET.map); netCheck(); } renderMaps(); }
   else if (b.dataset.lmode) { if (NET.role === 'host' && NET.room) { NET.mode = b.dataset.lmode; netCheck(); } }
   else if (b.dataset.seat) takeSeat(+b.dataset.seat);
   else if (b.id === 'bLReady') { if (NET.room) { NET.lready = !NET.lready; NET.room.presence({ lready: NET.lready }); netCheck(); } }
@@ -3579,6 +3643,7 @@ function drawFrame(now) {
   autoQuality(now); stepZoom(Math.min(0.1, dt));
   part('figures', () => syncMeshes(dt, clock));
   part('castles', () => syncCastles(dt * (G.phase === 'battle' ? baseSpeed() : 1)));
+  if (G.water) G.water.offset.x = -(clock * 0.06) % 1;   // strømmen
   if (G.marks) G.marks.visible = G.phase !== 'battle';
   part('effects', () => updateFx(dt * playSpeed()));
   hudT -= dt; if (hudT <= 0) { hudT = 0.25; part('panels', () => { renderHud(); if (G.phase === 'battle') { renderInfo(); if (G.selPid) renderSel(); } }); }
@@ -3591,7 +3656,7 @@ window.__pt = (x, z) => { const v = new THREE.Vector3(x, 0, z).project(camera), 
 window.__G = G; window.__R = renderer; window.__P = [SPARKS, SMOKE]; window.__meshes = meshes; window.__NET = NET;   // hjelp for automatiske tester
 
 // ---------- Start ----------
-renderStarts(); renderDmgTip(); $('ver').textContent = 'Prototype · version ' + (window.GAME_VERSION || '?');
+renderStarts(); renderMaps(); renderDmgTip(); $('ver').textContent = 'Prototype · version ' + (window.GAME_VERSION || '?');
 $('seed').value = newSeed();
 placeCamera();
 // En liten demo bak startskjermen

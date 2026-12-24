@@ -58,6 +58,45 @@ function startChoices() { return allUnits().filter(function (id) { return DATA.u
 // 1 mot 1 eller 2 mot 2: i 2 mot 2 får hver spiller sin egen halvdel av lagets sone, og slagmarken blir 36 ruter bred
 function setPlayersPerSide(n) { ARENA.perSide = n; ARENA.cols = n === 2 ? ARENA.cols2v2 : ARENA.cols1v1; ARENA.width = ARENA.cols * ARENA.cell * n; }
 
+// ---------- Maps (Aron 25.12) ----------
+// ruins = den opprinnelige banen med en ruinvegg midt på, river = elv tvers over med to broer. Bakkeunits må gå rundt. Flygende units, skudd og Execution-hoppet går over.
+var MAPS = [
+  { id: 'ruins', name: 'Ruins', wall: { w: 1 / 3, d: 1.2 } },                       // muren: en tredel av bredden, 1,2 m tykk
+  { id: 'river', name: 'River', river: { d: 4, bridge: 4.5, at: [0.25, 0.75] } }   // elva: 4 m bred, midten av hver bro som andel av bredden
+];
+ARENA.map = 'ruins';
+function mapOf(id) { return MAPS.find(function (m) { return m.id === id; }); }
+function pickMap(seed) { return MAPS[Math.floor(makeRng(seed + 77)() * MAPS.length)].id; }   // tilfeldig map, likt for alle med samme seed
+// Feltene på bakken man ikke kan gå på. Banen er lik for begge lag.
+function mapRects() {
+  var m = mapOf(ARENA.map), W = ARENA.width, z = ARENA.depth / 2, out = [];
+  if (m && m.wall) out.push({ x0: W * (1 - m.wall.w) / 2, x1: W * (1 + m.wall.w) / 2, z0: z - m.wall.d / 2, z1: z + m.wall.d / 2 });
+  if (m && m.river) {
+    var x = -9, r = m.river;
+    r.at.forEach(function (a) { out.push({ x0: x, x1: W * a - r.bridge / 2, z0: z - r.d / 2, z1: z + r.d / 2 }); x = W * a + r.bridge / 2; });
+    out.push({ x0: x, x1: W + 9, z0: z - r.d / 2, z1: z + r.d / 2 });
+  }
+  return out;
+}
+// Krysser linja fra a til b et av feltene, når feltene gjøres r større på alle kanter?
+function crosses(rects, ax, az, bx, bz, r) {
+  for (var i = 0; i < rects.length; i++) {
+    var q = rects[i], t0 = 0, t1 = 1, dx = bx - ax, dz = bz - az, ok = true;
+    for (var k = 0; k < 2 && ok; k++) {
+      var p = k ? az : ax, d = k ? dz : dx, lo = (k ? q.z0 : q.x0) - r, hi = (k ? q.z1 : q.x1) + r;
+      if (Math.abs(d) < 1e-9) { if (p <= lo || p >= hi) ok = false; continue; }
+      var a = (lo - p) / d, b = (hi - p) / d; if (a > b) { var c = a; a = b; b = c; }
+      if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 >= t1) ok = false;
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+// Hvor langt et punkt er fra nærmeste felt (0 = oppi det)
+function gapTo(rects, x, z) {
+  var m = 1e9; for (var i = 0; i < rects.length; i++) { var q = rects[i]; m = Math.min(m, Math.max(0, q.x0 - x, x - q.x1, q.z0 - z, z - q.z1)); } return m;
+}
+
 // ---------- Kort (Aron 23.12) ----------
 // I runde 3, 6, 9 og 12 velger hver spiller ett av tre tilfeldige kort. Kortet gjelder resten av matchen, og bare for spillerens egne squads.
 // need: hvilke units et combat-kort virker på (samme test brukes i cardMods, så kortene bare tilbys når de er til nytte)
@@ -297,6 +336,7 @@ Battle.prototype.reset = function () {
       }
     });
   });
+  this.rects = mapRects(); this.nets = {};   // hindringene på banen, og hjørnene man går via (se detour)
   this.entities = out; this.born = []; this.bornN = 0; this.falling = []; this.balls = []; this.barriers = [];   // falling = kometer på vei ned, balls = prosjektiler i lufta
   // borgene har full HP i hver kamp
   var round = 0; this.armies.forEach(function (A) { A.placed.forEach(function (p) { if (p.round > round) round = p.round; }); });
@@ -740,8 +780,10 @@ Battle.prototype.step = function (dt) {
           var gx = e.x - e.wayX, gz = e.z - e.wayZ, free = Math.sqrt(gx * gx + gz * gz) > e.wayD * 0.4;
           e.stuckN = free ? 0 : (e.stuckN || 0) + 1;
           e.wayT = 0; e.wayD = 0; e.wayX = e.x; e.wayZ = e.z;
-          if (!free) this.findWay(e);
+          if (!free && (!this.rects.length || e.stuckN % 3 === 1)) this.findWay(e);   // i kø ved en bro: let sjeldnere, det er tungt å regne ut for mange samtidig
         }
+        var turn = !e.path && !e.flying && this.rects.length ? this.detour(e, aimX, t3.z, reach) : null;   // hindring i veien: gå mot hjørnet først
+        if (turn) { var tx0 = turn.x - e.x, tz0 = turn.z - e.z, td = Math.sqrt(tx0 * tx0 + tz0 * tz0); if (td > 0.001) { mv = Math.min(e.speed * (this.castles[e.side].alive ? 1 : ARENA.broken.speed) * dt, td); dx = tx0; dz = tz0; dist = td; e.face = Math.atan2(dx, dz); } }
         if (e.path) {
           var wp = e.path[0], px = wp.x - e.x, pz = wp.z - e.z, pd = Math.sqrt(px * px + pz * pz);
           if (pd <= mv + 0.05) { e.path.shift(); if (!e.path.length) e.path = null; }
@@ -806,6 +848,7 @@ Battle.prototype.step = function (dt) {
     }
   }
   });
+  if (this.rects.length) this.keepOff(ground);
   live.forEach(function (e) { e.x = Math.max(0.2, Math.min(ARENA.width - 0.2, e.x)); e.z = Math.max(-2, Math.min(ARENA.depth + 2, e.z)); });
 
   var alive0 = live.some(function (e) { return e.side === 0; }), alive1 = live.some(function (e) { return e.side === 1; });
@@ -816,6 +859,44 @@ Battle.prototype.step = function (dt) {
 // til første rute der den kan slå noe. Figurer som står stille (eller selv står fast) er hindringer.
 // Finnes ingen vei, får den gå gjennom sine egne til en ledig plass. Bare heltallskostnader og fast rekkefølge, så svaret er likt på alle maskiner.
 var WAY = 0.5, WAY_DIR = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]];
+// Ingen på bakken kan stå i muren eller elva: de skyves ut til nærmeste kant, og glir rundt hjørnene.
+Battle.prototype.keepOff = function (ground) {
+  for (var i = 0; i < ground.length; i++) for (var k = 0; k < this.rects.length; k++) {
+    var e = ground[i], q = this.rects[k], r = e.radius;
+    if (e.x <= q.x0 - r || e.x >= q.x1 + r || e.z <= q.z0 - r || e.z >= q.z1 + r) continue;
+    var cx = Math.max(q.x0, Math.min(q.x1, e.x)), cz = Math.max(q.z0, Math.min(q.z1, e.z)), dx = e.x - cx, dz = e.z - cz, d = Math.sqrt(dx * dx + dz * dz);
+    if (d > 1e-6) { if (d < r) { e.x = cx + dx / d * r; e.z = cz + dz / d * r; } continue; }
+    var L = e.x - q.x0, R = q.x1 - e.x, U = e.z - q.z0, B = q.z1 - e.z, m = Math.min(L, R, U, B);   // midt oppi: ut korteste vei
+    if (m === U) e.z = q.z0 - r; else if (m === B) e.z = q.z1 + r; else if (m === L) e.x = q.x0 - r; else e.x = q.x1 + r;
+  }
+};
+// Veien rundt hindringene: hjørnene er knutepunkter, og avstanden mellom alle regnes ut én gang per figurstørrelse.
+// Gir punktet figuren skal gå mot nå, eller null når det er fritt fram. To som går mot hverandre, velger samme vei og møtes.
+Battle.prototype.detour = function (e, tx, tz, reach) {
+  var R = this.rects, r = e.radius, i, j, k, dx = tx - e.x, dz = tz - e.z, d = Math.sqrt(dx * dx + dz * dz), f = d > reach ? (d - reach) / d : 0;
+  var near = Math.max(0.01, Math.min(r - 0.02, gapTo(R, tx, tz) - 0.02)), self = Math.max(0.01, Math.min(r - 0.02, gapTo(R, e.x, e.z) - 0.01));
+  if (!crosses(R, e.x, e.z, e.x + dx * f, e.z + dz * f, Math.min(near, self))) return null;
+  var key = r.toFixed(3), N = this.nets[key];
+  if (!N) {
+    var P = []; R.forEach(function (q) { [[q.x0, -1], [q.x1, 1]].forEach(function (a) { [[q.z0, -1], [q.z1, 1]].forEach(function (b) { var x = a[0] + a[1] * (r + 0.08), z = b[0] + b[1] * (r + 0.08); if (x > 0.2 && x < ARENA.width - 0.2) P.push({ x: x, z: z }); }); }); });
+    var D = P.map(function (a, m) { return P.map(function (b, n) { return m === n ? 0 : crosses(R, a.x, a.z, b.x, b.z, r - 0.02) ? 1e9 : Math.sqrt(d2(a, b)); }); }), H = P.map(function (a, m) { return P.map(function (b, n) { return n; }); });
+    for (k = 0; k < P.length; k++) for (i = 0; i < P.length; i++) for (j = 0; j < P.length; j++) if (D[i][k] + D[k][j] < D[i][j] - 1e-9) { D[i][j] = D[i][k] + D[k][j]; H[i][j] = H[i][k]; }
+    N = this.nets[key] = { P: P, D: D, H: H };
+  }
+  var ends = [], best = 1e9, go = null;
+  for (j = 0; j < N.P.length; j++) {
+    var q = N.P[j], ex = tx - q.x, ez = tz - q.z, l = Math.sqrt(ex * ex + ez * ez), g = l > reach ? (l - reach) / l : 0;
+    ends.push(crosses(R, q.x, q.z, q.x + ex * g, q.z + ez * g, near) ? 1e9 : l);
+  }
+  for (i = 0; i < N.P.length; i++) {
+    var p = N.P[i], a = Math.sqrt(d2(e, p)); if (a > 1e8 || crosses(R, e.x, e.z, p.x, p.z, self)) continue;
+    for (j = 0; j < N.P.length; j++) {
+      var c = a + N.D[i][j] + ends[j] + 0.02 * (p.x + N.P[j].x);   // like lange veier: velg den til venstre, så begge lag velger likt
+      if (c < best) { best = c; go = a < 0.06 && i !== j ? N.P[N.H[i][j]] : p; }
+    }
+  }
+  return best < 1e8 ? go : null;
+};
 Battle.prototype.findWay = function (e) {
   var nx = Math.floor(ARENA.width / WAY), nz = Math.floor((ARENA.depth + 4) / WAY), N = nx * nz, ents = this.entities, i, j;
   var fort = this.castles[1 - e.side], goals = [], block = new Uint8Array(N);   // 1 = sperret, 2 = en av våre står der
@@ -831,10 +912,27 @@ Battle.prototype.findWay = function (e) {
       if (ax * ax + az * az < m2 && block[cz * nx + cx] !== 1) block[cz * nx + cx] = v;
     }
   }
+  if (!e.flying) for (i = 0; i < this.rects.length; i++) {   // muren og elva
+    var bq = this.rects[i], er = e.radius - 0.03;
+    for (cz = Math.max(0, Math.floor((bq.z0 - er + 2) / WAY)); cz <= Math.min(nz - 1, Math.floor((bq.z1 + er + 2) / WAY)); cz++) for (cx = Math.max(0, Math.floor((bq.x0 - er) / WAY)); cx <= Math.min(nx - 1, Math.floor((bq.x1 + er) / WAY)); cx++) {
+      var qx = (cx + 0.5) * WAY, qz = (cz + 0.5) * WAY - 2; if (qx > bq.x0 - er && qx < bq.x1 + er && qz > bq.z0 - er && qz < bq.z1 + er) block[cz * nx + cx] = 1;
+    }
+  }
   if (e.def.huntsFlying && goals.some(function (o) { return o.flying; })) goals = goals.filter(function (o) { return o.flying; });
   if (e.target === fort) goals.push(fort);
   if (!goals.length) return;
   var s = Math.max(0, Math.min(nz - 1, Math.floor((e.z + 2) / WAY))) * nx + Math.max(0, Math.min(nx - 1, Math.floor(e.x / WAY)));
+  // Nærkamp: merk rutene der hvert mål kan nås på forhånd, så ikke alle mål må sjekkes i hver rute (samme svar, mye raskere i store kamper)
+  var spots = null;
+  if (e.range < 3) {
+    spots = new Int16Array(N).fill(-1);
+    for (j = goals.length - 1; j >= 0; j--) {
+      var go = goals[j], rr = e.range + go.radius + e.radius * 0.5 - 0.03, hw = go.castle ? ARENA.castleHalf : 0;
+      for (var gz = Math.max(0, Math.floor((go.z + 2 - rr) / WAY)); gz <= Math.min(nz - 1, Math.floor((go.z + 2 + rr) / WAY)); gz++) for (var gx = Math.max(0, Math.floor((go.x - hw - rr) / WAY)); gx <= Math.min(nx - 1, Math.floor((go.x + hw + rr) / WAY)); gx++) {
+        var ux = (gx + 0.5) * WAY, uz = go.z - ((gz + 0.5) * WAY - 2); ux = Math.max(go.x - hw, Math.min(go.x + hw, ux)) - ux; if (ux * ux + uz * uz <= rr * rr) spots[gz * nx + gx] = j;
+      }
+    }
+  }
   for (var pass = 0; pass < 2; pass++) {
     var cost = new Int32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), q = [[s]], found = null, end = -1;
     cost[s] = 0;
@@ -843,7 +941,8 @@ Battle.prototype.findWay = function (e) {
       for (i = 0; i < b.length && end < 0; i++) {
         var k = b[i]; if (cost[k] !== c) continue;
         var kx = k % nx, kz = (k - kx) / nx, wx = (kx + 0.5) * WAY, wz = (kz + 0.5) * WAY - 2;
-        if (k !== s && !block[k]) for (j = 0; j < goals.length; j++) {
+        if (spots) { if (k !== s && !block[k] && spots[k] >= 0) { found = goals[spots[k]]; end = k; } }
+        else if (k !== s && !block[k]) for (j = 0; j < goals.length; j++) {
           var g = goals[j], hx = (g.castle ? Math.max(g.x - ARENA.castleHalf, Math.min(g.x + ARENA.castleHalf, wx)) : g.x) - wx, hz = g.z - wz, re = e.range + g.radius + e.radius * 0.5 - 0.03;
           if (hx * hx + hz * hz <= re * re && (g.castle || !e.def.minRange || hx * hx + hz * hz > e.def.minRange * e.def.minRange)) { found = g; end = k; break; }
         }

@@ -1,6 +1,11 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 00:49', title: 'Ruins and a new map: River', items: [
+    ['Ruins', 'The original map now has a ruined wall in the middle. Ground units walk around it. Flying units and shots go over.'],
+    ['River', 'New map. A river crosses the field, and ground units have to use one of the two bridges. Flying units and shots go straight over.'],
+    ['Choose a map', 'Pick a map or Random map in the menu, or as host in the lobby. Matches found through the queue get a random map.']
+  ] },
   { v: '25.12 00:34', title: 'Three new things in the shop', items: [
     ['Reposition', '50 gold, no cooldown. Move one of your old squads to another place in your half. You can adjust the same squad again for free that round.'],
     ['Training', '100 gold, 1 round cooldown. Fills the XP bar of one squad, so you can rank it up right away. The rank up itself still costs gold.'],
