@@ -2200,10 +2200,11 @@ function soundFx(ev) {
 const SPK = { on: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11', off: 'M4 9v6h4l5 4V5L8 9zM16.500 9.500l5 5M21.500 9.500l-5 5' };
 function setSound(muted, vol) {
   SND.set(muted, vol); store.set('arenaSound', { m: SND.muted, v: SND.vol });
+  document.querySelectorAll('.snd').forEach(s => { s.hidden = !SND.on; });   // ingen lyder i spillet: ingen lydknapp
   document.querySelectorAll('.bMute').forEach(b => { b.innerHTML = lineIcon(SND.muted ? SPK.off : SPK.on); b.title = SND.muted ? 'Turn sound on (M)' : 'Mute (M)'; b.setAttribute('aria-label', SND.muted ? 'Turn sound on' : 'Mute'); });
   document.querySelectorAll('.vol').forEach(r => { r.value = Math.round((SND.muted ? 0 : SND.vol) * 100); });
 }
-function toggleMute() { setSound(!SND.muted, SND.vol || 0.7); SND.wake(); if (!SND.muted) SND.play('click'); }
+function toggleMute() { if (!SND.on) return; setSound(!SND.muted, SND.vol || 0.7); SND.wake(); if (!SND.muted) SND.play('click'); }
 function spawnFx(li, ev) {
   const ox = 0;
   if (ev.k === 'castle') {

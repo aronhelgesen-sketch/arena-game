@@ -4,7 +4,8 @@
 //   d: hvor lenge det ringer ut    g: styrke    lp / hp / bp: filter [start-Hz, slutt-Hz]    q: hvor smalt filteret er    am: skjelving [Hz, dybde]    vib: vibrato [Hz, dybde]
 // Vil du bytte en lyd med et opptak, legg den inn i FILES: navn -> adresse. Da brukes filen i stedet.
 const SND = (() => {
-  const SR = 32000, FILES = {};
+  // SYNTH = false: de kodelagde lydene er skrudd av (Aron 25.12, han legger inn egne lydfiler). Bare lyder som står i FILES spilles da.
+  const SR = 32000, FILES = {}, SYNTH = false, ON = SYNTH || Object.keys(FILES).length > 0;
   const clang = (f, g, d) => [1, 1.51, 2.32, 2.98, 4.07].map((m, i) => ({ w: 'sine', f: [f * m, f * m * 0.995], d: d / (1 + i * 0.45), g: g / (1 + i * 0.55) }));
   const chord = (fs, t, step, d, g, w) => fs.map((f, i) => ({ w: w || 'tri', f: [f, f], t: t + i * step, a: 0.008, d, g, lp: [f * 5, f * 2] }));
   const horn = (f, t, len, g) => [{ w: 'saw', f: [f * 0.97, f], t, a: 0.05, h: len, d: 0.25, g, lp: [f * 3, f * 5], vib: [5, 0.004] }, { w: 'saw', f: [f * 1.004, f * 1.006], t, a: 0.06, h: len, d: 0.25, g: g * 0.7, lp: [f * 3, f * 4] }];
@@ -92,12 +93,13 @@ const SND = (() => {
   }
   // Nettleseren lar oss ikke lage lyd før spilleren har trykket på noe. Derfor kalles denne ved første klikk eller tast.
   function wake() {
+    if (!ON) return;
     try {
       if (!ctx) {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
         ctx = new AC(); const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.16;
         master = ctx.createGain(); master.gain.value = level(); master.connect(comp); comp.connect(ctx.destination);
-        for (let k = 0; k < VARS; k++) for (const n in S) todo.push([n, k]);
+        if (SYNTH) for (let k = 0; k < VARS; k++) for (const n in S) todo.push([n, k]);
         for (const n in FILES) fetch(FILES[n]).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(b => { bufs[n] = [b]; todo = todo.filter(q => q[0] !== n); }).catch(() => {});
         const step = () => { const t0 = performance.now(); while (todo.length && performance.now() - t0 < 5) make(...todo.shift()); if (todo.length) setTimeout(step, 12); };   // litt om gangen, så spillet ikke hakker
         step();
@@ -114,7 +116,7 @@ const SND = (() => {
     let same = 0, all = 0;
     for (const q of live) { if (q.t > t + 0.5 || q.end < t) continue; all++; if (q.name === name) { if (Math.abs(q.t - t) < s.gap) return false; same++; } }
     if (same >= s.max || all >= MAXV) return false;
-    if (!bufs[name]) make(name, 0);
+    if (!bufs[name]) { if (!SYNTH) return false; make(name, 0); }
     const L = bufs[name].filter(Boolean), b = L[Math.floor(Math.random() * L.length)], src = ctx.createBufferSource(), g = ctx.createGain(); let end = g;
     src.buffer = b; src.playbackRate.value = (o.rate || 1) * (0.95 + Math.random() * 0.1); g.gain.value = s.v * (o.v === undefined ? 1 : o.v) / (1 + 0.15 * same); src.connect(g);
     if (ctx.createStereoPanner && o.pan) { end = ctx.createStereoPanner(); end.pan.value = Math.max(-1, Math.min(1, o.pan)); g.connect(end); }
@@ -122,7 +124,7 @@ const SND = (() => {
     return true;
   }
   function set(m, v) { muted = !!m; vol = Math.max(0, Math.min(1, v)); if (master) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.015); }
-  const SNDAPI = { play, wake, set, render, S, SR, log: null, get muted() { return muted; }, get vol() { return vol; }, get ready() { return !!ctx && !todo.length; }, get state() { return ctx ? ctx.state : 'none'; }, get live() { return live.length; } };
+  const SNDAPI = { on: ON, play, wake, set, render, S, SR, log: null, get muted() { return muted; }, get vol() { return vol; }, get ready() { return !!ctx && !todo.length; }, get state() { return ctx ? ctx.state : 'none'; }, get live() { return live.length; } };
   return SNDAPI;
 })();
 if (typeof module !== 'undefined') module.exports = SND;
