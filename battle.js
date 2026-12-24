@@ -97,6 +97,12 @@ function drawCards(army, seed, round) {
   return L.filter(fits).concat(L.filter(function (c) { return !fits(c); })).slice(0, 3).map(function (c) { return c.id; });
 }
 
+// Ting man kan kjøpe i Shop-menyen (Aron 24.12). cooldown = antall runder man må vente etter runden man kjøpte i.
+var ITEMS = [
+  { id: 'sellorder', name: 'Sell Order', price: 100, cooldown: 1, desc: 'Sell one of your squads for its full price, plus all the gold you have spent on ranking it up' }
+];
+function itemOf(id) { return ITEMS.find(function (q) { return q.id === id; }); }
+
 function Army(side, startUnit, slot) {
   this.side = side;                     // lag: 0 = nederst, 1 = øverst
   this.slot = slot || 0;                // plass i lagets sone (0 = venstre, 1 = høyre i 2 mot 2)
@@ -113,6 +119,8 @@ function Army(side, startUnit, slot) {
   this.newCard = null;                  // {id, round}: siste valg, hemmelig for fienden til kampen starter
   this.recruit = false;                 // Recruiter: neste unit som låses opp, er gratis
   this.deal = null;                     // Recruiter: unit-typen der neste squad er 100 gull billigere (Aron 23.12)
+  this.bought = {};                     // ting fra Shop-menyen: id -> runden den sist ble kjøpt i
+  this.sellOrders = 0;                  // Sell Orders som er kjøpt, men ikke brukt
   this.wins = 0;
   if (startUnit) this.supply -= ARENA.unlockCost;   // en ferdig valgt startunit (AI) koster det samme som å låse den opp selv
 }
@@ -201,6 +209,21 @@ Army.prototype.refund = function (id, round) {
   if (p.free) this.free.push(p.type);       // gratissquaden kan flyttes: den blir gratis igjen
   var v = (p.free ? 0 : p.cost === undefined ? squadCost(p.type) : p.cost) + (p.paid || 0) * Math.round(squadCost(p.type) * 0.5);
   this.supply += v; this.placed.splice(i, 1); return v;
+};
+// Shop-menyen: hvor mange runder det er til en ting kan kjøpes igjen (0 = klar)
+Army.prototype.itemWait = function (id, round) { var r = this.bought[id]; return r === undefined ? 0 : Math.max(0, r + itemOf(id).cooldown + 1 - round); };
+Army.prototype.canBuyItem = function (id, round) { return this.supply >= itemOf(id).price && !this.itemWait(id, round); };
+Army.prototype.buyItem = function (id, round) {
+  if (!itemOf(id) || !this.canBuyItem(id, round)) return false;
+  this.supply -= itemOf(id).price; this.bought[id] = round;
+  if (id === 'sellorder') this.sellOrders++;
+  return true;
+};
+// Sell Order: full pris for squaden og alt som er betalt for rank ups. Gebyret på 100 dekker rabatten fra Titan Contract og Bulk Orders, så man kan ikke tjene på å kjøpe og selge om igjen.
+Army.prototype.sellValue = function (p) { return squadCost(p.type) + (p.paid || 0) * Math.round(squadCost(p.type) * 0.5); };
+Army.prototype.sell = function (id) {
+  var i = this.placed.findIndex(function (q) { return q.id === id; }); if (i < 0 || !this.sellOrders) return 0;
+  var v = this.sellValue(this.placed[i]); this.sellOrders--; this.supply += v; this.placed.splice(i, 1); return v;
 };
 Army.prototype.value = function () {
   return this.placed.reduce(function (a, p) { return a + squadCost(p.type) * p.level; }, 0);

@@ -2515,7 +2515,7 @@ function renderShop() {
   if (!me) return;
   const head = `<div class="unl"><b>${me.unlocked.length} / ${A.maxUnlocked}</b><span>units unlocked</span></div>`;
   const plus = me.unlocked.length < A.maxUnlocked ? `<button class="card plus" id="bPlus" title="Open the unit menu to unlock a new unit"><span class="pl">+</span><span class="rl">Unlock a unit<br>${me.recruit ? 'Free' : A.unlockCost + ' gold'}</span></button>` : '';
-  $('shop').innerHTML = head + me.unlocked.map((id, i) => unitCard(id, me, i + 1)).join('') + plus;
+  $('shop').innerHTML = head + me.unlocked.map((id, i) => unitCard(id, me, i + 1)).join('') + plus + `<button class="card plus" id="bItems" title="Open the shop">${lineIcon(ITEM_ICON.shop)}<span class="rl">Shop<br>Effects and more</span></button>`;
   renderUnlock();
   updateShop();
 }
@@ -2532,6 +2532,16 @@ const CARD_ICON = {
   battlefury: 'M4 20 19 5V2h-3L4 14zM2 14l8 8M14 14l6 6',
   irondiscipline: 'M12 2l8 3v6c0 6-4 9-8 11-4-2-8-5-8-11V5z'
 };
+const lineIcon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const ITEM_ICON = { shop: 'M4 8h16l-1.500 13h-13zM8 10V7a4 4 0 0 1 8 0v3', sellorder: 'M8 4L3 9l5 5M3 9h12a5.500 5.500 0 0 1 0 11H8' };
+// Shop-menyen: ting og effekter man kan kjøpe (Aron 24.12). Er noe ikke mulig å kjøpe, står grunnen nederst på kortet.
+function itemState(me, id) {
+  const it = itemOf(id), w = me.itemWait(id, G.round);
+  if (id === 'sellorder' && me.sellOrders) return { on: false, txt: 'Bought. Select a squad to sell it' };
+  if (w) return { on: false, txt: 'Ready again in round ' + (G.round + w + 1) };
+  if (me.supply < it.price) return { on: false, txt: `${it.price} gold · need ${Math.ceil(it.price - me.supply)} more` };
+  return { on: G.phase === 'deploy' && !G.ready, txt: it.price + ' gold' };
+}
 const cardIcon = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${CARD_ICON[id]}"/></svg>`;
 function renderUnlock() {
   const me = ME(), box = $('unlock');
@@ -2545,11 +2555,15 @@ function renderUnlock() {
     box.innerHTML = `<div class="uh"><h3>Choose your starting units</h3></div><div class="packs">${me.offer.map(pack => `<div class="pack">${pack.map(id => unitCard(id, me)).join('')}</div>`).join('<span class="or">or</span>')}</div>`;
     updateShop(); return;
   }
+  if (G.menu === 'shop') {
+    box.innerHTML = `<div class="uh"><h3>Shop</h3><button id="bClose" aria-label="Close">✕</button></div><div class="bcs">${ITEMS.map(it => `<button class="card art bc" data-item="${it.id}"><span class="top"><span class="nm">${it.name}</span><span class="rl">${it.cooldown} round cooldown</span></span>${lineIcon(ITEM_ICON[it.id])}<span class="bot">${it.desc}<b class="pr"></b></span></button>`).join('')}</div>`;
+    updateShop(); return;
+  }
   box.innerHTML = `<div class="uh"><h3>All units</h3><span>${me.unlocked.length} / ${A.maxUnlocked} unlocked · ${me.recruit ? 'choose one for free' : `unlock costs ${A.unlockCost} gold`}</span><button id="bClose" aria-label="Close">✕</button></div>
     <div class="ug">${menuUnits().map(id => unitCard(id, me)).join('')}</div>`;
   updateShop();
 }
-function toggleUnlock(show) { $('unlock').hidden = !show; renderUnlock(); cardButton(); }
+function toggleUnlock(show, menu) { G.menu = menu || 'units'; $('unlock').hidden = !show; renderUnlock(); cardButton(); }
 // Bonuskortene kan skjules så man ser banen. Da ligger det en knapp øverst som henter dem fram igjen (Aron 24.12).
 const cardPending = () => { const me = ME(); return !!me && G.phase === 'deploy' && !G.ready && !me.offer && !!me.cardOffer; };
 function cardButton() { $('bCardShow').hidden = !cardPending() || !$('unlock').hidden; }
@@ -2560,6 +2574,8 @@ function updateShop() {
     c.disabled = G.phase !== 'deploy' || G.ready || (inMenu ? !me.offer && (open || !me.canUnlock(id)) : me.priceOf(id) > me.supply);
     c.classList.toggle('on', !inMenu && G.sel === id);
   });
+  document.querySelectorAll('[data-item]').forEach(c => { const s = itemState(me, c.dataset.item); c.disabled = !s.on; c.querySelector('.pr').textContent = s.txt; });
+  const q = $('bItems'); if (q) q.disabled = G.phase !== 'deploy' || G.ready;
   const p = $('bPlus'); if (p) p.disabled = G.phase !== 'deploy' || G.ready || me.supply < me.unlockPrice();
 }
 const DEPLOY_WARN = 10;   // sekunder igjen av deploy når spilleren får varsel
@@ -2657,7 +2673,8 @@ function renderSel() {
     return `<div class="tech${own ? ' own' : ''}"><div><b>${t.name}</b><small>${t.desc}</small></div>` + (own ? `<div class="has">Active on all ${d.name} squads</div>`
       : act(`data-tech="${t.id}" data-ttype="${p.type}"`, me.canBuyTech(p.type, t.id), 'Upgrade', me.supply < cost ? few(cost) : `All ${d.name} squads`, cost)) + '</div>'; }).join('');
   const rank = up === null ? '' : act('id="bUp"', ready && me.supply >= up, `Rank up to ${RANKS[p.level + 1]}`, !ready ? `Needs a full XP bar (${Math.floor((p.xp || 0) / xpNeed(p) * 100)}%)` : me.supply < up ? few(up) : '+100% HP and damage', up);
-  box.innerHTML = head + (rank ? `<div class="acts">${rank}</div>` : '') + `<div class="chips">${unitChips(d)}</div>${stats}
+  const sell = me.sellOrders && !fresh ? act('id="bSellFull"', true, 'Sell squad', p.paid ? 'Full price and rank ups back' : 'Full price back', '+' + me.sellValue(p)) : '';
+  box.innerHTML = head + (rank || sell ? `<div class="acts">${rank}${sell}</div>` : '') + `<div class="chips">${unitChips(d)}</div>${stats}
     <div class="st pf">Per figure: HP ${Math.round(s.hp / (d.pack || 1) * cardMods(me, p.type).hp)} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type))}${d.maxHpDmg ? ` + ${+(d.maxHpDmg * 100).toFixed(1)}% of the target\'s max HP` : ''}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>` + (fresh ? '<div class="row"><button id="bSell">Refund</button></div>' : '') +
     (techs ? `<div class="acts up">${techs}</div>` : '');   // Upgrade nederst (Aron 23.12)
   const c = squadCenter(SIDE(), p, ME().slot);
@@ -3369,7 +3386,9 @@ document.addEventListener('click', ev => {
     else G.sel = G.sel === id ? null : id;
     G.selPid = null; refresh();
   }
-  else if (b.id === 'bPlus') toggleUnlock($('unlock').hidden);
+  else if (b.id === 'bPlus') toggleUnlock($('unlock').hidden || G.menu === 'shop');
+  else if (b.id === 'bItems') toggleUnlock($('unlock').hidden || G.menu !== 'shop', 'shop');
+  else if (b.dataset.item) { if (!G.ready && ME().buyItem(b.dataset.item, G.round)) { toggleUnlock(false); G.sel = null; toast('Select the squad you want to sell'); refresh(); } }
   else if (b.id === 'bClose' || b.id === 'bCardHide') toggleUnlock(false);
   else if (b.id === 'bCardShow') toggleUnlock(true);
   else if (b.dataset.speed) { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b)); }
@@ -3409,9 +3428,10 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bQStop') { queueStop(); $('start').hidden = false; }
   else if (b.id === 'bQAgain') { const m = NET.queued; toMenu(); queueStart(m); }
   else if (b.id === 'bNew') toMenu();
-  else if ((b.id === 'bUp' || b.id === 'bSell' || b.dataset.tech) && G.ready) return;
+  else if ((b.id === 'bUp' || b.id === 'bSell' || b.id === 'bSellFull' || b.dataset.tech) && G.ready) return;
   else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); for (const p of ME().placed) if (p.type === b.dataset.ttype) p.calm = G.round; G.battle.reset(); refresh(); } }
   else if (b.id === 'bUp') { if (ME().upgrade(G.selPid)) { G.battle.reset(); refresh(); } }
+  else if (b.id === 'bSellFull') { const v = ME().sell(G.selPid); if (v) { G.selPid = null; G.battle.reset(); toast('Sold for ' + v + ' gold'); renderShop(); refresh(); } }
   else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v || ME().free.length || ME().deal) { G.selPid = null; G.battle.reset(); toast(v ? 'Refunded ' + v + ' gold' : 'Taken back: place it again for free'); renderShop(); refresh(); } }
 });
 document.addEventListener('keydown', ev => {
