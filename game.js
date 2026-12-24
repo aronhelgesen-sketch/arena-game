@@ -2167,6 +2167,43 @@ function splitFire(ev) {
     }, end: () => { dragonBurn(o.x, up ? y1 : 0, o.z, 0.8, pal); flash(o.x, y1, o.z, pal.glow, 1.1, 1.2); burst(o.x, y1, o.z, pal.glow, 11, 3, 0.5, 0.22); embers(o.x, y1, o.z, 8, 0.3, 0.16, pal.hot, pal.cool); } });
   }
 }
+// ---------- Lyd (lydene selv ligger i sound.js) ----------
+// Hvilken lyd hver unit lager når den angriper, og når skuddet treffer. Nærkamp har bare den første.
+const ATK_SND = {
+  shieldbearer: ['sword'], cinderknight: ['sword'], greatsword: ['axe'], wolfpack: ['bite'], barkbear: ['claw'], owl: ['talon'], ogre: ['slam'], imp: ['claw', null, 0.5], infernal: ['slam'],
+  crossbowman: ['bow', 'arrowhit'], marksman: ['xbow', 'arrowhit'], mortar: ['mortar', 'boom'], catapult: ['sling', 'boulder'], priest: ['zap'], gargoyle: ['laser'],
+  dragon: ['fire', 'firehit'], pitfiend: ['fireball', 'firehit'], flamepriest: ['arcane', 'arcanehit']
+};
+const EV_SND = { castle: 'castle', roar: 'roar', barrier: 'barrier', beam: 'beam', imp: 'poof', infernal: 'infernal', split: 'stone', vanish: 'poof', shatter: 'stone', pounce: 'axe', blast: 'firehit', heal: 'heal', death: 'down' };
+const sndV = new THREE.Vector3();
+// Lyden kommer fra den siden av skjermen der det skjer. Er du zoomet inn, er det som er utenfor bildet mye svakere.
+function soundAt(name, x, z, at, v = 1) {
+  if (!name || SND.muted) return;
+  sndV.set(x, 0.6, z).project(camera); const off = Math.max(Math.abs(sndV.x), Math.abs(sndV.y)) > 1.15;
+  SND.play(name, { v: v * (off ? 0.3 : 1), pan: sndV.x * 0.55, at });
+}
+function soundFx(ev) {
+  const sp = playSpeed();   // går kampen i 4x, kommer treffet tilsvarende raskere
+  if (ev.k === 'shot') {
+    const a = ev.from, s = ATK_SND[a.type]; if (!s) return;
+    const fly = ev.ball ? ev.ball.fly / sp : 0, v = s[2] || 1;
+    soundAt(s[0], a.x, a.z, 0, ev.twin ? v * 0.6 : v); if (s[1]) soundAt(s[1], ev.x, ev.z, fly, v);
+  } else if (ev.k === 'comet') { soundAt('fall', ev.x, ev.z, Math.max(0, ev.fall - 0.85) / sp); soundAt('bigboom', ev.x, ev.z, ev.fall / sp); }
+  else if (ev.k === 'airburst') { soundAt('mortar', ev.from.x, ev.from.z, 0); soundAt('boom', ev.x, ev.z, ev.ball.fly / sp, 0.8); }
+  else if (ev.k === 'ricochet') soundAt('arrowhit', ev.to.x, ev.to.z, ev.ball.fly / sp);
+  else if (ev.k === 'bounce') { const b = ev.to[0]; if (b) soundAt('firehit', b.x, b.z, b.fly / sp, 0.6); }
+  else if (ev.k === 'heal') soundAt('heal', ev.to.x, ev.to.z, 0);
+  else if (ev.k === 'death') soundAt(ev.e.type === 'gargoyle' || ev.e.type === 'infernal' ? 'stone' : 'down', ev.e.x, ev.e.z, 0);
+  else if (EV_SND[ev.k] && ev.x !== undefined) soundAt(EV_SND[ev.k], ev.x, ev.z, 0);
+}
+// Mute og volum: samme innstilling i menyen og i kampen, og den huskes i nettleseren
+const SPK = { on: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11', off: 'M4 9v6h4l5 4V5L8 9zM16.500 9.500l5 5M21.500 9.500l-5 5' };
+function setSound(muted, vol) {
+  SND.set(muted, vol); store.set('arenaSound', { m: SND.muted, v: SND.vol });
+  document.querySelectorAll('.bMute').forEach(b => { b.innerHTML = lineIcon(SND.muted ? SPK.off : SPK.on); b.title = SND.muted ? 'Turn sound on (M)' : 'Mute (M)'; b.setAttribute('aria-label', SND.muted ? 'Turn sound on' : 'Mute'); });
+  document.querySelectorAll('.vol').forEach(r => { r.value = Math.round((SND.muted ? 0 : SND.vol) * 100); });
+}
+function toggleMute() { setSound(!SND.muted, SND.vol || 0.7); SND.wake(); if (!SND.muted) SND.play('click'); }
 function spawnFx(li, ev) {
   const ox = 0;
   if (ev.k === 'castle') {
@@ -2791,7 +2828,7 @@ function beginBattle() {
   if (G.think) { if (!G.hurry) { G.hurry = true; toast('The AI is placing its last units...'); } return; }   // stepThink starter kampen når AI-en er ferdig
   warmFel();
   G.phase = 'battle'; G.sel = null; hover.visible = false; rangeRing.visible = false;
-  G.battle.start(G.round);
+  G.battle.start(G.round); SND.play('start');
   toast('Round ' + (G.round + 1) + ': battle!');
   refresh();
 }
@@ -2815,6 +2852,7 @@ function startStrike() {
   G.phase = 'strike'; G.strike = { t: 0, L, hp: {}, orbs: [], sum: [0, 0], box: [null, null], end: L[L.length - 1].t + 1.9 };
   G.armies.forEach(a => { G.strike.hp[a.side] = a.hp; });
   toast(res.winner < 0 ? 'Time is up: the remaining units strike' : res.winner === SIDE() ? 'Battle won! Your units strike the enemy' : 'Battle lost! The enemy units strike you');
+  if (res.winner >= 0) SND.play(res.winner === SIDE() ? 'won' : 'lost');
   G.selPid = null; refresh();
 }
 function stepStrike(dt) {
@@ -2847,6 +2885,7 @@ function launchOrb(q, o) {
 }
 // treff på HP-baren: baren faller og rister, og raden til squaden teller opp
 function strikeHit(q, dmg) {
+  SND.play('strike', { v: Math.min(1.2, 0.6 + dmg / 15) });
   const S = G.strike, side = 1 - q.side; S.hp[side] -= dmg; S.sum[side] += dmg; q.n += dmg; renderHud();
   const bar = barEl(side); bar.classList.remove('hit'); void bar.offsetWidth; bar.classList.add('hit');
   let box = S.box[side];
@@ -2882,6 +2921,7 @@ function endMatch() {
   const score = foeQuit ? 1 : G.left ? null : me.hp > ai.hp ? 1 : me.hp < ai.hp ? 0 : 0.5;
   statEnd(quit ? 1 - quit.side : G.left ? 'x' : me.hp === ai.hp ? 'd' : me.hp > ai.hp ? SIDE() : 1 - SIDE());
   $('eTitle').textContent = score === null ? 'Match over' : score === 1 ? 'Victory' : score ? 'Draw' : 'Defeat';
+  if (score !== null) SND.play(score === 0 ? 'defeat' : score === 1 ? 'victory' : 'won');
   const elo = endElo(score), who = quit ? nameOf(G.quitter) || (foeQuit ? 'An opponent' : 'Your teammate') : '';
   $('eElo').hidden = !G.online;
   $('eElo').innerHTML = !elo ? 'Not ranked: Elo needs a real player in every place.' : elo.void ? `No Elo change · <b>${elo.r}</b>` : `Elo <b>${elo.r}</b> <i class="${elo.d < 0 ? 'down' : 'up'}">${elo.d < 0 ? '−' : '+'}${Math.abs(elo.d)}</i>`;
@@ -2970,6 +3010,7 @@ const store = {   // faller tilbake til minnet hvis nettleseren ikke lar oss lag
   set(k, v) { ELO.mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   del(k) { delete ELO.mem[k]; try { localStorage.removeItem(k); } catch (e) {} }
 };
+{ const o = store.get('arenaSound') || {}; setSound(!!o.m, typeof o.v === 'number' ? o.v : 0.7); }
 const cleanElo = v => Number.isFinite(v) ? Math.round(Math.max(ELO.min, Math.min(4000, v))) : ELO.start;   // tall fra andre spillere er ikke til å stole på
 function myElo() { const e = store.get('arenaElo') || {}, n = v => Number.isInteger(v) && v > 0 ? v : 0; return { r: cleanElo(e.r), w: n(e.w), l: n(e.l), d: n(e.d) }; }
 function browserId() { let id = store.get('arenaId'); if (typeof id !== 'string') store.set('arenaId', id = Math.random().toString(36).slice(2, 12)); return id; }
@@ -3368,12 +3409,18 @@ function press(ev) {
     if (me.supply < me.priceOf(G.sel)) { toast('Not enough gold'); return; }
     const an = anchorFor(G.sel, c);
     const free = me.free.includes(G.sel), deal = me.deal === G.sel;
-    if (me.buy(G.sel, an.gx, an.gz, G.round)) { G.battle.reset(); if (free) { if (me.free.length) { G.sel = me.free[0]; toast('Now place your free ' + DATA.units[G.sel].name + ' squad'); } renderShop(); } else if (deal) renderShop(); refresh(); }
+    if (me.buy(G.sel, an.gx, an.gz, G.round)) { SND.play('place'); G.battle.reset(); if (free) { if (me.free.length) { G.sel = me.free[0]; toast('Now place your free ' + DATA.units[G.sel].name + ' squad'); } renderShop(); } else if (deal) renderShop(); refresh(); }
     else toast('Not enough room here');
   } else { G.selPid = null; refresh(); }
 }
+for (const k of ['pointerdown', 'pointerup', 'keydown', 'touchend']) document.addEventListener(k, () => SND.wake(), true);   // nettleseren tillater ikke lyd før spilleren har trykket på noe
+document.addEventListener('visibilitychange', () => { if (!document.hidden && SND.state !== 'none') SND.wake(); });
+document.addEventListener('input', ev => { if (ev.target.classList.contains('vol')) { const v = ev.target.value / 100; setSound(v === 0, v || SND.vol); } });
+document.addEventListener('change', ev => { if (ev.target.classList.contains('vol')) { SND.play('place'); ev.target.blur(); } });   // slipp taket, ellers virker ikke hurtigtastene etterpå
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
+  if (b.classList.contains('bMute')) { toggleMute(); return; }
+  if (!['bUp', 'bSell', 'bSellFull'].includes(b.id) && !b.dataset.tech && !b.dataset.item) SND.play('click');
   if (b.dataset.card) {
     const me = ME(), id = b.dataset.card; if (G.ready || !me.giveCard(id, G.round)) return;
     G.battle.reset(); renderShop(); toggleUnlock(id === 'recruiter'); toast(id === 'recruiter' ? 'Choose a unit to unlock for free' : cardOf(id).name + ' chosen'); refresh(); return;
@@ -3388,7 +3435,7 @@ document.addEventListener('click', ev => {
   }
   else if (b.id === 'bPlus') toggleUnlock($('unlock').hidden || G.menu === 'shop');
   else if (b.id === 'bItems') toggleUnlock($('unlock').hidden || G.menu !== 'shop', 'shop');
-  else if (b.dataset.item) { if (!G.ready && ME().buyItem(b.dataset.item, G.round)) { toggleUnlock(false); G.sel = null; toast('Select the squad you want to sell'); refresh(); } }
+  else if (b.dataset.item) { if (!G.ready && ME().buyItem(b.dataset.item, G.round)) { SND.play('coin'); toggleUnlock(false); G.sel = null; toast('Select the squad you want to sell'); refresh(); } }
   else if (b.id === 'bClose' || b.id === 'bCardHide') toggleUnlock(false);
   else if (b.id === 'bCardShow') toggleUnlock(true);
   else if (b.dataset.speed) { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b)); }
@@ -3429,10 +3476,10 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bQAgain') { const m = NET.queued; toMenu(); queueStart(m); }
   else if (b.id === 'bNew') toMenu();
   else if ((b.id === 'bUp' || b.id === 'bSell' || b.id === 'bSellFull' || b.dataset.tech) && G.ready) return;
-  else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); for (const p of ME().placed) if (p.type === b.dataset.ttype) p.calm = G.round; G.battle.reset(); refresh(); } }
-  else if (b.id === 'bUp') { if (ME().upgrade(G.selPid)) { G.battle.reset(); refresh(); } }
-  else if (b.id === 'bSellFull') { const v = ME().sell(G.selPid); if (v) { G.selPid = null; G.battle.reset(); toast('Sold for ' + v + ' gold'); renderShop(); refresh(); } }
-  else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v || ME().free.length || ME().deal) { G.selPid = null; G.battle.reset(); toast(v ? 'Refunded ' + v + ' gold' : 'Taken back: place it again for free'); renderShop(); refresh(); } }
+  else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { SND.play('upgrade'); toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); for (const p of ME().placed) if (p.type === b.dataset.ttype) p.calm = G.round; G.battle.reset(); refresh(); } }
+  else if (b.id === 'bUp') { if (ME().upgrade(G.selPid)) { SND.play('rankup'); G.battle.reset(); refresh(); } }
+  else if (b.id === 'bSellFull') { const v = ME().sell(G.selPid); if (v) { SND.play('coin'); G.selPid = null; G.battle.reset(); toast('Sold for ' + v + ' gold'); renderShop(); refresh(); } }
+  else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v || ME().free.length || ME().deal) { SND.play('coin'); G.selPid = null; G.battle.reset(); toast(v ? 'Refunded ' + v + ' gold' : 'Taken back: place it again for free'); renderShop(); refresh(); } }
 });
 document.addEventListener('keydown', ev => {
   if (ev.target.tagName === 'INPUT') return;
@@ -3440,6 +3487,7 @@ document.addEventListener('keydown', ev => {
   if (mv) { if (ZOOM.to.z > 1) { const s = (SIDE() === 0 ? 1 : -1) * 5 / ZOOM.to.z; ev.preventDefault(); ZOOM.to.px += mv[0] * s; ZOOM.to.pz += mv[1] * s; clampZoom(); } return; }
   if (ev.key === '+' || ev.key === '-') { zoomBy(ev.key === '+' ? 1.25 : 0.8); return; }
   if (ev.key === '0') { resetZoom(); return; }
+  if (ev.key === 'm' || ev.key === 'M') { toggleMute(); return; }
   const n = parseInt(ev.key, 10), un = G.armies.length ? ME().unlocked : [];
   if (n >= 1 && n <= un.length && G.phase === 'deploy') { G.sel = un[n - 1]; G.selPid = null; refresh(); }
   else if (ev.key === 'Escape') { toggleUnlock(false); G.sel = null; G.selPid = null; hover.visible = false; refresh(); }
@@ -3485,14 +3533,14 @@ function drawFrame(now) {
   if (G.phase === 'deploy') {
     stepThink(G.hurry ? 40 : 7); if (G.phase !== 'deploy') return;
     const was = G.timer; G.timer -= dt;
-    if (was > DEPLOY_WARN && G.timer <= DEPLOY_WARN && !G.ready) toast(DEPLOY_WARN + ' seconds left!', true);   // varsel før tiden går ut
+    if (was > DEPLOY_WARN && G.timer <= DEPLOY_WARN && !G.ready) { toast(DEPLOY_WARN + ' seconds left!', true); SND.play('warn'); }   // varsel før tiden går ut
     if (G.timer <= 0 && !G.ready) startBattle();
   } else if (G.phase === 'battle') {
     // de siste sekundene av kampen (LATE) går i minst 4x (bare avspillingen, selve kampen regnes likt)
     G.acc += dt * baseSpeed() * lateBoost();
     let n = 0;
     while (G.acc >= STEP && n++ < 40) { G.acc -= STEP; G.battle.step(STEP); }
-    const evs = G.battle.events; G.battle.events = []; for (const ev of evs) try { spawnFx(0, ev); } catch (err) { oopsAt(ev.k, err); }
+    const evs = G.battle.events; G.battle.events = []; for (const ev of evs) try { soundFx(ev); spawnFx(0, ev); } catch (err) { oopsAt(ev.k, err); }
     if (!G.battle.active) startStrike();
   } else if (G.phase === 'strike') stepStrike(dt * baseSpeed());
   const part = (name, f) => { try { f(); } catch (err) { oopsAt(name, err); } };   // bildet skal tegnes selv om en del feiler

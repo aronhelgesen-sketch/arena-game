@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 23:59', title: 'Sound', items: [
+    ['Sound effects', 'Attacks, explosions, spells, healing, castles, buttons and the end of a battle now have sound. This is a first version.'],
+    ['Mute and volume', 'Use the speaker button in the menu or in the bottom right corner during a match, or press M. Your choice is remembered.']
+  ] },
   { v: '24.12 23:40', title: 'New: the shop', items: [
     ['Shop', 'A new button to the right of your units opens a shop with things to buy between battles.'],
     ['Sell Order', 'Costs 100 gold. Sell one of your squads for its full price, plus all the gold you have spent on ranking it up. After buying it, you have to skip one round before you can buy it again.']
