@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 23:24', title: 'Barrier gives magic armor', items: [
+    ['Field Priest', 'Barrier now gives allies inside it magic armor (40% less Spell damage) instead of 25% less damage from everything. Its radius is 3.5 squares (was 2.5).']
+  ] },
   { v: '24.12 22:17', title: 'Field Priest: Barrier', items: [
     ['Field Priest', 'New ability: Barrier, replaces Holy Ward. Every 5 seconds the priest places a blue barrier on the ally with the lowest HP % within 6 squares. It stays in place for 5 seconds, and allies inside it take 25% less damage.'],
     ['Field Priest', '10% less damage. Healing is unchanged.']

@@ -278,10 +278,10 @@ Battle.prototype.start = function (round) {
 // Skade-multiplikator: armor demper Physical, magic armor demper Spell (DATA.matrix + DATA.magicArmor)
 // sundered (Cinder Knight-tech): all armor er borte (Aron 23.12). Magic armor er noe annet og virker fortsatt.
 // shattered (Catapult-tech): all armor er borte resten av kampen (Aron 24.12, før halvparten).
-function dmgMult(type, def, sundered, shattered) {
+function dmgMult(type, def, sundered, shattered, covered) {
   var row = DATA.matrix[type] || DATA.matrix.Physical, m = row[def.armor];
   if (sundered || shattered) m = 1;
-  if (type === 'Spell' && def.magicArmor) m *= 1 - DATA.magicArmor;
+  if (type === 'Spell' && (def.magicArmor || covered)) m *= 1 - DATA.magicArmor;
   return m;
 }
 // Hvilken damage-type gjør mest skade mot disse squadene (vektet med pris og rank)? Brukes av AI og infoboksen.
@@ -291,26 +291,25 @@ function bestDmgVs(placed) {
   if (!w) return null;
   return { type: tot.Spell >= tot.Physical ? 'Spell' : 'Physical', Physical: tot.Physical / w, Spell: tot.Spell / w };
 }
-// Barrier (Field Priest-tech, Aron 24.12): står stille på bakken og demper all skade på egne units som er inni. Flere barrierer oppå hverandre legges ikke sammen.
-Battle.prototype.cover = function (t) {
-  var best = 0;
-  for (var i = 0; i < this.barriers.length; i++) { var q = this.barriers[i]; if (q.side === t.side && q.cut > best && d2(q, t) <= q.r * q.r) best = q.cut; }
-  return best;
+// Barrier (Field Priest-tech, Aron 24.12): står stille på bakken og gir magic armor til egne units som er inni. Har uniten magic armor fra før, får den ikke mer.
+Battle.prototype.covered = function (t) {
+  for (var i = 0; i < this.barriers.length; i++) { var q = this.barriers[i]; if (q.side === t.side && d2(q, t) <= q.r * q.r) return true; }
+  return false;
 };
 Battle.prototype.stepBarrier = function (e, dt) {
   if ((e.barT = (e.barT || 0) - dt) > 0) return;
   var low = null, lr = 0.999, T = e.tech;   // den med lavest andel HP som er skadet og ikke alt står i en barrier
   for (var i = 0; i < this.entities.length; i++) {
     var a = this.entities[i];
-    if (a.alive && a.side === e.side && a.hp / a.maxHp < lr && d2(a, e) <= T.barrierReach * T.barrierReach && !this.cover(a)) { lr = a.hp / a.maxHp; low = a; }
+    if (a.alive && a.side === e.side && a.hp / a.maxHp < lr && d2(a, e) <= T.barrierReach * T.barrierReach && !this.covered(a)) { lr = a.hp / a.maxHp; low = a; }
   }
   if (!low) return;
-  var q = { from: e, side: e.side, x: low.x, z: low.z, r: T.barrierR, cut: T.barrier, t: T.barrierDur };
+  var q = { from: e, side: e.side, x: low.x, z: low.z, r: T.barrierR, t: T.barrierDur };
   this.barriers.push(q); e.barT = T.barrierCd; this.events.push({ k: 'barrier', from: e, x: q.x, z: q.z, b: q });
 };
 Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // bonus = ekstra skade som armor ikke demper
   if (!t.alive) return;
-  var a = raw ? amount : amount * dmgMult(src.asSpell ? 'Spell' : src.dmgType, t.def, t.sunderT > 0, t.shattered);
+  var a = raw ? amount : amount * dmgMult(src.asSpell ? 'Spell' : src.dmgType, t.def, t.sunderT > 0, t.shattered, this.covered(t));
   if (!raw && src.def.vsFlying && t.flying) a *= src.def.vsFlying;
   if (bonus) a += bonus;
   if (!this.castles[src.side].alive) a *= ARENA.broken.dmg;     // eget lag har mistet borgen
@@ -318,7 +317,6 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   if (t.curseT > 0) a *= 1 + t.curseAmt;                       // Seeress-curse
   if (t.projRes && !raw && !effect && src.range >= 2) a *= 1 - t.projRes;   // Shield Wall: mindre skade fra prosjektiler (alle angrep med range 2+)
   if (t.guardT > 0) a *= 1 - t.tech.tauntGuard;   // Roar: bjørnen tåler mer mens den lokker
-  if (this.barriers.length) a *= 1 - this.cover(t);   // Barrier (Field Priest-tech)
   // Thorns (Cinder Knight): nærkampangripere får en del av skaden tilbake
   if (!raw && !effect && t.def.thorns && src.alive && src.range < 2) this.damage(t, src, a * (t.tech.thorns || t.def.thorns), true);
   if (t.tech.vanish && !t.faded) a = Math.min(a, Math.max(0, t.hp - t.maxHp * t.tech.vanish) || a);
@@ -480,15 +478,15 @@ function hitArea(dmg, r) {
 Battle.prototype.dueShots = function (side, t) {   // skaden bolter i lufta kommer til å gjøre på t
   var sum = 0;
   for (var i = 0; i < this.balls.length; i++) { var b = this.balls[i]; if (b.to === t && b.due && b.from.side === side) sum += b.due * dmgMult(b.from.dmgType, t.def, t.sunderT > 0, t.shattered); }
-  return sum * (t.projRes ? 1 - t.projRes : 1) * (t.guardT > 0 ? 1 - t.tech.tauntGuard : 1) * (1 - this.cover(t));
+  return sum * (t.projRes ? 1 - t.projRes : 1) * (t.guardT > 0 ? 1 - t.tech.tauntGuard : 1);
 };
-function duePoison(t) { return (t.poison || []).reduce(function (s, q) { return s + q.n * q.dmg * dmgMult('Spell', t.def); }, 0); }
+function duePoison(t, cov) { return (t.poison || []).reduce(function (s, q) { return s + q.n * q.dmg * dmgMult('Spell', t.def, false, false, cov); }, 0); }
 Battle.prototype.freshTarget = function (e, not) {
   var best = null, bd = 1e9;
   for (var i = 0; i < this.entities.length; i++) {
     var o = this.entities[i]; if (o === not || !o.alive || o.side === e.side || o.stealthT > 0 || !canHit(e, o) || tooClose(e, o)) continue;
     var d = d2(e, o), r = e.range + o.radius + e.radius * 0.5;
-    if (d < bd && d <= r * r && this.dueShots(e.side, o) + duePoison(o) < o.hp) { bd = d; best = o; }
+    if (d < bd && d <= r * r && this.dueShots(e.side, o) + duePoison(o, this.covered(o)) < o.hp) { bd = d; best = o; }
   }
   return best;
 };
@@ -707,7 +705,7 @@ Battle.prototype.step = function (dt) {
     } else if (e.cdT <= 0) {
       if (e.def.spread && !t3.castle && !(e.tauntT > 0)) {
         var due = this.dueShots(e.side, t3);
-        if (due + duePoison(t3) >= t3.hp) {
+        if (due + duePoison(t3, this.covered(t3)) >= t3.hp) {
           var other = this.freshTarget(e, t3);
           if (other) { e.target = t3 = other; e.face = Math.atan2(t3.x - e.x, t3.z - e.z); }
           else if (due >= t3.hp) continue;   // ingen andre å skyte på: spar skuddet til bolten har truffet
