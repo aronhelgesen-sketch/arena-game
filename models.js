@@ -360,7 +360,7 @@ window.ArenaModels = (() => {
     R.joint('arrow', 'weapon', 0, 0.07, 0).add(cyl(0.011, 0.011, 0.36, 6), 'matte', C.cream, 0, 0, 0.18, PI / 2).add(cone(0.026, 0.08, 5), 'metal', C.steel, 0, 0, 0.39, PI / 2);
     for (let k = 0; k < 3; k++) R.add(plate(leafShape(0.024, 0.08), 0.006, 0.003), 'matte', C.red, 0, 0, 0.02, PI / 2, 0, k * 2.094);
   }
-  // Marksman med Opening Shot: tung arbalest i svart og grått stål med doble buearmer, kikkert og grove bolter. Strengen har samme mål som på den vanlige.
+  // Marksman med Tipped Arrows: tung arbalest i svart og grått stål med doble buearmer, kikkert og grove bolter. Strengen har samme mål som på den vanlige.
   function arbalest(R) {
     const K = 0x33363e;
     R.add(box(0.062, 0.075, 0.56, 0.016), 'matte', 0x3b2416, 0, 0.012, 0.1).add(box(0.06, 0.12, 0.13, 0.022, 0.85), 'matte', 0x3b2416, 0, -0.008, -0.165, 0.1).add(box(0.066, 0.135, 0.024, 0.006), 'metal', C.gold, 0, -0.014, -0.235, 0.1)

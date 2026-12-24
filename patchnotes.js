@@ -1,6 +1,11 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '24.12 03:05', title: 'More Spell damage', items: [
+    ['Marksman', 'Opening Shot is replaced by Tipped Arrows: the first shot each Marksman fires at a new target poisons it for 125% extra damage as Spell damage over 5 seconds. With Twin Shot the extra arrow poisons a second target.'],
+    ['Ranger', 'Piercing Arrows: every 4th shot now deals Spell damage instead of ignoring armor. It still bounces to another enemy.'],
+    ['Pit Fiend', '20% less HP. Imps and Infernals keep the same HP as before.']
+  ] },
   { v: '24.12 02:47', title: 'Unit menu order', items: [
     ['Unit menu', 'Barkbear and Slayer have swapped places. Cinder Knight is now first in its row and Archmage last.']
   ] },

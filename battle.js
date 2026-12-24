@@ -293,7 +293,7 @@ function bestDmgVs(placed) {
 }
 Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // bonus = ekstra skade som armor ikke demper
   if (!t.alive) return;
-  var a = raw || src.pierce ? amount : amount * dmgMult(src.dmgType, t.def, t.sunderT > 0, t.shattered);
+  var a = raw ? amount : amount * dmgMult(src.asSpell ? 'Spell' : src.dmgType, t.def, t.sunderT > 0, t.shattered);
   if (!raw && src.def.vsFlying && t.flying) a *= src.def.vsFlying;
   if (bonus) a += bonus;
   if (!this.castles[src.side].alive) a *= ARENA.broken.dmg;     // eget lag har mistet borgen
@@ -325,7 +325,7 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
     if (!raw && !effect && src.alive && src.tech && src.tech.leap) src.wantLeap = true;   // Blood Hunt (Wolf Pack-tech)
     if (src.place) { src.place.kills = (src.place.kills || 0) + 1; src.place.waveKills = (src.place.waveKills || 0) + 1; }
     this.events.push({ k: 'death', e: t });
-    this.giveXp(t, src, !!(raw || effect));
+    this.giveXp(t, src, !!(raw || (effect && effect !== 'poison')));   // gift gir XP som et vanlig drap
     if (t.by && t.type === 'imp') t.by.imps--;
     // Gargoyles: første gang en dør, deler den seg i to halvt så store
     if (t.def.splits && !t.mini) for (var g = -1; g < 2; g += 2) this.birth(t, {
@@ -349,7 +349,7 @@ function halfDef(d) { return d.half || (Object.defineProperty(d, 'half', { value
 Battle.prototype.birth = function (from, over, how) {
   var e = Object.assign({}, from, {
     id: from.id + '_b' + (this.bornN++), alive: true, deadT: 0, hitT: 0, hitBy: null, target: null, retarget: 0, stun: 0, charm: 0, curseT: 0, hasteT: 0, sunderT: 0, shattered: false,
-    tauntT: 0, tauntBy: null, guardT: 0, ward: 0, wardT: 0, stealthT: 0, faded: false, atk: 0, moving: false, leap: null, wantLeap: false, lastHit: null, by: null, imps: 0,
+    tauntT: 0, tauntBy: null, guardT: 0, ward: 0, wardT: 0, stealthT: 0, faded: false, atk: 0, moving: false, leap: null, wantLeap: false, lastHit: null, by: null, imps: 0, poison: null,
     path: null, goal: null, ghostT: 0, stuckN: 0, wayT: 0, wayD: 0, wayX: undefined, wayZ: undefined
   }, over);
   e.maxHp = e.hp; this.born.push(e);
@@ -411,7 +411,8 @@ Battle.prototype.twinShot = function (e) {
     var d = d2(e, o), r = e.range + o.radius + e.radius * 0.5; if (d < bd && d <= r * r) { bd = d; t = o; }
   });
   if (!t) return;
-  this.events.push({ k: 'shot', from: e, to: t, x: t.x, z: t.z, twin: true, ball: this.launch(e, t, t.x, t.z, flyTime(e, t), hitOne(e.dmg * e.twin)) });
+  var hit = hitOne(e.dmg * e.twin), tip = tipped(e, t);
+  this.events.push({ k: 'shot', from: e, to: t, x: t.x, z: t.z, twin: true, first: tip, ball: this.launch(e, t, t.x, t.z, flyTime(e, t), tip ? function (b) { hit.call(this, b); addPoison(e, b.to); } : hit) });
 };
 
 // ---------- Prosjektiler (Aron 24.12) ----------
@@ -457,15 +458,29 @@ function hitArea(dmg, r) {
     if (e.tech.bounce) this.bounce(e, b.to);
   };
 }
-// Ett mål. pierce = Piercing Arrows: ignorerer all armor, og pila spretter videre til fienden nærmest den som ble truffet
-function hitTarget(dmg, bonus, pierce) {
+// Skade fra en unit som ellers gjør Physical, men som her teller som Spell: vanlig armor hjelper ikke, magic armor gjør (Aron 24.12)
+Battle.prototype.spellHit = function (e, t, dmg, effect) { e.asSpell = true; this.damage(e, t, dmg, false, effect); e.asSpell = false; };
+// Tipped Arrows (Marksman-tech): hver skytter forgifter hvert mål én gang, med den første pila den treffer det med. Gjelder også ekstrapila fra Twin Shot.
+function tipped(e, t) { if (!e.tech.poison || e.shotAt.indexOf(t.id) >= 0) return false; e.shotAt.push(t.id); return true; }
+var POISON_TICK = 0.5;
+function addPoison(e, t) { if (t.alive) (t.poison = t.poison || []).push({ from: e, dmg: e.dmg * e.tech.poison * POISON_TICK / e.tech.poisonT, n: Math.round(e.tech.poisonT / POISON_TICK), t: POISON_TICK }); }
+Battle.prototype.stepPoison = function (dt) {
+  for (var i = 0; i < this.entities.length; i++) {
+    var t = this.entities[i]; if (!t.poison || !t.poison.length) continue;
+    for (var j = 0; j < t.poison.length && t.alive; j++) { var q = t.poison[j]; if ((q.t -= dt) <= 1e-9) { q.t += POISON_TICK; q.n--; this.spellHit(q.from, t, q.dmg, 'poison'); } }
+    t.poison = t.alive ? t.poison.filter(function (q) { return q.n > 0; }) : null;
+  }
+};
+// Ett mål. spell = Piercing Arrows: pila gjør Spell damage, og spretter videre til fienden nærmest den som ble truffet. tip = pila er forgiftet.
+function hitTarget(dmg, bonus, spell, tip) {
   return function (b) {
     var e = b.from, t = b.to; if (!t.alive) return;
-    e.pierce = pierce; this.damage(e, t, dmg, false, false, bonus); e.pierce = false;
-    if (!pierce) return;
+    if (tip) addPoison(e, t);
+    if (!spell) { this.damage(e, t, dmg, false, false, bonus); return; }
+    this.spellHit(e, t, dmg);
     var nb = null, nbd = 1e9;
     this.entities.forEach(function (o) { if (o !== t && o.alive && o.side !== e.side && !(o.stealthT > 0) && canHit(e, o) && d2(o, t) < nbd) { nbd = d2(o, t); nb = o; } });
-    if (nb) this.events.push({ k: 'ricochet', from: e, x: t.x, z: t.z, flying: t.flying, to: nb, ball: this.launch(e, nb, nb.x, nb.z, Math.max(0.12, Math.sqrt(nbd) / 16), function (c) { e.pierce = true; this.damage(e, c.to, e.dmg); e.pierce = false; }) });
+    if (nb) this.events.push({ k: 'ricochet', from: e, x: t.x, z: t.z, flying: t.flying, to: nb, ball: this.launch(e, nb, nb.x, nb.z, Math.max(0.12, Math.sqrt(nbd) / 16), function (c) { this.spellHit(e, c.to, e.dmg); }) });
   };
 }
 function hitWall(dmg) { return function (b) { this.hitCastle(b.from, b.to, dmg); }; }
@@ -475,7 +490,7 @@ Battle.prototype.step = function (dt) {
   var ents = this.entities, self = this;
   this.t += dt;
   for (var fc = this.falling.length - 1; fc >= 0; fc--) if ((this.falling[fc].t -= dt) <= 0) this.landComet(this.falling.splice(fc, 1)[0]);
-  this.stepBalls(dt);
+  this.stepBalls(dt); this.stepPoison(dt);
   for (var i = 0; i < ents.length; i++) {
     var e = ents[i];
     if (!e.alive) { e.deadT = (e.deadT || 0) + dt; continue; }
@@ -673,11 +688,9 @@ Battle.prototype.step = function (dt) {
         var r = e.def.splash * (e.tech.splashMult || 1) * (e.splashUp || 1);   // Earthshaker (Ogre-tech) gir større radius
         this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, splash: r, ball: this.launch(e, t3, t3.x, t3.z, flyTime(e, t3), hitArea(e.dmg, r)) });
       } else {
-        // Piercing Arrows (Ranger-tech): hvert fjerde skudd ignorerer all armor og spretter videre
-        // Opening Shot (Marksman-tech): det første skuddet hver skytter gir en ny fiende, gjør ekstra skade
-        var first = !!e.tech.firstShot && e.shotAt.indexOf(t3.id) < 0; if (first) e.shotAt.push(t3.id);
-        var pierce = !!e.tech.pierceEvery && ++e.swings % e.tech.pierceEvery === 0;
-        this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, pierce: pierce, first: first, ball: this.launch(e, t3, t3.x, t3.z, flyTime(e, t3), hitTarget(e.dmg * (first ? 1 + e.tech.firstShot : 1), bonus, pierce)) });
+        // Piercing Arrows (Ranger-tech): hvert fjerde skudd gjør Spell damage og spretter videre
+        var first = tipped(e, t3), pierce = !!e.tech.spellEvery && ++e.swings % e.tech.spellEvery === 0;
+        this.events.push({ k: 'shot', from: e, to: t3, x: t3.x, z: t3.z, pierce: pierce, first: first, ball: this.launch(e, t3, t3.x, t3.z, flyTime(e, t3), hitTarget(e.dmg, bonus, pierce, first)) });
         if (e.twin) { e.twinT = 0.12; e.twinAt = t3; }
       }
     }

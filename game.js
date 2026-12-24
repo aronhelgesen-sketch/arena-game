@@ -1510,6 +1510,8 @@ function syncMeshes(dt, t) {
       const ward = fight && e.ward > 0;
       if (ward && !m.userData.ward) { const w = m.userData.ward = new THREE.Mesh(bubbleGeo, wardMat()); w.position.y = 0.62 * VIS * e.def.size; m.add(w); }
       if (m.userData.ward) { const w = m.userData.ward; w.visible = ward; if (ward) { const f = e.ward / e.wardMax; w.scale.setScalar(VIS * e.def.size * (1.25 + 0.04 * Math.sin(t * 6 + e.x))); w.material.uniforms.a.value = (0.35 + 0.65 * f) * Math.min(1, e.wardT * 2); } }
+      // Tipped Arrows: små grønne dråper stiger fra den som er forgiftet
+      if (fight && e.poison && e.poison.length && Math.random() < 0.5 * pDensity) { const q = Math.random() * 6.283, R = e.radius * 1.1 + 0.1; SPARKS.add(e.x + Math.cos(q) * R, fy + rnd(0.2, 1.1) * VIS * e.def.size, e.z + Math.sin(q) * R, 0, rnd(0.3, 0.7), 0, rnd(0.5, 0.9), rnd(0.16, 0.26), 0x9ad850, 0x2c6a10, 0, 0.9); }
       const sun = fight && e.sunderT > 0;
       if (sun && !m.userData.sund) { const w = m.userData.sund = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunderTex, depthWrite: false })); w.scale.setScalar(0.36); w.position.set(-0.42, m.userData.hb.position.y + 0.22 + (m.userData.rankUp || 0), 0); m.add(w); }
       if (m.userData.sund) m.userData.sund.visible = sun;
@@ -2190,9 +2192,9 @@ function spawnFx(li, ev) {
       const fire = a.def && FIRE[a.type], pal = firePal(a), glowC = fire ? pal.glow : col.getHex();
       const halo = new THREE.Sprite(glowMat(glowC, a.dmgType === 'Spell' || fire ? 0.9 : 0.5)); halo.scale.setScalar(a.dmgType === 'Spell' || fire ? 1.1 : 0.4); p.add(halo);
       if (bolt) p.scale.set(2, 2, 1.3);
-      if (bolt && a.tech && a.tech.id) { p.scale.set(2.6, 2.6, 1.55); p.add(new THREE.Mesh(boltHeadGeo, boltHeadMat)); for (const g of boltFinGeo) p.add(new THREE.Mesh(g, boltFinMat)); }   // Opening Shot: grove bolter med stålspiss og røde styrefjær
-      if (ev.first) { p.material.color.setHex(0xffb080); halo.material = glowMat(0xff5020, 0.8); halo.scale.setScalar(0.4); }   // Opening Shot: rødglødende bolt
-      if (ev.pierce) { p.scale.setScalar(1.5); p.material.color.setHex(0xffe08a); halo.material = glowMat(0xffb030, 0.7); halo.scale.setScalar(0.35); }   // Piercing Arrows: gyllen pil med lysende spor
+      if (bolt && a.tech && a.tech.id) { p.scale.set(2.6, 2.6, 1.55); p.add(new THREE.Mesh(boltHeadGeo, boltHeadMat)); for (const g of boltFinGeo) p.add(new THREE.Mesh(g, boltFinMat)); }   // Tipped Arrows: grove bolter med stålspiss og røde styrefjær
+      if (ev.first) { p.material.color.setHex(0xb4e070); halo.material = glowMat(0x5ab020, 0.8); halo.scale.setScalar(0.4); }   // Tipped Arrows: grønn gift på pila
+      if (ev.pierce) { p.scale.setScalar(1.5); p.material.color.setHex(0xd8c8ff); halo.material = glowMat(0x9b7bff, 0.8); halo.scale.setScalar(0.35); }   // Piercing Arrows: lilla, samme farge som Spell damage ellers
       if (fire) p.material.color.setHex(pal.core);
       // Dragon skyter fra munnen og Pit Fiend fra hånda: rett fram, ingen bue
       const straight = a.type === 'dragon' || a.type === 'pitfiend';
@@ -2224,7 +2226,7 @@ function spawnFx(li, ev) {
         if (arrow) f.o.lookAt(tx + (tx - sx) * 0.001, f.o.position.y + ((ty - sy) + Math.cos(q * Math.PI) * Math.PI * arc) * (1.001 - q), tz + (tz - sz) * 0.001);   // spissen følger buen
         // spor bak magi, ild og tunge skudd
         const o = f.o.position; trailT++;
-        if (ev.pierce || ev.first) for (let i = many(3); i > 0; i--) SPARKS.add(o.x, o.y, o.z, rnd(-0.2, 0.2), rnd(-0.1, 0.3), rnd(-0.2, 0.2), rnd(0.2, 0.4), rnd(0.1, 0.22), 0xffd870, 0xff8a20, 0, 0.9);
+        if (ev.pierce || ev.first) for (let i = many(3); i > 0; i--) SPARKS.add(o.x, o.y, o.z, rnd(-0.2, 0.2), rnd(-0.1, 0.3), rnd(-0.2, 0.2), rnd(0.2, 0.4), rnd(0.1, 0.22), ev.first ? 0x9ad850 : 0xb09aff, ev.first ? 0x2c6a10 : 0x5a30c0, 0, 0.9);
         if (magic) {
           for (let i = many(a.type === 'dragon' ? 12 : a.type === 'pitfiend' ? 6 : 4); i > 0; i--) { const w = a.type === 'dragon' ? 0.26 : a.type === 'pitfiend' ? 0.2 : 0.1; SPARKS.add(o.x + rnd(-w, w), o.y + rnd(-w, w), o.z + rnd(-w, w), rnd(-0.5, 0.5), rnd(-0.2, 0.7), rnd(-0.5, 0.5), rnd(0.2, 0.55), rnd(0.12, 0.34) * (w > 0.1 ? 1.4 : 1), fire ? pal.core : glowC, fire ? pal.cool : coolOf(glowC), fire ? -1.2 : 0, 0.9); }
           if (fire && trailT % 3 === 0) smoke(o.x, o.y + 0.1, o.z, 1, 0.4, pal.smoke, 0.5);
@@ -2255,14 +2257,14 @@ function spawnFx(li, ev) {
   } else if (ev.k === 'ricochet') {
     // Piercing Arrows: pila spretter fra den første fienden til den neste, idet den treffer
     let tx = ox + ev.to.x, tz = ev.to.z; const ex = ox + ev.x, ez = ev.z, ey = ev.flying ? AIRY : 0.5, ty = ev.to.flying ? AIRY : 0.5, d = Math.hypot(tx - ex, tz - ez);
-    const p = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0xffe08a })); p.userData.keep = true; p.scale.setScalar(1.5); p.visible = false;
-    const h = new THREE.Sprite(glowMat(0xffb030, 0.7)); h.scale.setScalar(0.35); p.add(h); scene.add(p); const arc = Math.min(1.2, d * 0.18); let hit = false;
+    const p = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0xd8c8ff })); p.userData.keep = true; p.scale.setScalar(1.5); p.visible = false;
+    const h = new THREE.Sprite(glowMat(0x9b7bff, 0.8)); h.scale.setScalar(0.35); p.add(h); scene.add(p); const arc = Math.min(1.2, d * 0.18); let hit = false;
     fx.push({ o: p, t: 0, life: ev.ball.fly, upd: (f, u) => {
       tx = ox + ev.ball.x; tz = ev.ball.z;
-      if (!hit) { hit = true; p.visible = true; flash(ex, ey, ez, 0xffc050, 0.5, 0.5); }
+      if (!hit) { hit = true; p.visible = true; flash(ex, ey, ez, 0x9b7bff, 0.5, 0.5); }
       p.position.set(ex + (tx - ex) * u, ey + (ty - ey) * u + Math.sin(u * Math.PI) * arc, ez + (tz - ez) * u);
       p.lookAt(p.position.x + (tx - ex), p.position.y + (ty - ey) + Math.cos(u * Math.PI) * Math.PI * arc, p.position.z + (tz - ez));
-      for (let i = many(3); i > 0; i--) SPARKS.add(p.position.x, p.position.y, p.position.z, rnd(-0.2, 0.2), rnd(-0.1, 0.3), rnd(-0.2, 0.2), rnd(0.2, 0.4), rnd(0.1, 0.22), 0xffd870, 0xff8a20, 0, 0.9);
+      for (let i = many(3); i > 0; i--) SPARKS.add(p.position.x, p.position.y, p.position.z, rnd(-0.2, 0.2), rnd(-0.1, 0.3), rnd(-0.2, 0.2), rnd(0.2, 0.4), rnd(0.1, 0.22), 0xb09aff, 0x5a30c0, 0, 0.9);
     } });
   } else if (ev.k === 'bounce') {
     splitFire(ev);
