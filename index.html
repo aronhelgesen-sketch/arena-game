@@ -356,6 +356,21 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 :is(.card,.fac):is(.c100,.c200,.c300,.c400){border:1.5px solid var(--cost)}
 .card:is(.c100,.c200,.c300,.c400).on{box-shadow:none;outline:2px solid var(--gold);outline-offset:1px}
 .card.art:is(.c100,.c200,.c300,.c400) .top{padding-left:7px}.card:is(.c100,.c200,.c300,.c400) .rbadge{right:17px;top:3px}.card:is(.c100,.c200,.c300,.c400) .key{right:5px;top:4px}
+/* Units-siden */
+#uList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 18px;text-align:left}#units .box{width:min(1040px,100%)}
+.ucard{border:1.5px solid var(--cost);border-radius:10px;background:#0c0d0f;padding:12px 14px;min-width:0}
+.ucard header{display:flex;gap:12px;align-items:flex-start}.ucard header i{flex:none;width:76px;height:76px;border-radius:6px;background:center/cover}.ucard header div{flex:1;min-width:0}.ucard header em{flex:none;font-style:normal;font-weight:700;color:var(--gold);white-space:nowrap}
+.ucard h3{margin:0;font-size:20px;color:#fff}.ucard p{margin:1px 0 6px;font-size:14px;line-height:1.25;color:var(--dim)}
+.ucard dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;margin:12px 0;padding:10px 0;border:solid #33373e;border-width:1px 0}.ucard dt{font-size:12.5px;color:var(--dim)}.ucard dd{margin:0;font-size:15.5px;font-weight:700;line-height:1.2}
+.ucard ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}.ucard li small{display:block;font-size:12.5px;color:var(--dim)}.ucard li b{display:block;font-size:16px}.ucard li span{display:block;font-size:14.5px;line-height:1.35;color:#c9ccd1}
+@media(max-width:760px){#uList{grid-template-columns:1fr}.ucard{padding:11px 12px}}
+/* lukkeknapp på panelene på mobil (Aron 25.12) */
+.px{display:none}
+@media(max-width:700px),(pointer:coarse){
+ .px:not(.card):not(.fac){display:block;position:sticky;top:-2px;float:right;z-index:3;width:48px;min-width:48px;height:48px;min-height:48px;padding:0;margin:-4px -4px 4px 8px;font-size:20px;background:#141619}
+ #foe{min-width:210px}
+ #unlock .uh{position:sticky;top:-10px;z-index:3;background:#141619;margin:-10px -10px 8px;padding:10px}#unlock #bClose{width:52px;min-width:52px;min-height:48px;padding:0;font-size:20px}
+}
 #bItems svg{width:46px;height:46px;margin-bottom:6px}#bItems svg path{fill:none;stroke:#c9ccd1;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 /* samme utseende som unit-kortene: navn øverst, motiv på blågrå bunn, svart stripe nederst. Ikonene er grå inntil videre (Aron 24.12). */
 #unlock .bc{height:auto;min-height:290px;color:#e6e8eb;white-space:normal;text-align:left;background-image:radial-gradient(circle at 50% 45%,#363c4d,#2b313f 55%,#1b1e2b)}
@@ -420,6 +435,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
         <div class="maps" aria-label="Map"></div>
         <button id="bGo2">2 vs 2 with AI teammate</button>
         <button id="bToNet">Play with friends</button>
+        <button id="bUnits">Units</button>
         <button id="bRates">Win rates</button>
         <button id="bPatch">Patch notes</button>
       </div>
@@ -455,6 +471,15 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
       <p><b>Commander HP:</b> every enemy figure left standing after a battle damages you. Reach 0 and you lose.</p>
     </div>
     <p class="small">Your army starts at the bottom, the AI army at the top. Green HP bars are yours, red are the enemy's.</p>
+  </div>
+</div>
+
+<div class="ov" id="units" hidden>
+  <div class="box">
+    <div class="phead"><h1>Units</h1><button id="bUnitsTop">Back</button></div>
+    <p class="small">HP and damage are for one figure at level 1. Each level adds +100% of both. An upgrade works for all your squads of that unit, and costs 100 gold more for each upgrade you already own. At level 4 a squad chooses one of the two effects.</p>
+    <div id="uList"></div>
+    <div class="go"><button id="bUnitsX" class="primary">Back</button></div>
   </div>
 </div>
 
@@ -517,17 +542,17 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "25.12 12:27";</script>
-<script src="data.js?v=1798198021"></script>
-<script src="sim.js?v=1798198021"></script>
-<script src="battle.js?v=1798198021"></script>
+<script>var GAME_VERSION = "25.12 13:06";</script>
+<script src="data.js?v=1798200415"></script>
+<script src="sim.js?v=1798200415"></script>
+<script src="battle.js?v=1798200415"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1798198021"></script>
-<script src="patchnotes.js?v=1798198021"></script>
-<script src="stats.js?v=1798198021"></script>
-<script src="sound.js?v=1798198021"></script>
-<script src="models.js?v=1798198021"></script>
-<script src="game.js?v=1798198021"></script>
+<script src="net-web.js?v=1798200415"></script>
+<script src="patchnotes.js?v=1798200415"></script>
+<script src="stats.js?v=1798200415"></script>
+<script src="sound.js?v=1798200415"></script>
+<script src="models.js?v=1798200415"></script>
+<script src="game.js?v=1798200415"></script>
 </body>
 </html>

@@ -1,6 +1,12 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 13:06', title: 'Units page', items: [
+    ['Units', 'New button in the menu: all units with their stats, upgrade and level 4 effects.'],
+    ['Phones', 'Unit panels have a big close button. Menus and panels also close when you tap outside them.'],
+    ['Marksman', 'Longer trail behind the shots. It is green with the upgrade.'],
+    ['Cinder Knight', 'The Sunder Armor circle is 75% thinner and filled with a faint orange glow.']
+  ] },
   { v: '25.12 12:27', title: 'Win rates order', items: [
     ['Win rates', 'Match wins now comes before Used.']
   ] },

@@ -1543,8 +1543,8 @@ function syncMeshes(dt, t) {
       // Sunder Armor: brennende ring rundt Cinder Knight, og sprukket skjold på dem som er svekket
       const fight = G.phase === 'battle' && e.alive;
       if (e.tech && e.tech.sunder) {
-        let q = m.userData.sring; if (!q) { q = m.userData.sring = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 56), new THREE.MeshBasicMaterial({ color: 0xff5a08, transparent: true, depthWrite: false })); q.rotation.x = -Math.PI / 2; q.position.y = 0.05; m.add(q); }
-        q.scale.setScalar(e.tech.sunder); q.visible = fight;   // Big Blast kan gjøre ringen større q.material.opacity = 0.35 + 0.15 * Math.sin(t * 5 + e.x);
+        let q = m.userData.sring; if (!q) { q = m.userData.sring = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 72), new THREE.MeshBasicMaterial({ color: 0xff5a08, transparent: true, depthWrite: false })); q.rotation.x = -Math.PI / 2; q.position.y = 0.05; q.add(new THREE.Mesh(sunFillGeo, sunFillMat)); m.add(q); }
+        q.scale.setScalar(e.tech.sunder); q.visible = fight;   // Big Blast kan gjøre ringen større
         if (fight && Math.random() < 0.3) { const a = Math.random() * 6.28; embers(e.x + Math.cos(a) * e.tech.sunder, 0.1, e.z + Math.sin(a) * e.tech.sunder, 1, 0.1, 0.15); }
       }
       // Roar: utropstegn over dem som er lokket.
@@ -2022,6 +2022,21 @@ const boulderGeo = (() => {
 })(), boulderMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
 const felRockMat = new THREE.MeshStandardMaterial({ color: 0x2a3028, emissive: 0x2c9a14, emissiveIntensity: 0.9, roughness: 1, flatShading: true });
 const arrowGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.62, 5).rotateX(Math.PI / 2);
+// Marksman: en lang lysstripe bak bolten, grønn med Tipped Arrows (Aron 25.12). To kryssede flater fra z = 0 (hale, gjennomsiktig) til z = 1 (spiss).
+const streakGeo = (() => {
+  const g = new THREE.BufferGeometry(), w = 0.5, P = [], C = [];
+  for (const [x, y] of [[1, 0], [0, 1]]) for (const [s, z] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) { const k = z ? 1 : 0.25; P.push(s * x * w * k, s * y * w * k, z); C.push(1, 1, 1, z); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); return g;
+})();
+function boltStreak(a, b, fly, hex) {   // a, b: funksjoner som gir start og mål. Halen følger samme bane, STREAK sekunder etter spissen
+  const STREAK = 0.22, m = new THREE.Mesh(streakGeo, new THREE.MeshBasicMaterial({ color: hex, vertexColors: true, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  const A = new THREE.Vector3(), B = new THREE.Vector3(); m.userData.keep = true; m.visible = false; scene.add(m);
+  fx.push({ o: m, t: 0, life: fly + STREAK, upd: f => {
+    const s = a(), e = b(), h = Math.min(1, f.t / fly), q = Math.max(0, (f.t - STREAK) / fly); if (h - q < 0.01) { m.visible = false; return; }
+    A.lerpVectors(s, e, q); B.lerpVectors(s, e, h); m.visible = true; m.position.copy(A); m.lookAt(B); m.scale.set(0.16, 0.16, A.distanceTo(B));
+    m.material.opacity = 0.85 * (1 - Math.max(0, f.t - fly) / STREAK);
+  } });
+}
 const boltHeadGeo = new THREE.ConeGeometry(0.045, 0.17, 4).rotateX(Math.PI / 2).translate(0, 0, 0.37), boltHeadMat = new THREE.MeshBasicMaterial({ color: 0xdfe8f2 }), boltFinMat = new THREE.MeshBasicMaterial({ color: 0xc8301f, side: THREE.DoubleSide });
 const boltFinGeo = [0, 1].map(k => new THREE.PlaneGeometry(0.11, 0.15).rotateX(Math.PI / 2).rotateZ(k * Math.PI / 2).translate(0, 0, -0.25));
 function boulder(R) { const m = new THREE.Mesh(boulderGeo, boulderMat); m.scale.setScalar(R); m.castShadow = true; m.userData.keep = true; return m; }
@@ -2146,6 +2161,8 @@ const shieldIcon = col => {
   x.beginPath(); x.moveTo(32, 5); x.lineTo(56, 13); x.lineTo(53, 37); x.lineTo(32, 60); x.lineTo(11, 37); x.lineTo(8, 13); x.closePath(); x.fill(); x.stroke();
   x.lineWidth = 6; x.beginPath(); x.moveTo(36, 6); x.lineTo(26, 24); x.lineTo(39, 34); x.lineTo(29, 58); x.stroke(); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
 };
+// Sunder Armor: svak oransje glød inni sirkelen (Aron 25.12)
+const sunFillGeo = new THREE.CircleGeometry(0.985, 56), sunFillMat = new THREE.MeshBasicMaterial({ color: 0xff6a14, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending });
 const sunderTex = shieldIcon('#ff8a2a'), shatterTex = shieldIcon('#c9d2dc');   // oransje = Sunder Armor (Cinder Knight), grå = Shatter (Catapult)
 // ---------- Arcane Beam (Archmage) ----------
 // Tykk fiolett laser fra staven til fienden som er lengst unna. Strålen står i BEAM.hold sekunder og følger staven,
@@ -2318,7 +2335,8 @@ function spawnFx(li, ev) {
       if (a.type === 'catapult') { throwBoulder(ev, sx, a.tech && a.tech.id ? sy : 1.7, sz); return; }
       if (ev.twin) p.scale.multiplyScalar(0.75);   // Twin Shot: ekstrapilen er litt mindre
       scene.add(p);
-      let trailT = 0;
+      let trailT = 0; const venom = bolt && a.tech && a.tech.id;
+      if (bolt) { const s0 = new THREE.Vector3(sx, sy, sz), e0 = new THREE.Vector3(); boltStreak(() => s0, () => e0.set(tx, ty, tz), ev.ball.fly, venom ? 0x62e028 : 0xfff0d2); }
       // Prosjektilet følger ev.ball fra kampmotoren, og lander i samme øyeblikk som skaden gis (Aron 24.12)
       fx.push({ o: p, t: 0, life: ev.ball.fly, upd: (f, q) => {
         tx = ox + ev.ball.x; tz = ev.ball.z;
@@ -2331,7 +2349,7 @@ function spawnFx(li, ev) {
           for (let i = many(a.type === 'dragon' ? 12 : a.type === 'pitfiend' ? 6 : 4); i > 0; i--) { const w = a.type === 'dragon' ? 0.26 : a.type === 'pitfiend' ? 0.2 : 0.1; SPARKS.add(o.x + rnd(-w, w), o.y + rnd(-w, w), o.z + rnd(-w, w), rnd(-0.5, 0.5), rnd(-0.2, 0.7), rnd(-0.5, 0.5), rnd(0.2, 0.55), rnd(0.12, 0.34) * (w > 0.1 ? 1.4 : 1), fire ? pal.core : glowC, fire ? pal.cool : coolOf(glowC), fire ? -1.2 : 0, 0.9); }
           if (fire && trailT % 3 === 0) smoke(o.x, o.y + 0.1, o.z, 1, 0.4, pal.smoke, 0.5);
         } else if (arc && !arrow) { smoke(o.x, o.y, o.z, 1.2, 0.32, 0x8a7a66, 0.2); if (a.type === 'mortar') embers(o.x, o.y, o.z, 1.2, 0.04, 0.13); }
-        else SPARKS.add(o.x, o.y, o.z, 0, 0, 0, 0.16, 0.13, 0xfff0d0, 0xb08040, 0, 0.55);
+        else SPARKS.add(o.x, o.y, o.z, 0, 0, 0, 0.16, 0.13, venom ? 0xb8f080 : 0xfff0d0, venom ? 0x3a8a18 : 0xb08040, 0, 0.55);
       }, end: () => {
         if (a.type === 'dragon') dragonBurn(tx, ev.to && ev.to.flying ? ty : 0, tz, ev.splash || 1.6, pal);
         if (ev.splash) {
@@ -2740,6 +2758,8 @@ function renderInfo() {
   h += `<details><summary>How damage works</summary><p>Each enemy figure still standing after a battle damages your Commander (expensive units hit harder). The side that wins the battle deals extra damage equal to the round number.</p></details>`;
   $('info').innerHTML = h;
 }
+const SEL_X = '<button class="px" data-close aria-label="Close">✕</button>';   // bare synlig på mobil
+function closeSel() { G.selPid = null; G.foe = null; G.moving = null; refresh(); }
 function renderSel() {
   const box = $('sel'), me = ME();
   const p = me && me.placed.find(q => q.id === G.selPid);
@@ -2750,7 +2770,7 @@ function renderSel() {
   const stats = `<div class="kills"><div><span>Damage dealt</span><b>${fmt(p.dmgDone)}</b><small>${fmt(p.waveDmg)} ${wl}</small></div>
     <div><span>Kills</span><b>${fmt(p.kills)}</b><small>${fmt(p.waveKills)} ${wl}</small></div></div>`;
   box.style.display = 'block';
-  const head = `<h3>${d.name}${n > 1 ? ' ×' + n : ''}</h3><div class="st">${rankImg(p.level)}Level ${p.level}${up === null ? ' (max)' : ''}${grow} · ${d.role}</div>
+  const head = `${SEL_X}<h3>${d.name}${n > 1 ? ' ×' + n : ''}</h3><div class="st">${rankImg(p.level)}Level ${p.level}${up === null ? ' (max)' : ''}${grow} · ${d.role}</div>
     ${perk ? `<div class="tech own"><div><b>${perk.name}</b><small>${perk.desc}</small></div></div>` : ''}
     ${up === null ? '' : `<div class="xp"><i style="width:${Math.min(100, (p.xp || 0) / xpNeed(p) * 100)}%"></i><span>XP ${fmt(p.xp)} / ${fmt(xpNeed(p))}${ready ? ' · ready to level up!' : ''}</span></div>`}`;
   const rng = +(rangeWith(p.type) * (perk && perk.range || 1)).toFixed(2);
@@ -2792,7 +2812,7 @@ function renderFoe() {
   const box = $('foe'), e = G.foe;
   if (!e || (G.phase !== 'deploy' && G.phase !== 'battle')) { box.style.display = 'none'; return; }
   const d = e.def;
-  box.innerHTML = `<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${armorChips(e.magic ? Object.assign({}, d, { magicArmor: true }) : d, ' armor')}${rangeChip(d, true)}</span>`;
+  box.innerHTML = `${SEL_X}<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${armorChips(e.magic ? Object.assign({}, d, { magicArmor: true }) : d, ' armor')}${rangeChip(d, true)}</span>`;
   box.style.display = 'block';
 }
 function pickFoe(ev) {
@@ -3015,6 +3035,26 @@ function colorForts() {
   G.edge0.material.color.setHex(s === 0 ? 0x3d8bfd : 0xe0453a); G.edge1.material.color.setHex(s === 1 ? 0x3d8bfd : 0xe0453a);
 }
 
+// ---------- Units ----------
+// Oversikt fra forsiden (Aron 25.12): alle units med stats, upgrade og de to effektene på level 4. Alt hentes fra data.js, så siden følger med når tall endres.
+function unitStats(id) {
+  const d = DATA.units[id], k = d.pack || 1, n = v => +v.toFixed(v < 10 ? 2 : v < 100 ? 1 : 0), L = [
+    ['Figures', figs(id)], ['HP', n(d.hp / k)],
+    ['Damage', n(d.dmg / k) + (d.burst ? ' × ' + d.burst + ' shots' : '') + (d.maxHpDmg ? ' + ' + pct(d.maxHpDmg) + ' max HP' : '')],
+    ['Attacks every', n(d.cd) + ' s'], ['Range', d.range >= 2 ? (d.minRange ? d.minRange + '–' : '') + n(d.range) + ' squares' : 'Melee'], ['Move speed', n(d.speed)]];
+  if (d.splash) L.push(['Area radius', n(d.splash) + ' squares']);
+  if (d.heal) L.push(['Heals', n(d.heal) + ' every ' + n(d.healCd) + ' s']);
+  return L;
+}
+function openUnits() {
+  $('uList').innerHTML = menuUnits().map(id => {
+    const d = DATA.units[id], row = (tag, x) => `<li><small>${tag}</small><b>${x.name}</b><span>${x.desc}</span></li>`;
+    return `<article class="ucard c${squadCost(id)}"><header><i style="background-image:url('${d.art}')"></i><div><h3>${uname(id)}</h3><p>${d.role}</p><span class="chips">${unitChips(d)}</span></div><em>${squadCost(id)} gold</em></header>
+      <dl>${unitStats(id).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+      <ul>${techsOf(id).map(t => row(`Upgrade · ${A.techCost(id, 0)} gold`, t)).join('')}${perksOf(id).map((x, i) => row('Level 4 effect ' + (i + 1), x)).join('')}</ul></article>`;
+  }).join('');
+  $('start').hidden = true; $('units').hidden = false; $('units').scrollTop = 0;
+}
 // ---------- Patch notes ----------
 // Teksten ligger i patchnotes.js. Knappen får et merke når det er kommet noe nytt siden sist du leste.
 const PATCH = window.PATCH_NOTES || [];
@@ -3476,6 +3516,7 @@ function choose(e) {
   G.selPid = e.pid; if (G.phase === 'deploy') { G.sel = null; hover.visible = false; refresh(); } else renderSel();
 }
 function press(ev) {
+  if (!$('unlock').hidden && !ME().offer) { toggleUnlock(false); if (!(G.sel && cellAt(ev))) return; }   // et trykk utenfor menyen lukker den
   const mv = movingSquad();
   if (mv) {
     const c = cellAt(ev); if (!c) return; const an = anchorFor(mv.type, c);
@@ -3499,7 +3540,7 @@ function press(ev) {
   if (G.phase !== 'deploy' || G.ready) return;
   const c = cellAt(ev), me = ME(), ex = c && me.squadAt(c.gx, c.gz);
   if (!ex && !placing) { const f = pickFlyer(ev, true); if (f) { choose(f); return; } }
-  if (!c) return;
+  if (!c) { if (G.selPid) { G.selPid = null; refresh(); } return; }   // trykk utenfor din halvdel lukker panelet
   if (ex) { G.selPid = ex.id; G.sel = null; hover.visible = false; refresh(); return; }
   if (G.sel) {
     if (me.supply < me.priceOf(G.sel)) { toast('Not enough gold'); return; }
@@ -3517,6 +3558,7 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.classList.contains('bMute')) { toggleMute(); return; }
   if (!['bUp', 'bSell', 'bSellFull'].includes(b.id) && !b.dataset.perk && !b.dataset.tech && !b.dataset.item) SND.play('click');
+  if ('close' in b.dataset) { closeSel(); return; }
   if (b.dataset.card) {
     const me = ME(), id = b.dataset.card; if (G.ready || !me.giveCard(id, G.round)) return;
     G.battle.reset(); renderShop(); toggleUnlock(id === 'recruiter'); toast(id === 'recruiter' ? 'Choose a unit to unlock for free' : cardOf(id).name + ' chosen'); refresh(); return;
@@ -3543,6 +3585,8 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bRnd') $('seed').value = newSeed();
   else if (b.id === 'bPatch') openPatch();
   else if (b.id === 'bPatchX' || b.id === 'bPatchTop') { $('patch').hidden = true; $('start').hidden = false; }
+  else if (b.id === 'bUnits') openUnits();
+  else if (b.id === 'bUnitsX' || b.id === 'bUnitsTop') { $('units').hidden = true; $('start').hidden = false; }
   else if (b.id === 'bRates') openRates();
   else if (b.id === 'bRatesX' || b.id === 'bRatesTop') { $('rates').hidden = true; $('start').hidden = false; }
   else if (b.dataset.rmode) { STAT.mode = b.dataset.rmode; renderRates(); }
