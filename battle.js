@@ -61,7 +61,7 @@ function startChoices() { return allUnits().filter(function (id) { return DATA.u
 function setPlayersPerSide(n) { ARENA.perSide = n; ARENA.cols = n === 2 ? ARENA.cols2v2 : ARENA.cols1v1; ARENA.width = ARENA.cols * ARENA.cell * n; }
 
 // ---------- Maps (Aron 25.12) ----------
-// open = uten hinder, pass = ruiner på begge sider med en åpning i midten, river = elv tvers over med to broer. Bakkeunits må gå rundt. Flygende units, skudd og Execution-hoppet går over.
+// open = uten hinder, pass = ruiner på begge sider med en åpning i midten, river = elv tvers over med to broer. Bakkeunits må gå rundt. Flygende units og skudd går over.
 var MAPS = [
   { id: 'open', name: 'Open Field' },                                                // den opprinnelige banen, uten hinder (Aron 25.12)
   { id: 'pass', name: 'The Pass', sides: { w: 1 / 3, less: 3, d: 1.2 } },            // ruiner på begge sider, hver en tredel av bredden minus 3 ruter (Aron 25.12), 1,2 m tykke
@@ -434,7 +434,7 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   }
   if (t.hp <= 0) {
     t.alive = false; t.hp = 0; t.deadT = 0;
-    if (!raw && !effect && src.alive && src.tech && src.tech.leap) src.wantLeap = true;   // Execution (Slayer-tech)
+    if (!raw && !effect && src.alive && src.tech && src.tech.charge && this.t >= (src.chargeAt || 0)) src.wantLeap = true;   // Execution (Slayer-tech)
     // Frenzy (Wolf Pack-tech): de andre i squaden angriper raskere og hardere for hver som er død
     if (t.tech.packRage) for (var w = 0; w < this.entities.length; w++) { var pal = this.entities[w]; if (pal.alive && pal.place === t.place) { var n0 = pal.fallen++; pal.cd *= (1 + t.tech.packRage * n0) / (1 + t.tech.packRage * pal.fallen); pal.dmg *= (1 + t.tech.packDmg * pal.fallen) / (1 + t.tech.packDmg * n0); } }
     if (src.place) { src.place.kills = (src.place.kills || 0) + 1; src.place.waveKills = (src.place.waveKills || 0) + 1; }
@@ -650,9 +650,9 @@ Battle.prototype.step = function (dt) {
     if (e.hitT) e.hitT -= dt;
     if (e.regen && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * e.regen * dt);
     if (e.stun > 0) { e.moving = false; continue; }
-    // Execution (Slayer-tech): etter et drap hopper Slayeren til fienden med lavest HP innen rekkevidde. Dreper hoppet, hopper den videre. Den står et øyeblikk (0,15 s) så hugget rekker å synes.
-    if (e.leap) { this.stepLeap(e, dt); continue; }
-    if (e.wantLeap) { if (e.atk > 0.1) { e.moving = false; continue; } e.wantLeap = false; if (this.startLeap(e)) continue; }
+    // Execution (Slayer-tech): etter et drap løper Slayeren rett mot fienden med lavest andel HP innen rekkevidde og slår alle rundt seg. 5 s mellom hver gang (Aron 25.12). Den står et øyeblikk (0,15 s) så hugget rekker å synes.
+    if (e.leap) { this.stepCharge(e, dt); continue; }
+    if (e.wantLeap) { if (e.atk > 0.1) { e.moving = false; continue; } e.wantLeap = false; if (this.startCharge(e)) continue; }
     // Twin Shot (kort): en ekstra pil like etter den vanlige. Den går til den nærmeste andre fienden innen rekkevidde.
     if (e.twinT > 0 && (e.twinT -= dt) <= 0) this.twinShot(e);
     // Sunder Armor (Cinder Knight-tech): fiender i nærheten får svakere armor
@@ -996,28 +996,31 @@ Battle.prototype.bounce = function (e, first) {
   this.events.push({ k: 'bounce', from: e, x: first.x, z: first.z, flying: first.flying, to: to.map(function (o) { return self.launch(e, o, o.x, o.z, Math.max(0.08, Math.sqrt(d2(o, first)) / 13), hitOne(e.dmg * e.tech.bounceDmg)); }) });
 };
 
-// Hopp til den svakeste fienden innen rekkevidde. Selve angrepet kommer når ulven lander.
-Battle.prototype.startLeap = function (e) {
-  var best = null, r = e.tech.leap;
+// Execution (Slayer): løp rett mot fienden med lavest andel HP innen rekkevidde (den nærmeste hvis flere har like mye). Den løper ikke gjennom ruiner eller elva.
+Battle.prototype.startCharge = function (e) {
+  var best = null, bh = 9, bd = 0, r = e.tech.charge;
   for (var i = 0; i < this.entities.length; i++) {
-    var o = this.entities[i];
-    if (o.alive && o.side !== e.side && !(o.stealthT > 0) && canHit(e, o) && d2(o, e) <= r * r && (!best || o.hp < best.hp)) best = o;
+    var o = this.entities[i], h = o.hp / o.maxHp, d = d2(o, e);
+    if (!o.alive || o.side === e.side || o.stealthT > 0 || !canHit(e, o) || d > r * r || h > bh || h === bh && d >= bd) continue;
+    if (crosses(this.rects, e.x, e.z, o.x, o.z, e.radius * 0.5)) continue;
+    best = o; bh = h; bd = d;
   }
   if (!best) return false;
-  e.leap = { x0: e.x, z0: e.z, t: 0, dur: e.tech.leapDur, to: best }; e.target = best; e.moving = false;
+  e.chargeAt = this.t + e.tech.chargeCd;
+  e.leap = { x0: e.x, z0: e.z, t: 0, dur: Math.max(0.2, (Math.sqrt(bd) - best.radius - e.radius) / e.tech.chargeSpeed), to: best }; e.target = best; e.path = null; e.moving = true;
   return true;
 };
-Battle.prototype.stepLeap = function (e, dt) {
+Battle.prototype.stepCharge = function (e, dt) {
   var L = e.leap, o = L.to, dx = o.x - L.x0, dz = o.z - L.z0, d = Math.sqrt(dx * dx + dz * dz) || 0.001;
   var go = Math.max(0, d - o.radius - e.radius - 0.1) / d, p;
   L.t += dt; p = Math.min(1, L.t / L.dur);
   e.x = L.x0 + dx * go * p; e.z = L.z0 + dz * go * p; e.face = Math.atan2(dx, dz);
   if (p < 1) return;
-  e.leap = null; e.moving = true; e.retarget = 0.4;
-  if (!o.alive) { e.wantLeap = true; return; }   // noen andre rakk det først: finn en ny
-  e.atk = 0.25; e.cdT = e.cd;
-  this.events.push({ k: 'pounce', from: e, to: o, x: o.x, z: o.z });
-  this.damage(e, o, e.dmg * (1 + e.tech.leapBonus * (1 - o.hp / o.maxHp)));   // mer skade jo mindre liv målet har igjen
+  e.leap = null; e.retarget = 0.4; e.atk = 0.25; e.cdT = e.cd;
+  // slaget rundt seg: et vanlig hugg mot alle fiender på bakken med midten innenfor radiusen, også når målet døde på veien
+  var r = e.tech.whirl, hits = this.entities.filter(function (q) { return q.alive && q.side !== e.side && canHit(e, q) && d2(q, e) <= r * r; });
+  this.events.push({ k: 'whirl', from: e, x: e.x, z: e.z, r: r, hits: hits });
+  for (var i = 0; i < hits.length; i++) this.damage(e, hits[i], e.dmg);
 };
 
 // Etter kampen: hver overlevende fiende-figur skader Commander. Den som taper mister i tillegg runde-nummeret.

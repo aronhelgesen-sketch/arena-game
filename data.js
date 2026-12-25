@@ -66,8 +66,8 @@ var DATA = {
       techs: [{ id: 'barrier', name: 'Barrier', desc: 'Every 5 s, places a barrier on the ally with the lowest HP % within 6 squares. It stays in place for 5 s, and allies inside it have magic armor (40% less Spell damage)', barrier: true, barrierR: 3.5, barrierReach: 6, barrierCd: 5, barrierDur: 5 }] },
     greatsword: { name: 'Slayer', role: 'Melee DPS', dmgType: 'Physical', armor: 'Light', cost: 200,
       hp: 525, dmg: 157, cd: 2.14, range: 1.1, speed: 2.0, size: 1.1, model: 'greatsword', art: 'art/slayer-axe.jpg',
-      perks: [{ name: 'Bloodlust', desc: 'Heals for 25% of the damage it deals', leech: 0.25 }, { name: 'Charge', desc: 'Moves 50% faster', speed: 1.5 }],
-      techs: [{ id: 'execution', name: 'Execution', desc: '+50% damage. After a kill, the Slayer leaps to the enemy with the lowest HP within 10 squares. The leap deals up to 4x damage the lower the HP, and a kill triggers a new leap', leap: 10, leapDur: 0.45, leapBonus: 3, dmgMult: 1.5 }] },
+      perks: [{ name: 'Bloodlust', desc: 'Heals for 25% of the damage it deals', leech: 0.25 }, { name: 'Fleet Foot', desc: 'Moves 50% faster', speed: 1.5 }],
+      techs: [{ id: 'execution', name: 'Execution', desc: '+50% damage. After a kill, the Slayer charges at the enemy with the lowest HP % within 10 squares and hits every enemy within 2 squares in a full spin. 5 s cooldown', charge: 10, chargeSpeed: 14, chargeCd: 5, whirl: 2, dmgMult: 1.5 }] },
     // Catapult: beleiringsunit (Aron 23.12). Dobbel skade på borgen, men kan ikke treffe fiender nærmere enn minRange.
     catapult: { name: 'Catapult', role: 'Siege AoE (2x damage to castles, cannot hit enemies within 4 squares)', dmgType: 'Physical', armor: 'Medium', cost: 400,
       hp: 1620, dmg: 260, cd: 4.0, range: 12.75, minRange: 4, castleMult: 2, speed: 0.9, size: 1.1, splash: 2.0, groundOnly: true, model: 'catapult', art: 'art/catapult-boulder.jpg',

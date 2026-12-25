@@ -1534,8 +1534,6 @@ function syncMeshes(dt, t) {
       else if (model.userData.swing) model.userData.swing.rotation.x = (model.userData.swingBase || 0) - 1.6 * sw * (model.userData.swingAmt || 1);
       healAnim(model, dt * playSpeed());
       if (model.userData.flap) { const fl = model.userData.flap; fl.position.y = 0.55 + Math.sin(t * 3 + e.x) * 0.06; fl['wing1'].rotation.z = 0.4 + Math.sin(t * 16) * 0.4; fl['wing-1'].rotation.z = -0.4 - Math.sin(t * 16) * 0.4; }
-      // Slayeren er midt i et hopp (Execution)
-      if (e.leap) m.position.y += Math.sin(Math.min(1, e.leap.t / e.leap.dur) * Math.PI) * 1.5;
       // Frenzy: ulvene får en liten, pulserende rød glød fra første ulv i squaden er død (Aron 24.12)
       if (e.tech && e.tech.packRage) {
         const on = G.phase === 'battle' && e.alive && e.fallen > 0; let q = m.userData.frz;
@@ -1627,33 +1625,43 @@ const POSES = {
   // hx (0-1): hvor mye øksa legges i forlengelsen av armene. y = armens vri, twist = overkroppen, roll = vrir øksa rundt skaftet så eggen går først i hugget (0 = mot siden, -1.57 = framover/ned).
   great: { guard: { x: -0.9, z: 0, twist: 0, lean: 0, roll: -1.57 }, raised: { x: -2.6, y: -0.55, z: 0, hx: 0.8, twist: -0.6, lean: -0.14, roll: -1.0 }, strike: { x: -0.8, y: 0.65, z: 0, hx: 1, twist: 0.6, lean: 0.32, roll: -0.85 } },
   side: { guard: { x: -0.9, z: 0, twist: 0, lean: 0, roll: -1.57 }, raised: { x: -1.75, y: -1.15, z: 0, hx: 1, twist: -0.75, lean: -0.04, roll: -0.35 }, strike: { x: -1.2, y: 1.1, z: 0, hx: 1, twist: 0.75, lean: 0.16, roll: -0.3 } },
-  // Execution (Slayer-tech): øksa løftes over hodet i hoppet og slås rett ned idet figuren lander (Aron 24.12)
+  // Execution (Slayer-tech, Aron 25.12): øksa bak og ut til siden under løpet, og rett ut når den slår en hel runde rundt seg
+  charge: { x: -1.5, y: -1.15, z: 0, hx: 0.8, twist: -0.55, lean: 0.35, roll: -0.35 }, whirl: { x: -1.35, y: -0.2, z: 0, hx: 1, twist: 0, lean: 0.12, roll: -0.3 },
   chop: { guard: { x: -0.9, z: 0, twist: 0, lean: 0, roll: -1.57 }, raised: { x: -3.0, z: 0, hx: 0.75, twist: 0, lean: -0.22, roll: -1.57 }, strike: { x: -0.75, z: 0, hx: 1, twist: 0, lean: 0.42, roll: -1.57 } }
 };
 const ease = t => t * t * (3 - 2 * t), easeIn = t => t * t * t;
 function mixPose(a, b, f) { const m = k => (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * f; return { x: m('x'), y: m('y'), z: m('z'), hx: m('hx'), twist: m('twist'), lean: m('lean'), roll: m('roll') }; }
-const SWINGS = ['great', 'chop', 'side'];
+const SWINGS = ['great', 'chop', 'side'], SPIN = 0.32;   // SPIN = sekunder på en hel runde (Execution)
+// Lyst spor etter øksebladet mens Slayeren snurrer, så man ser hvor langt slaget når
+function whirlTrail(e, w, now) {
+  const n = many(16); for (let i = 0; i < n; i++) { const a = w.a === undefined ? now : w.a + (now - w.a) * i / n, r = w.r * rnd(0.72, 1); SPARKS.add(e.x + Math.sin(a) * r, 0.75 + rnd(-0.06, 0.06), e.z + Math.cos(a) * r, 0, 0, 0, rnd(0.14, 0.24), rnd(0.2, 0.36), 0xffffff, 0x8a9098, 0, 0.7); }
+  w.a = now;
+}
 function swordAnim(model, e, dt) {
   const ud = model.userData, L = e.leap;
-  if (L) ud.chop = true;
-  const P = ud.chop ? POSES.chop : ud.anim === 'great' ? POSES[SWINGS[(ud.cut || 0) % 3]] : POSES[ud.anim] || POSES.sword;
+  const P = ud.anim === 'great' ? POSES[SWINGS[(ud.cut || 0) % 3]] : POSES[ud.anim] || POSES.sword;
   if (ud.st === undefined) ud.st = 9;
-  if (e.atk > (ud.prevAtk || 0) + 0.01) { ud.st = 0; ud.hit = true; ud.alt = !ud.alt; if (ud.chop) ud.st = 0.14; }     // nytt angrep startet akkurat nå (Berserker veksler mellom øksene)
+  if (e.atk > (ud.prevAtk || 0) + 0.01) { ud.st = 0; ud.hit = true; ud.alt = !ud.alt; }     // nytt angrep startet akkurat nå (Berserker veksler mellom øksene)
   ud.prevAtk = e.atk; ud.st += dt;
   if (window.__animST !== undefined && e.alive) ud.st = window.__animST;   // bare for automatiske tester
   const T1 = ud.anim === 'great' ? 0.14 : 0.1, HOLD = 0.1, BACK = 0.35, WIND = ud.anim === 'great' ? 0.45 : 0.3;
   let pose, lunge = 0;
-  if (L) {   // i lufta: opp over hodet, hold, og ned i det siste tidelet så klingen treffer når figuren lander
-    const left = L.dur - L.t, DOWN = 0.12, UP = 0.16;
-    if (!ud.leapFrom || ud.leapOf !== L) { ud.leapOf = L; ud.leapFrom = ud.pose || P.guard; }
-    pose = left > DOWN ? mixPose(ud.leapFrom, P.raised, ease(Math.min(1, L.t / UP))) : mixPose(P.raised, P.strike, easeIn(1 - Math.max(0, left) / DOWN));
-    ud.st = T1;
+  if (L) {   // stormer fram mot målet
+    if (ud.leapOf !== L) { ud.leapOf = L; ud.leapFrom = ud.pose || P.guard; }
+    pose = mixPose(ud.leapFrom, POSES.charge, ease(Math.min(1, L.t / 0.14))); ud.st = 9;
+  }
+  else if (ud.whirl) {   // en hel runde med øksa rett ut, så tilbake til vakt
+    const w = ud.whirl; w.t += dt; const f = Math.min(1, w.t / SPIN), b = ease(Math.max(0, Math.min(1, (w.t - SPIN) / BACK)));
+    pose = b ? mixPose(POSES.whirl, P.guard, b) : mixPose(POSES.charge, POSES.whirl, Math.min(1, f * 5));
+    model.rotation.y = (e.face || 0) - Math.PI * 2 * f; ud.st = 9; ud.hit = false;
+    if (f < 1) whirlTrail(e, w, model.rotation.y);
+    if (b >= 1 || !e.alive) ud.whirl = null;
   }
   else if (ud.st < T1) { const f = easeIn(ud.st / T1); pose = mixPose(P.raised, P.strike, f); lunge = f; }
   else if (ud.st < T1 + HOLD) { pose = P.strike; lunge = 1; }
   else if (ud.st < T1 + HOLD + BACK) { const f = ease((ud.st - T1 - HOLD) / BACK); pose = mixPose(P.strike, P.guard, f); lunge = 1 - f; }
   else {
-    ud.chop = false; if (ud.hit) { ud.hit = false; ud.cut = (ud.cut || 0) + 1; }   // neste hugg blir av en annen type
+    if (ud.hit) { ud.hit = false; ud.cut = (ud.cut || 0) + 1; }   // neste hugg blir av en annen type
     // står i kamp og venter på neste slag: løft sverdet mens nedtellingen går mot null
     const fighting = e.alive && e.target && e.target.alive && !e.moving && fightTime();
     const w = fighting ? ease(Math.max(0, Math.min(1, 1 - e.cdT / WIND))) : 0;
@@ -2215,7 +2223,7 @@ const ATK_SND = {
   crossbowman: ['bow', 'arrowhit'], marksman: ['xbow', 'arrowhit'], mortar: ['mortar', 'boom'], catapult: ['sling', 'boulder'], priest: ['zap'], gargoyle: ['laser'],
   dragon: ['fire', 'firehit'], pitfiend: ['fireball', 'firehit'], flamepriest: ['arcane', 'arcanehit']
 };
-const EV_SND = { castle: 'castle', roar: 'roar', barrier: 'barrier', beam: 'beam', imp: 'poof', infernal: 'infernal', split: 'stone', vanish: 'poof', shatter: 'stone', pounce: 'axe', blast: 'firehit', heal: 'heal', death: 'down' };
+const EV_SND = { castle: 'castle', roar: 'roar', barrier: 'barrier', beam: 'beam', imp: 'poof', infernal: 'infernal', split: 'stone', vanish: 'poof', shatter: 'stone', whirl: 'axe', blast: 'firehit', heal: 'heal', death: 'down' };
 const sndV = new THREE.Vector3();
 // Lyden kommer fra den siden av skjermen der det skjer. Er du zoomet inn, er det som er utenfor bildet mye svakere.
 function soundAt(name, x, z, at, v = 1) {
@@ -2376,9 +2384,11 @@ function spawnFx(li, ev) {
     smoke(ev.x, AIRY + 0.1, ev.z, 14, 0.7, 0xdfe6f0, 0.8); burst(ev.x, AIRY + 0.1, ev.z, 0xf4efe2, 16, 2.2, 1.1, 0.24, 1.2, false); flash(ev.x, AIRY + 0.1, ev.z, 0xbcd8ff, 1.2, 1); ringFx(ev.x, ev.z, 1, 0xbcd8ff);
   } else if (ev.k === 'shatter') {
     burst(ev.e.x, 0.8, ev.e.z, 0xd6dee8, 12, 3.6, 0.6, 0.18, 5);
-  } else if (ev.k === 'pounce') {
-    // Execution: øksa slås ned i målet, med støv der figuren lander
-    const y = ev.to.flying ? AIRY : 0.8; hitSparks(ev.x, y, ev.z, 0xffffff, 'Physical'); burst(ev.x, y, ev.z, 0xe6eaf0, 14, 4, 0.4, 0.16); burst(ev.x, 0.1, ev.z, 0x9a8a74, 16, 2.8, 0.8, 0.5, 1, false);
+  } else if (ev.k === 'whirl') {
+    // Execution: Slayeren slår en hel runde. Gnister i alle som blir truffet, og støv langs bakken ut til radiusen
+    const a = ev.from, m = meshes.get(a.id + ':' + (a.level || 0) + ':' + (a.growth || 0)); if (m) m.userData.model.userData.whirl = { t: 0, r: ev.r };
+    for (const h of ev.hits) hitSparks(h.x, 0.7, h.z, 0xffffff, 'Physical');
+    for (let k = many(26); k > 0; k--) { const q = Math.random() * 6.283, v = rnd(1.5, 3); SMOKE.add(ev.x + Math.cos(q) * ev.r * 0.5, 0.1, ev.z + Math.sin(q) * ev.r * 0.5, Math.cos(q) * v, rnd(0.1, 0.4), Math.sin(q) * v, rnd(0.35, 0.6), 0.45, 0xa89a86, 0xa89a86, 0, 0.4); }
   } else if (ev.k === 'airburst') {
     flakShell(ev);
   } else if (ev.k === 'death') {

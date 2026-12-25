@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 11:20', title: 'New Execution for the Slayer', items: [
+    ['Slayer', 'Execution: after a kill, the Slayer charges at the enemy with the lowest HP % within 10 squares and spins, hitting every enemy within 2 squares. 5 s cooldown. It replaces the leap. The +50% damage stays.']
+  ] },
   { v: '25.12 11:02', title: 'Level 4 and Open Field', items: [
     ['Levels', 'Squads can now reach level 4. You choose the effect at level 4 instead of level 3.'],
     ['Stars', 'Level 1 has no star, level 2 has one, level 3 has two and level 4 has three.'],
