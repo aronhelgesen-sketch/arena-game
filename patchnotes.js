@@ -1,6 +1,7 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 10:52', title: 'Dragon damage', items: [['Dragon', 'Attack damage raised from 30 to 45. Each attack still deals 4% of the target\'s max HP on top.']] },
   { v: '25.12 10:41', title: 'Dragon damage', items: [['Dragon', 'Attack damage lowered from 60 to 30. Each attack still deals 4% of the target\'s max HP on top.']] },
   { v: '25.12 02:06', title: 'Stronger Dragon and Soul Drain', items: [
     ['Dragon', 'Each attack now deals 4% of the target\'s max HP on top of its damage (was 2%).'],
