@@ -2768,8 +2768,8 @@ function renderSel() {
   const act = (attr, on, title, sub, cost) => `<button class="act${on ? ' can' : ''}" ${attr} ${on ? '' : 'disabled'}><span><b>${title}</b><small>${sub}</small></span>${cost ? `<em>${cost}</em>` : ''}</button>`;
   const techs = techsOf(p.type).map(t => {
     const own = me.hasTech(p.type, t.id), cost = me.techCost(p.type);
-    return `<div class="tech${own ? ' own' : ''}"><div><b>${t.name}</b><small>${t.desc}</small></div>` + (own ? `<div class="has">Active on all ${d.name} squads</div>`
-      : act(`data-tech="${t.id}" data-ttype="${p.type}"`, me.canBuyTech(p.type, t.id), 'Upgrade', me.supply < cost ? few(cost) : `All ${d.name} squads`, cost)) + '</div>'; }).join('');
+    return `<div class="tech${own ? ' own' : ''}"><div><b>${t.name}</b><small>${t.desc}</small></div>` + (own ? `<div class="has">Active on all your squads of this unit</div>`
+      : act(`data-tech="${t.id}" data-ttype="${p.type}"`, me.canBuyTech(p.type, t.id), 'Upgrade', me.supply < cost ? few(cost) : 'All squads of this unit', cost)) + '</div>'; }).join('');
   const wait = !ready ? `Needs a full XP bar (${Math.floor((p.xp || 0) / xpNeed(p) * 100)}%)` : me.supply < up ? few(up) : '', can = ready && me.supply >= up, last = p.level + 1 === A.maxRank && perksOf(p.type).length > 0;
   // Til siste level velger man én av to effekter: hver knapp både kjøper levelet og velger effekten
   const rank = up === null ? '' : !last ? act('id="bUp"', can, 'Level up', wait || '+100% HP and damage', up)
@@ -3535,7 +3535,7 @@ function press(ev) {
     if (me.supply < me.priceOf(G.sel)) { toast('Not enough gold'); return; }
     const an = anchorFor(G.sel, c);
     const free = me.free.includes(G.sel), deal = me.deal === G.sel;
-    if (me.buy(G.sel, an.gx, an.gz, G.round)) { SND.play('place'); G.battle.reset(); if (free) { if (me.free.length) { G.sel = me.free[0]; toast('Now place your free ' + DATA.units[G.sel].name + ' squad'); } renderShop(); } else if (deal) renderShop(); refresh(); }
+    if (me.buy(G.sel, an.gx, an.gz, G.round)) { SND.play('place'); G.battle.reset(); if (free) { if (me.free.length) { G.sel = me.free[0]; toast('Now place your free squad: ' + DATA.units[G.sel].name); } renderShop(); } else if (deal) renderShop(); refresh(); }
     else toast('Not enough room here');
   } else { G.selPid = null; refresh(); }
 }
@@ -3555,7 +3555,7 @@ document.addEventListener('click', ev => {
   if (b.dataset.unit) {
     if (G.ready) return;
     let id = b.dataset.unit; const me = ME();
-    if (me.offer) { const pack = me.offer.find(q => q.includes(id)); if (pack) { me.giveStart(pack); G.sel = pack[0]; id = pack[0]; toggleUnlock(false); renderShop(); toast('Place your free ' + DATA.units[id].name + ' squad'); } }
+    if (me.offer) { const pack = me.offer.find(q => q.includes(id)); if (pack) { me.giveStart(pack); G.sel = pack[0]; id = pack[0]; toggleUnlock(false); renderShop(); toast('Place your free squad: ' + DATA.units[id].name); } }
     else if (!me.unlocked.includes(id)) { const rec = me.recruit; if (me.unlock(id)) { G.sel = id; toggleUnlock(false); toast(rec ? DATA.units[id].name + ' unlocked. The first squad costs ' + me.priceOf(id) + ' gold' : DATA.units[id].name + ' unlocked (' + me.unlocked.length + '/' + A.maxUnlocked + ')'); renderShop(); } }
     else G.sel = G.sel === id ? null : id;
     G.selPid = null; refresh();

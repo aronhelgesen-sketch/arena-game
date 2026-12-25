@@ -1,6 +1,19 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 14:34', title: 'New unit names', items: [
+    ['Soldiers', 'Was called Shieldbearer.'],
+    ['Slayers', 'Was called Slayer.'],
+    ['Gargoyles', 'Was called Gargoyle.'],
+    ['Rangers', 'Was called Ranger.'],
+    ['Marksmen', 'Was called Marksman.'],
+    ['Cinder Knights', 'Was called Cinder Knight.'],
+    ['Bears', 'Was called Barkbear.'],
+    ['Wolves', 'Was called Wolf Pack.'],
+    ['Eagles', 'Was called Great Eagle.'],
+    ['Mage', 'Was called Archmage.'],
+    ['Mortars', 'Was called Mortar Team.']
+  ] },
   { v: '25.12 14:10', title: 'Shorter summons, wider bridges', items: [
     ['Pit Fiend', 'Imps and Infernals now last 15 s instead of the whole battle.'],
     ['River', 'Both bridges are 2 squares wider on each side.'],
