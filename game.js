@@ -3059,7 +3059,7 @@ function statSync() {
   NET.room.presence({ lh, ln: STAT.i, log: now.slice(k * 12, k * 12 + 12) });
 }
 setInterval(statSync, 900);
-const RATE_COLS = [['use', 'Used', 'Share of players who had this unit on the field'], ['match', 'Match wins', 'Share of matches won by players who used this unit'], ['ability', 'With ability', 'Share of single battles won with this unit on the field and its ability bought']];
+const RATE_COLS = [['match', 'Match wins', 'Share of matches won by players who used this unit'], ['use', 'Used', 'Share of players who had this unit on the field'], ['ability', 'With ability', 'Share of single battles won with this unit on the field and its ability bought']];
 // Kolonnen "With ability" er skjult for spillerne (Aron 24.12). Fem trykk på overskriften viser eller skjuler den, og nettleseren husker valget.
 const rateCols = () => RATE_COLS.filter(c => c[0] !== 'ability' || store.get('arenaAbilityCol'));
 $('rTitle').addEventListener('click', () => { STAT.taps = Date.now() - (STAT.tapT || 0) < 1500 ? STAT.taps + 1 : 1; STAT.tapT = Date.now(); if (STAT.taps < 5) return; STAT.taps = 0; store.set('arenaAbilityCol', !store.get('arenaAbilityCol')); if (STAT.sort === 'ability') STAT.sort = 'match'; renderRates(); });
@@ -3070,7 +3070,7 @@ function renderRates() {
   $('rSum').textContent = T.matches ? T.matches + (T.matches === 1 ? ' online match' : ' online matches') + (T.matches < 20 ? '. The numbers get more reliable with more matches.' : '') : 'No online matches yet. Play one with a friend, and it shows up here.';
   const cell = (x, n, k) => `<td class="${k === key ? 'by' : ''}">${x === null || !n ? '<span>–</span>' : `<b>${Math.round(x * 100)}%</b><small>${n}</small>`}</td>`;
   $('rTable').innerHTML = `<thead><tr><th>Unit</th>${rateCols().map(([k, t, tip]) => `<th class="${k === key ? 'by' : ''}"${k === key ? ' aria-sort="descending"' : ''}><button data-rsort="${k}" data-tip="${tip}">${t}</button></th>`).join('')}</tr></thead><tbody>`
-    + rows.map(o => { const d = DATA.units[o.id]; return `<tr class="${o.used ? '' : 'none'}"><th><div><i style="background-image:url(${d.art})"></i>${d.name}</div></th>${cell(T.players ? o.use : null, T.players && o.used, 'use')}${cell(o.match, o.m, 'match')}${store.get('arenaAbilityCol') ? cell(o.ability, o.t, 'ability') : ''}</tr>`; }).join('') + '</tbody>';
+    + rows.map(o => { const d = DATA.units[o.id]; return `<tr class="${o.used ? '' : 'none'}"><th><div><i style="background-image:url(${d.art})"></i>${d.name}</div></th>${cell(o.match, o.m, 'match')}${cell(T.players ? o.use : null, T.players && o.used, 'use')}${store.get('arenaAbilityCol') ? cell(o.ability, o.t, 'ability') : ''}</tr>`; }).join('') + '</tbody>';
 }
 function openRates() { $('start').hidden = true; $('rates').hidden = false; $('rates').scrollTop = 0; renderRates(); }
 // ---------- Elo ----------

@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 12:27', title: 'Win rates order', items: [
+    ['Win rates', 'Match wins now comes before Used.']
+  ] },
   { v: '25.12 12:04', title: 'Simpler win rates', items: [
     ['Win rates', 'The Battle wins column is gone.'],
     ['Unit cards', 'The price borders have softer colors.']
