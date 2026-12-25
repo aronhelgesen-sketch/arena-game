@@ -14,8 +14,8 @@ var ARENA = {
   broken: { speed: 0.4, dmg: 0.325, taken: 1.375 },   // borgen ødelagt: -60 % fart, -67,5 % skade, tar 37,5 % mer skade resten av kampen (Aron 23.12: 25 % svakere enn -80/-90/+50)
   startHp: 150,                         // HP per lag i 1 mot 1 (Aron 23.12)
   startHp2v2: 300,                      // HP per lag i 2 mot 2, delt av de to på laget (Aron 23.12)
-  startSupply: 375,                     // Aron 21.12
-  income: function (round) { return 200 + 40 * round; },   // supply etter hver runde (priser 100/200/300/400 siden 22.12)
+  startSupply: 200,                     // Aron 25.12 (var 375)
+  income: function (round) { return 400 + 200 * round; },   // supply etter hver runde: runde 1 starter med 200, runde 2 får 400, runde 3 får 600 osv. (Aron 25.12, var 200 + 40 per runde)
   deployTime: 55, battleTime: function (round) { return 60 + 10 * round; }, maxRounds: 12,
   techCost: function (type, owned) { return squadCost(type) + 100 * owned; },   // pris på oppgraderinger (Aron 22.12): det samme som uniten koster, og 100 mer for hver oppgradering du allerede har
   maxUnlocked: 6, unlockCost: 75,       // alle units i én pool: start med én type, lås opp flere (maks 6)

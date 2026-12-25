@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 11:38', title: 'More gold every round', items: [
+    ['Gold', 'You start with 200 gold instead of 375. Every round now gives 200 more than the last: 400 for round 2, 600 for round 3, 800 for round 4 and so on.']
+  ] },
   { v: '25.12 11:20', title: 'New Execution for the Slayer', items: [
     ['Slayer', 'Execution: after a kill, the Slayer charges at the enemy with the lowest HP % within 10 squares and spins, hitting every enemy within 2 squares. 5 s cooldown. It replaces the leap. The +50% damage stays.']
   ] },
