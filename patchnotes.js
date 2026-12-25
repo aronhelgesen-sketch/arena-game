@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 15:21', title: 'Infernal Comet starts on cooldown', items: [
+    ['Pit Fiend', 'The Infernal Comet cooldown now starts when the battle begins, so the first comet comes after 12 s instead of 4 s.']
+  ] },
   { v: '25.12 15:18', title: 'Infernal Comet', items: [
     ['Pit Fiend', 'Infernal Comet has a 12 s cooldown instead of 10 s, and Infernals last 15 s again.']
   ] },
