@@ -113,7 +113,7 @@ var DATA = {
       perks: [{ name: 'Wildfire', desc: 'Attacks hit a 30% larger radius', splash: 1.3 }, { name: 'Quick Cast', desc: '+25% attack speed', rapid: 1.25 }],
       techs: [{ id: 'beam', name: 'Arcane Beam', desc: 'Every 6 s fires a laser at the enemy farthest away. It deals 120% damage to every enemy in its path', beam: 1.2, beamCd: 6, beamFirst: 3, beamW: 0.25 }] },
     dragon: { name: 'Dragon', role: 'Flying ranged DPS', dmgType: 'Physical', armor: 'Heavy', cost: 400, flying: true,
-      hp: 1680, dmg: 60, maxHpDmg: 0.04, cd: 1.6, range: 5.25, speed: 1.92, size: 1.275, splash: 1.6, radius: 1.3, model: 'dragon', art: 'art/dragon-fire.jpg',
+      hp: 1680, dmg: 30, maxHpDmg: 0.04, cd: 1.6, range: 5.25, speed: 1.92, size: 1.275, splash: 1.6, radius: 1.3, model: 'dragon', art: 'art/dragon-fire.jpg',
       perks: [{ name: 'Ancient Scales', desc: 'Magic armor: takes 40% less Spell damage', magic: true }, { name: 'Fury', desc: '+20% attack speed', rapid: 1.2 }],
       techs: [{ id: 'dragonfire', name: 'Splitting Fire', desc: 'Fireballs split in 3 on impact. Each one bounces to its own nearest enemy 4 to 10 squares away for 70% damage (no max HP damage)', bounce: 3, bounceMin: 4, bounceMax: 10, bounceDmg: 0.7 }] },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
     // Pit Fiend: demon som kaster store ildkuler (range magic)
