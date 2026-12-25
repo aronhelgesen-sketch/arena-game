@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 11:41', title: 'Thinner card borders', items: [
+    ['Unit cards', 'The price borders are half as thick.']
+  ] },
   { v: '25.12 11:40', title: 'Card borders by price', items: [
     ['Unit cards', 'The border shows the price: gray for 100 gold, green for 200, blue for 300 and purple for 400.']
   ] },
