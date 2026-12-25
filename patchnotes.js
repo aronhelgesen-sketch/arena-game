@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 15:18', title: 'Infernal Comet', items: [
+    ['Pit Fiend', 'Infernal Comet has a 12 s cooldown instead of 10 s, and Infernals last 15 s again.']
+  ] },
   { v: '25.12 15:14', title: 'Airburst and Pit Fiend', items: [
     ['Mortars', 'Airburst now deals 3x the damage of a normal shell instead of 4x, every 8 s instead of every 5 s.'],
     ['Pit Fiend', 'Infernals last 12 s instead of 15 s. Imps still last 15 s.'],

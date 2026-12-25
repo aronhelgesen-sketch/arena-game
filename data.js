@@ -121,13 +121,13 @@ var DATA = {
       hp: 872, dmg: 56, cd: 2.0, range: 8.25, speed: 1.36, size: 1.445, radius: 0.8, model: 'pitfiend', art: 'art/pitfiend-horns.jpg',
       imps: { type: 'imp', count: 3, every: 5, max: 12, hp: 0.1125, dmg: 0.2125 },   // hp og dmg er andeler av Pit Fiendens egne, max = levende samtidig per Pit Fiend
       perks: [{ name: 'Fast Summoning', desc: '-25% cooldown on summoning Imps and Infernals', haste: 0.25 }, { name: 'Soul Drain', desc: 'The Pit Fiend, its Imps and its Infernals heal for 30% of the damage they deal', leech: 0.3 }],
-      techs: [{ id: 'infernal', name: 'Infernal Comet', desc: 'Every 10 s a green comet strikes the largest group of enemies for 6% of their max HP (radius 2.5) and leaves a strong Infernal for 12 s, which burns all enemies within 2.5 squares. The Pit Fiend no longer summons Imps',
-        noImps: true, comet: 10, cometFirst: 4, cometFall: 0.9, cometR: 2.5, cometHp: 0.06, cometReach: 14 }],   // hvert 10. s, første etter 4 s. cometHp = andel av målets max HP
+      techs: [{ id: 'infernal', name: 'Infernal Comet', desc: 'Every 12 s a green comet strikes the largest group of enemies for 6% of their max HP (radius 2.5) and leaves a strong Infernal for 15 s, which burns all enemies within 2.5 squares. The Pit Fiend no longer summons Imps',
+        noImps: true, comet: 12, cometFirst: 4, cometFall: 0.9, cometR: 2.5, cometHp: 0.06, cometReach: 14 }],   // hvert 12. s (Aron 25.12, var 10), første etter 4 s. cometHp = andel av målets max HP
       infernal: { hp: 0.825, dmg: 0.3, burn: 0.108, burnR: 2.5 } },   // andeler av Pit Fiendens egne. burn = skade per sekund i auraen
   },
 
   // Imps og Infernals forsvinner etter så mange sekunder (Aron 25.12, varte før hele kampen)
-  summonLife: { imp: 15, infernal: 12 },
+  summonLife: { imp: 15, infernal: 15 },
   // Figurer som bare dukker opp i kamp (kan ikke kjøpes)
   summons: {
     imp: { name: 'Imp', role: 'Summoned melee', dmgType: 'Spell', armor: 'Light', cd: 1.0, range: 0.8, speed: 2.8, size: 0.7, model: 'imp' },
