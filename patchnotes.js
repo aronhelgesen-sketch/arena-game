@@ -1,6 +1,11 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 22:47', title: 'Pit Fiend: less HP, hotter summons', items: [
+    ['Pit Fiend', '25% less HP: 654 instead of 872 at level 1.'],
+    ['Pit Fiend', 'Infernal Comet deals 8% of max HP (was 6%), and the burning aura of Infernals deals 50% more damage. Infernals keep their HP.'],
+    ['Pit Fiend', 'Imps have 20% more HP: 118 instead of 98 at level 1.']
+  ] },
   { v: '25.12 19:42', title: 'Faster, weaker Infernals', items: [
     ['Pit Fiend', 'The first Infernal Comet comes as soon as an enemy is in range, then every 10 s (was 12 s).'],
     ['Pit Fiend', 'Infernals have about 20% less HP: 567 instead of 719 at level 1.'],

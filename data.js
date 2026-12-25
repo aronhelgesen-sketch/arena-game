@@ -118,12 +118,12 @@ var DATA = {
       techs: [{ id: 'dragonfire', name: 'Splitting Fire', desc: 'Fireballs split in 3 on impact. Each one bounces to its own nearest enemy 4 to 10 squares away for 70% damage (no max HP damage)', bounce: 3, bounceMin: 4, bounceMax: 10, bounceDmg: 0.7 }] },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
     // Pit Fiend: demon som kaster store ildkuler (range magic)
     pitfiend: { name: 'Pit Fiend', role: 'Ranged summoner DPS', dmgType: 'Spell', armor: 'Medium', magicArmor: true, cost: 400,
-      hp: 872, dmg: 56, cd: 2.0, range: 8.25, speed: 1.36, size: 1.445, radius: 0.8, model: 'pitfiend', art: 'art/pitfiend-horns.jpg',
-      imps: { type: 'imp', count: 3, every: 5, max: 12, hp: 0.1125, dmg: 0.2125 },   // hp og dmg er andeler av Pit Fiendens egne, max = levende samtidig per Pit Fiend
+      hp: 654, dmg: 56, cd: 2.0, range: 8.25, speed: 1.36, size: 1.445, radius: 0.8, model: 'pitfiend', art: 'art/pitfiend-horns.jpg',
+      imps: { type: 'imp', count: 3, every: 5, max: 12, hp: 0.18, dmg: 0.2125 },   // hp og dmg er andeler av Pit Fiendens egne, max = levende samtidig per Pit Fiend
       perks: [{ name: 'Fast Summoning', desc: '-25% cooldown on summoning Imps and Infernals', haste: 0.25 }, { name: 'Soul Drain', desc: 'The Pit Fiend, its Imps and its Infernals heal for 30% of the damage they deal', leech: 0.3 }],
-      techs: [{ id: 'infernal', name: 'Infernal Comet', desc: 'As soon as an enemy is in range, and then every 10 s, a green comet strikes the largest group of enemies for 6% of their max HP (radius 2.5) and leaves a strong Infernal for 15 s, which burns all enemies within 2.5 squares. The Pit Fiend no longer summons Imps',
-        noImps: true, comet: 10, cometFall: 0.9, cometR: 2.5, cometHp: 0.06, cometReach: 14 }],   // hvert 10. s, den første så snart en fiende er innen rekkevidde (Aron 25.12). cometHp = andel av målets max HP
-      infernal: { hp: 0.65, dmg: 0.3, burn: 0.108, burnR: 2.5 } },   // andeler av Pit Fiendens egne. burn = skade per sekund i auraen
+      techs: [{ id: 'infernal', name: 'Infernal Comet', desc: 'As soon as an enemy is in range, and then every 10 s, a green comet strikes the largest group of enemies for 8% of their max HP (radius 2.5) and leaves a strong Infernal for 15 s, which burns all enemies within 2.5 squares. The Pit Fiend no longer summons Imps',
+        noImps: true, comet: 10, cometFall: 0.9, cometR: 2.5, cometHp: 0.08, cometReach: 14 }],   // hvert 10. s, den første så snart en fiende er innen rekkevidde (Aron 25.12). cometHp = andel av målets max HP
+      infernal: { hp: 0.867, dmg: 0.3, burn: 0.162, burnR: 2.5 } },   // andeler av Pit Fiendens egne. burn = skade per sekund i auraen
   },
 
   // Imps og Infernals forsvinner etter så mange sekunder (Aron 25.12, varte før hele kampen)
