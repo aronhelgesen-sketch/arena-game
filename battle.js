@@ -326,7 +326,7 @@ Battle.prototype.reset = function () {
       var M = cardMods(A, p.type);        // bonuser fra kort
       var P = perkOf(p) || {};            // effekten som ble valgt på level 4
       M.hp *= P.hp || 1; M.speed *= P.speed || 1; M.rapid *= P.rapid || 1; M.splash *= P.splash || 1;
-      T.dmgMult = (T.dmgMult || 1) * (P.dmg || 1); T.rangeMult = (T.rangeMult || 1) * (P.range || 1); T.lifesteal = P.leech || 0; T.vsFlying = P.air || 1; if (T.comet) T.comet -= P.haste || 0;
+      T.dmgMult = (T.dmgMult || 1) * (P.dmg || 1); T.rangeMult = (T.rangeMult || 1) * (P.range || 1); T.lifesteal = P.leech || 0; T.vsFlying = P.air || 1; if (T.comet) T.comet *= 1 - (P.haste || 0);
       T.thorns = T.thorns || d.thorns || P.thorns || 0; T.projectileResist = 1 - (1 - (T.projectileResist || 0)) * (1 - (P.resist || 0));
       if (T.airburstR) T.airburstR *= M.splash; if (T.cometR) T.cometR *= M.splash; if (T.sunder) T.sunder *= M.splash;   // Big Blast gjelder også Airburst, Infernal Comet og Sunder Armor (Aron 24.12), T er en kopi
       for (var k = 0; k < n; k++) {
@@ -336,7 +336,7 @@ Battle.prototype.reset = function () {
           id: 'a' + ai + '_' + p.id + '_' + k, owner: ai, side: A.side, team: A.side === 0 ? 'u' : 'e',
           pid: p.id, place: p, type: p.type, def: d, level: p.level, growth: p.growth || 0, fresh: p.round,
           x: c.x, z: c.z, hx: c.x, hz: c.z,
-          hp: hp, maxHp: hp, dmg: s.dmg / pack * (T.dmgMult || 1), cd: s.cd / (T.rapid || 1) / M.rapid, range: s.range * (T.rangeMult || 1), heal: s.heal * (P.heal || 1), regen: P.regen || 0, magic: !!P.magic, tech: T, sunderT: 0, tauntT: 0, tauntBy: null, roarT: 0, guardT: 0, airT: 1.5 + k * 0.3, beamT: T.beam ? T.beamFirst : 0, impEvery: d.imps ? d.imps.every - (P.haste || 0) : 0, impT: d.imps ? d.imps.every - (P.haste || 0) : 0, less: P.less || 0, imps: 0, cometT: T.comet ? T.cometFirst : 0, burnT: 0, stealthT: 0, faded: false, shattered: false, share: d.splits ? 0.5 : 1,
+          hp: hp, maxHp: hp, dmg: s.dmg / pack * (T.dmgMult || 1), cd: s.cd / (T.rapid || 1) / M.rapid, range: s.range * (T.rangeMult || 1), heal: s.heal * (P.heal || 1), regen: P.regen || 0, magic: !!P.magic, tech: T, sunderT: 0, tauntT: 0, tauntBy: null, roarT: 0, guardT: 0, airT: 1.5 + k * 0.3, beamT: T.beam ? T.beamFirst : 0, impEvery: d.imps ? d.imps.every * (1 - (P.haste || 0)) : 0, impT: d.imps ? d.imps.every * (1 - (P.haste || 0)) : 0, less: P.less || 0, imps: 0, cometT: T.comet ? T.cometFirst : 0, burnT: 0, stealthT: 0, faded: false, shattered: false, share: d.splits ? 0.5 : 1,
           speed: d.speed * M.speed, splashUp: M.splash, twin: M.twin, twinT: 0, twinAt: null, dmgType: d.dmgType, armor: d.armor, radius: d.radius || 0.35 * 1.5 * d.size * (pack > 1 ? 0.8 : 1),   // kollisjonsradius (+50 %)
           cdT: 0.2 + k * 0.07, fallen: 0, healT: 0, rootT: d.root ? 1 : 0, stun: 0, charm: 0, alive: true,
           target: null, retarget: 0, flying: !!d.flying, moving: false, curseT: 0, curseAmt: 0, hasteT: 0,
@@ -479,7 +479,7 @@ Battle.prototype.landComet = function (c) {
   var e = c.from, T = e.tech, I = e.def.infernal, d = DATA.summons.infernal;
   for (var i = 0; i < this.entities.length; i++) { var o = this.entities[i]; if (o.alive && o.side !== e.side && d2(o, c) <= T.cometR * T.cometR) this.damage(e, o, o.maxHp * T.cometHp, false, true); }
   this.birth(e, {
-    def: d, type: 'infernal', by: e, share: 0, lifeT: DATA.summonLife, x: c.x, z: c.z, radius: 0.35 * 1.5 * d.size, flying: false, tech: { lifesteal: T.lifesteal }, cdT: 0.6, burnT: 0.5, burn: e.dmg * I.burn, burnR: I.burnR,
+    def: d, type: 'infernal', by: e, share: 0, lifeT: DATA.summonLife.infernal, x: c.x, z: c.z, radius: 0.35 * 1.5 * d.size, flying: false, tech: { lifesteal: T.lifesteal }, cdT: 0.6, burnT: 0.5, burn: e.dmg * I.burn, burnR: I.burnR,
     hp: Math.round(e.maxHp * I.hp), dmg: e.dmg * I.dmg, cd: d.cd, range: d.range, speed: d.speed, armor: d.armor, dmgType: d.dmgType
   }, 'infernal');
 };
@@ -685,12 +685,12 @@ Battle.prototype.step = function (dt) {
     // Pit Fiend: slipper løs Imps med jevne mellomrom
     if (e.def.imps && !e.tech.noImps) {   // oppgradert Pit Fiend (Infernal Comet) kaller ikke lenger på Imps (Aron 25.12)
       e.impT -= dt;
-      if (e.impT <= 0) {
+      if (e.impT <= 0 && e.imps < e.def.imps.max) {   // er det fullt, venter den til neste Imp er borte
         var I = e.def.imps, idef = DATA.summons[I.type]; e.impT += e.impEvery;
         for (var im = 0; im < I.count && e.imps < I.max; im++) {
           var ia = e.face + (im - (I.count - 1) / 2) * 0.9, idmg = e.dmg * I.dmg; e.imps++;
           this.birth(e, {
-            def: idef, type: I.type, by: e, share: 0, lifeT: DATA.summonLife, x: e.x + Math.sin(ia) * (e.radius + 0.5), z: e.z + Math.cos(ia) * (e.radius + 0.5), radius: 0.35 * 1.5 * idef.size, flying: false,
+            def: idef, type: I.type, by: e, share: 0, lifeT: DATA.summonLife.imp, x: e.x + Math.sin(ia) * (e.radius + 0.5), z: e.z + Math.cos(ia) * (e.radius + 0.5), radius: 0.35 * 1.5 * idef.size, flying: false,
             hp: Math.round(e.maxHp * I.hp), dmg: idmg, cd: idef.cd, range: idef.range, speed: idef.speed, armor: idef.armor, dmgType: idef.dmgType, cdT: 0.3 + im * 0.1, tech: { lifesteal: e.tech.lifesteal }
           }, 'imp');
         }

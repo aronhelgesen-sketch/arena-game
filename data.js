@@ -59,7 +59,7 @@ var DATA = {
     mortar: { name: 'Mortars', role: 'Ranged AoE DPS', dmgType: 'Physical', armor: 'Medium', cost: 200,
       hp: 180, dmg: 17, cd: 3.0, burst: 3, burstGap: 0.25, range: 9, speed: 1.6, size: 0.95, splash: 1.5, groundOnly: true, model: 'mortar', art: 'art/mortar-shell2.jpg',
       perks: [{ name: 'Heavy Shells', desc: 'Shells hit a 30% larger radius', splash: 1.3 }, { name: 'Fast Loading', desc: '+25% attack speed', rapid: 1.25 }],
-      techs: [{ id: 'airburst', name: 'Airburst', desc: 'Every 5 s each mortar also fires a powerful shell at a flying enemy (4x the damage of a normal shell). It hits all flying enemies within 3 squares and has double range', airburst: 4, airburstR: 3, airburstRange: 2, airburstCd: 5 }] },
+      techs: [{ id: 'airburst', name: 'Airburst', desc: 'Every 8 s each mortar also fires a powerful shell at a flying enemy (3x the damage of a normal shell). It hits all flying enemies within 3 squares and has double range', airburst: 3, airburstR: 3, airburstRange: 2, airburstCd: 8 }] },
     priest: { name: 'Field Priest', role: 'Healer', dmgType: 'Spell', armor: 'Light', cost: 100, xpMult: 1.5,
       hp: 150, dmg: 22.5, cd: 1.33, range: 6, speed: 2.0, size: 0.75, heal: 44.4, healCd: 2.08, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg',
       perks: [{ name: 'Greater Healing', desc: 'Heals 50% more', heal: 1.5 }, { name: 'Holy Wrath', desc: '+100% damage', dmg: 2 }],
@@ -120,14 +120,14 @@ var DATA = {
     pitfiend: { name: 'Pit Fiend', role: 'Ranged summoner DPS', dmgType: 'Spell', armor: 'Medium', magicArmor: true, cost: 400,
       hp: 872, dmg: 56, cd: 2.0, range: 8.25, speed: 1.36, size: 1.445, radius: 0.8, model: 'pitfiend', art: 'art/pitfiend-horns.jpg',
       imps: { type: 'imp', count: 3, every: 5, max: 12, hp: 0.1125, dmg: 0.2125 },   // hp og dmg er andeler av Pit Fiendens egne, max = levende samtidig per Pit Fiend
-      perks: [{ name: 'Fast Summoning', desc: 'Imps and Infernals come 2 s sooner each time', haste: 2 }, { name: 'Soul Drain', desc: 'The Pit Fiend, its Imps and its Infernals heal for 30% of the damage they deal', leech: 0.3 }],
-      techs: [{ id: 'infernal', name: 'Infernal Comet', desc: 'Every 10 s a green comet strikes the largest group of enemies for 6% of their max HP (radius 2.5) and leaves a strong Infernal for 15 s, which burns all enemies within 2.5 squares. The Pit Fiend no longer summons Imps',
+      perks: [{ name: 'Fast Summoning', desc: '-25% cooldown on summoning Imps and Infernals', haste: 0.25 }, { name: 'Soul Drain', desc: 'The Pit Fiend, its Imps and its Infernals heal for 30% of the damage they deal', leech: 0.3 }],
+      techs: [{ id: 'infernal', name: 'Infernal Comet', desc: 'Every 10 s a green comet strikes the largest group of enemies for 6% of their max HP (radius 2.5) and leaves a strong Infernal for 12 s, which burns all enemies within 2.5 squares. The Pit Fiend no longer summons Imps',
         noImps: true, comet: 10, cometFirst: 4, cometFall: 0.9, cometR: 2.5, cometHp: 0.06, cometReach: 14 }],   // hvert 10. s, første etter 4 s. cometHp = andel av målets max HP
       infernal: { hp: 0.825, dmg: 0.3, burn: 0.108, burnR: 2.5 } },   // andeler av Pit Fiendens egne. burn = skade per sekund i auraen
   },
 
   // Imps og Infernals forsvinner etter så mange sekunder (Aron 25.12, varte før hele kampen)
-  summonLife: 15,
+  summonLife: { imp: 15, infernal: 12 },
   // Figurer som bare dukker opp i kamp (kan ikke kjøpes)
   summons: {
     imp: { name: 'Imp', role: 'Summoned melee', dmgType: 'Spell', armor: 'Light', cd: 1.0, range: 0.8, speed: 2.8, size: 0.7, model: 'imp' },

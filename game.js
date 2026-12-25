@@ -3032,7 +3032,7 @@ function unitStats(id) {
     ['Attacks every', n(d.cd) + ' s'], ['Range', d.range >= 2 ? (d.minRange ? d.minRange + '–' : '') + n(d.range) + ' squares' : 'Melee'], ['Move speed', n(d.speed)]];
   if (d.splash) L.push(['Area radius', n(d.splash) + ' squares']);
   if (d.heal) L.push(['Heals', n(d.heal) + ' every ' + n(d.healCd) + ' s']);
-  if (d.imps) L.push(['Summons', `${d.imps.count} Imps every ${d.imps.every} s, for ${DATA.summonLife} s each`]);
+  if (d.imps) L.push(['Summons', `${d.imps.count} Imps every ${d.imps.every} s, for ${DATA.summonLife.imp} s each`]);
   return L;
 }
 function openUnits() {
