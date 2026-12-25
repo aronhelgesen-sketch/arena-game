@@ -677,33 +677,23 @@ function makeIcon(type) {
 }
 ['Slashing', 'Piercing', 'Spell', 'Physical'].forEach(t => iconTex[t] = makeIcon(t));
 
-// ---------- Militære ranks ----------
-// Vinkler for menige og sersjanter, stjerner for offiserer, stjerne i laurbærkrans for general (Aron 23.12, erstatter gule prikker).
-const RANKS = ['', 'Recruit', 'Private', 'Corporal', 'Sergeant', 'Master Sergeant', 'Lieutenant', 'Captain', 'Major', 'General'];
-const rankArt = [], rankMats = [];
+// ---------- Levels: én liten gul stjerne per level (Aron 25.12, erstatter militære ranks) ----------
+const rankArt = [], rankMats = [], STAR_GAP = 0.84;   // avstand mellom stjernene, som andel av bredden på én
+const starsWide = n => 1 + (n - 1) * STAR_GAP;
 function rankCanvas(level) {
   if (rankArt[level]) return rankArt[level];
-  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), P = new Path2D();
-  const chevron = y => { P.moveTo(64, y); P.lineTo(108, y + 27); P.lineTo(108, y + 43); P.lineTo(64, y + 16); P.lineTo(20, y + 43); P.lineTo(20, y + 27); P.closePath(); };
-  const star = (cx, cy, r) => { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.43 : r; P[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * q, cy + Math.sin(a) * q); } P.closePath(); };
-  if (level <= 4) { const n = level - 1, y0 = 64 - (43 + (n - 1) * 25) / 2; for (let i = 0; i < n; i++) chevron(y0 + i * 25); }
-  else if (level === 5) { star(64, 27, 22); for (let i = 0; i < 3; i++) chevron(38 + i * 22); }
-  else if (level === 6) star(64, 68, 44);
-  else if (level === 7) { star(35, 66, 31); star(93, 66, 31); }
-  else if (level === 8) { star(64, 36, 30); star(33, 88, 30); star(95, 88, 30); }
-  else {
-    star(64, 58, 34);
-    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const a = Math.PI / 2 - s * (0.28 + i * 0.36), e = new Path2D(); e.ellipse(0, 0, 13, 6, 0, 0, 7); P.addPath(e, new DOMMatrix().translate(64 + Math.cos(a) * 51, 62 + Math.sin(a) * 51).rotate(a * 180 / Math.PI - s * 62)); }
+  const S = 64, c = document.createElement('canvas'); c.width = Math.ceil(S * starsWide(level)); c.height = S; const x = c.getContext('2d');
+  x.fillStyle = '#ffe31a';
+  for (let k = 0; k < level; k++) {
+    x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 12.5 : 29; x.lineTo(S / 2 + k * S * STAR_GAP + Math.cos(a) * q, S / 2 + 2 + Math.sin(a) * q); } x.fill();
   }
-  x.translate(5, 5); x.scale(0.92, 0.92); 
-  x.fillStyle = '#ffe31a'; x.fill(P);
   return rankArt[level] = c;
 }
 function rankMat(level) {
   if (!rankMats[level]) { const t = new THREE.CanvasTexture(rankCanvas(level)); t.encoding = THREE.sRGBEncoding; rankMats[level] = new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }); }
   return rankMats[level];
 }
-const rankImg = level => level > 1 ? `<img class="rk" alt="" src="${rankCanvas(level).toDataURL()}">` : '';
+const rankImg = level => `<img class="rk" alt="" src="${rankCanvas(level).toDataURL()}">`;
 function textSprite(txt, color) {
   const c = document.createElement('canvas'); c.width = 128; c.height = 64;
   const x = c.getContext('2d');
@@ -1462,10 +1452,10 @@ function createMesh(e) {
   fg.position.z = 0.001; hb.add(bg, fg); const len = Math.max(0.28, Math.min(2.6, 0.033 * Math.sqrt(e.maxHp))); hb.scale.x = len; edge.scale.x = 1 + 0.056 / len;   // lengden følger maks HP (kvadratrot, så en Ogre ikke får en bar som er 20 ganger så lang som en Rangers)
   root.add(hb);
   root.userData.hb = hb; root.userData.fg = fg;
-  // Militært rank-merke rett til venstre for HP-baren (Aron 23.12). Det flyttes via center, så venstre er venstre på skjermen uansett kameraside. Vises også når baren er skjult.
-  if (e.level > 1 && DATA.units[e.type]) {   // Imps og Infernal arver rank, men er ikke egne units og har ikke merke
-    const rs = new THREE.Sprite(rankMat(e.level)), q = figures(e.type) > 1 ? 0.42 : 0.6;
-    rs.scale.setScalar(q); rs.position.copy(hb.position); rs.center.set(0.5 + (len / 2 + 0.03 + q * 0.42) / q, 0.5); rs.renderOrder = 10; root.add(rs); root.userData.rankUp = q / 2; }
+  // Én liten gul stjerne per level, midt over HP-baren (Aron 25.12): til venstre for den ville tre stjerner stått over figuren ved siden av. Vises også når baren er skjult.
+  if (e.level > 0 && DATA.units[e.type]) {   // Imps og Infernal arver level, men er ikke egne units og har ikke stjerner
+    const q = figures(e.type) > 1 ? 0.3 : 0.46, w = q * starsWide(e.level), rs = new THREE.Sprite(rankMat(e.level));
+    rs.scale.set(w, q, 1); rs.position.copy(hb.position); rs.center.set(0.5, -0.22); rs.renderOrder = 10; root.add(rs); root.userData.rankUp = q; }
   if (e.shield > 0) {
     const bub = new THREE.Mesh(bubbleGeo, new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.28, depthWrite: false }));
     bub.position.y = 0.45; bub.scale.setScalar(scale); root.add(bub); root.userData.bub = bub;
@@ -1605,7 +1595,7 @@ function syncMeshes(dt, t) {
       m.userData.ring.material.color.setHex(e.charm > 0 ? COLORS.charm : mine(e) ? (own(e) && G.selPid === e.pid ? 0xf2c14e : own(e) ? COLORS.you : 0x7fd0c0) : COLORS.foe);
       m.userData.ring.visible = SHOW_RINGS || (own(e) && G.selPid === e.pid);   // uten ringer: bare squaden du har valgt er markert
       if (m.userData.bub) m.userData.bub.visible = e.shield > 0 && e.alive;
-      // Blinker gull når squaden har nok XP til å ranke opp etter kampen
+      // Blinker gull når squaden har nok XP til å gå opp et level
       const lvl = e.place && e.alive && own(e) && G.phase === 'deploy' && rankReady(e.place) && e.place.calm !== G.round;   // aldri i kamp, og ikke mer den runden når squaden nettopp fikk Upgrade (Aron 23.12)
       if (lvl) { const f = 0.5 + 0.5 * Math.sin(t * 8); m.userData.ring.material.color.setHex(f > 0.5 ? 0xffd24a : 0xfff2b0); m.userData.ring.scale.setScalar((e.def ? e.def.size : 1) * VIS * (1.1 + f * 0.35)); }
       else if (m.userData.glowOn) m.userData.ring.scale.setScalar((e.def ? e.def.size : 1) * VIS);
@@ -2388,9 +2378,6 @@ function spawnFx(li, ev) {
   } else if (ev.k === 'pounce') {
     // Execution: øksa slås ned i målet, med støv der figuren lander
     const y = ev.to.flying ? AIRY : 0.8; hitSparks(ev.x, y, ev.z, 0xffffff, 'Physical'); burst(ev.x, y, ev.z, 0xe6eaf0, 14, 4, 0.4, 0.16); burst(ev.x, 0.1, ev.z, 0x9a8a74, 16, 2.8, 0.8, 0.5, 1, false);
-  } else if (ev.k === 'leech') {
-    // røde dråper som trekkes fra offeret til Berserkeren
-    for (let k = many(7); k > 0; k--) { const L = rnd(0.3, 0.5), x = ev.from.x + rnd(-0.2, 0.2), y = rnd(0.5, 1), z = ev.from.z + rnd(-0.2, 0.2); SPARKS.add(x, y, z, (ev.to.x - x) / L, (1 - y) / L, (ev.to.z - z) / L, L, rnd(0.12, 0.22), 0xff4030, 0xa00810, 0, 0.95); }
   } else if (ev.k === 'airburst') {
     flakShell(ev);
   } else if (ev.k === 'death') {
@@ -2746,15 +2733,16 @@ function renderSel() {
   const box = $('sel'), me = ME();
   const p = me && me.placed.find(q => q.id === G.selPid);
   if (!p || (G.phase !== 'deploy' && G.phase !== 'battle')) { box.style.display = 'none'; rangeRing.visible = !!(G.sel && hover.visible); return; }
-  const d = DATA.units[p.type], s = rankStats(p.type, p.level, p.growth), up = squadUpCost(p.type, p.level), ready = rankReady(p), n = squadSize(p.type) * (d.pack || 1);
+  const d = DATA.units[p.type], s = rankStats(p.type, p.level, p.growth), up = squadUpCost(p.type, p.level), ready = rankReady(p), perk = perkOf(p), n = squadSize(p.type) * (d.pack || 1);
   const fmt = v => Math.round(v || 0).toLocaleString('en-US'), wl = G.phase === 'battle' ? 'this battle' : 'last battle';
   const grow = d.grow ? ` · Growth +${Math.round(d.grow * (p.growth || 0) * 100)}%` : '';
   const stats = `<div class="kills"><div><span>Damage dealt</span><b>${fmt(p.dmgDone)}</b><small>${fmt(p.waveDmg)} ${wl}</small></div>
     <div><span>Kills</span><b>${fmt(p.kills)}</b><small>${fmt(p.waveKills)} ${wl}</small></div></div>`;
   box.style.display = 'block';
-  const head = `<h3>${d.name}${n > 1 ? ' ×' + n : ''}</h3><div class="st">${rankImg(p.level)}Rank ${p.level}${up === null ? ' (max)' : ''}: ${RANKS[p.level]}${grow} · ${d.role}</div>
-    <div class="xp"><i style="width:${Math.min(100, (p.xp || 0) / xpNeed(p) * 100)}%"></i><span>XP ${fmt(p.xp)} / ${fmt(xpNeed(p))}${ready ? ' · ready to rank up!' : ''}</span></div>`;
-  const rng = rangeWith(p.type);
+  const head = `<h3>${d.name}${n > 1 ? ' ×' + n : ''}</h3><div class="st">${rankImg(p.level)}Level ${p.level}${up === null ? ' (max)' : ''}${grow} · ${d.role}</div>
+    ${perk ? `<div class="tech own"><div><b>${perk.name}</b><small>${perk.desc}</small></div></div>` : ''}
+    ${up === null ? '' : `<div class="xp"><i style="width:${Math.min(100, (p.xp || 0) / xpNeed(p) * 100)}%"></i><span>XP ${fmt(p.xp)} / ${fmt(xpNeed(p))}${ready ? ' · ready to level up!' : ''}</span></div>`}`;
+  const rng = +(rangeWith(p.type) * (perk && perk.range || 1)).toFixed(2);
   if (G.phase === 'battle') { box.classList.remove('moving'); box.innerHTML = head + stats; rangeRing.visible = false; return; }
   const fresh = p.round === G.round, few = c => `Need ${c - me.supply} more gold`;
   // Handlingene står øverst: hva du får, hvem det gjelder og hva det koster. Er knappen grå, står grunnen på selve knappen.
@@ -2763,15 +2751,18 @@ function renderSel() {
     const own = me.hasTech(p.type, t.id), cost = me.techCost(p.type);
     return `<div class="tech${own ? ' own' : ''}"><div><b>${t.name}</b><small>${t.desc}</small></div>` + (own ? `<div class="has">Active on all ${d.name} squads</div>`
       : act(`data-tech="${t.id}" data-ttype="${p.type}"`, me.canBuyTech(p.type, t.id), 'Upgrade', me.supply < cost ? few(cost) : `All ${d.name} squads`, cost)) + '</div>'; }).join('');
-  const rank = up === null ? '' : act('id="bUp"', ready && me.supply >= up, `Rank up to ${RANKS[p.level + 1]}`, !ready ? `Needs a full XP bar (${Math.floor((p.xp || 0) / xpNeed(p) * 100)}%)` : me.supply < up ? few(up) : '+100% HP and damage', up);
+  const wait = !ready ? `Needs a full XP bar (${Math.floor((p.xp || 0) / xpNeed(p) * 100)}%)` : me.supply < up ? few(up) : '', can = ready && me.supply >= up, last = p.level + 1 === A.maxRank && perksOf(p.type).length > 0;
+  // Til level 3 velger man én av to effekter: hver knapp både kjøper levelet og velger effekten
+  const rank = up === null ? '' : !last ? act('id="bUp"', can, 'Level up', wait || '+100% HP and damage', up)
+    : `<div class="st pick">Level 3: +100% HP and damage, and one effect.${wait ? ' ' + wait : ' Choose:'}</div>` + perksOf(p.type).map((k, i) => act(`data-perk="${i}"`, can, k.name, k.desc, up)).join('');
   const moving = G.moving === p.id, again = p.moved === G.round;
   const move = me.canMove(p, G.round) ? act('id="bMove"', true, moving ? 'Choose a new place' : again ? 'Move again' : 'Move squad', moving ? 'Tap the field, or tap here to cancel' : again ? 'Free this round' : 'Uses your Reposition') : '';
   box.classList.toggle('moving', moving);
   const train = me.canTrain(p) ? act('id="bTrain"', true, 'Train squad', 'Fills the XP bar') : '';
   if (moving) { box.innerHTML = `<div class="acts">${move}</div>`; return; }   // bare avbryt-knappen, så panelet ikke dekker banen på mobil
-  const sell = me.held.sellorder && !fresh ? act('id="bSellFull"', true, 'Sell squad', p.paid ? 'Full price and rank ups back' : 'Full price back', '+' + me.sellValue(p)) : '';
-  box.innerHTML = head + (rank || sell || move || train ? `<div class="acts">${rank}${train}${move}${sell}</div>` : '') + `<div class="chips">${unitChips(d)}</div>${stats}
-    <div class="st pf">Per figure: HP ${Math.round(s.hp / (d.pack || 1) * cardMods(me, p.type).hp)} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type))}${d.maxHpDmg ? ` + ${+(d.maxHpDmg * 100).toFixed(1)}% of the target\'s max HP` : ''}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>` + (fresh ? '<div class="row"><button id="bSell">Refund</button></div>' : '') +
+  const sell = me.held.sellorder && !fresh ? act('id="bSellFull"', true, 'Sell squad', p.paid ? 'Full price and level ups back' : 'Full price back', '+' + me.sellValue(p)) : '';
+  box.innerHTML = head + (rank || sell || move || train ? `<div class="acts">${rank}${train}${move}${sell}</div>` : '') + `<div class="chips">${unitChips(perk && perk.magic ? Object.assign({}, d, { magicArmor: true }) : d)}</div>${stats}
+    <div class="st pf">Per figure: HP ${Math.round(s.hp / (d.pack || 1) * cardMods(me, p.type).hp * (perk && perk.hp || 1))} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type) * (perk && perk.dmg || 1))}${d.maxHpDmg ? ` + ${+(d.maxHpDmg * 100).toFixed(1)}% of the target\'s max HP` : ''}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>` + (fresh ? '<div class="row"><button id="bSell">Refund</button></div>' : '') +
     (techs ? `<div class="acts up">${techs}</div>` : '');   // Upgrade nederst (Aron 23.12)
   const c = squadCenter(SIDE(), p, ME().slot);
   rangeRing.visible = true; sizeRings(p.type, rng); rangeRing.position.set(c.x, 0.05, c.z);
@@ -2790,7 +2781,7 @@ function renderFoe() {
   const box = $('foe'), e = G.foe;
   if (!e || (G.phase !== 'deploy' && G.phase !== 'battle')) { box.style.display = 'none'; return; }
   const d = e.def;
-  box.innerHTML = `<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${armorChips(d, ' armor')}${rangeChip(d, true)}</span>`;
+  box.innerHTML = `<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${armorChips(e.magic ? Object.assign({}, d, { magicArmor: true }) : d, ' armor')}${rangeChip(d, true)}</span>`;
   box.style.display = 'block';
 }
 function pickFoe(ev) {
@@ -2980,7 +2971,7 @@ function endBattle() {
   statBattle(res.winner);
   G.round++;
   if (G.armies.some(a => a.hp <= 0) || G.round >= A.maxRounds) return endMatch();
-  toast((won ? 'Battle won! ' : lost ? 'Battle lost. ' : 'Draw. ') + '+' + inc + ' gold' + (ups.length ? ' · Ready to rank up: ' + ups.map(u => DATA.units[u.p.type].name).join(', ') : ''));
+  toast((won ? 'Battle won! ' : lost ? 'Battle lost. ' : 'Draw. ') + '+' + inc + ' gold' + (ups.length ? ' · Ready to level up: ' + ups.map(u => DATA.units[u.p.type].name).join(', ') : ''));
   enterDeploy();
 }
 function endMatch() {
@@ -3133,7 +3124,7 @@ const NET = { api: null, room: null, role: null, code: null, mode: '1v1', lostT:
   else netStatus('Online play is not available in this view. Reload the page and try again.');
 })();
 const UIDX = id => allUnits().indexOf(id), UID = i => allUnits()[i];
-function packArmy(a) { return { u: a.unlocked.map(UIDX), c: a.cards.slice(), w: a.walls ? 1 : 0, t: a.techs.map(s => { const [ty, id] = s.split(':'); return [UIDX(ty), id]; }), p: a.placed.map(p => [p.id, UIDX(p.type), p.gx, p.gz, p.level, p.round, p.growth || 0, Math.round((p.xp || 0) * 1000) / 1000, p.paid || 0]) }; }
+function packArmy(a) { return { u: a.unlocked.map(UIDX), c: a.cards.slice(), w: a.walls ? 1 : 0, t: a.techs.map(s => { const [ty, id] = s.split(':'); return [UIDX(ty), id]; }), p: a.placed.map(p => [p.id, UIDX(p.type), p.gx, p.gz, p.level, p.round, p.growth || 0, Math.round((p.xp || 0) * 1000) / 1000, p.paid || 0, perkOf(p) ? p.perk : -1]) }; }
 function unpackArmy(a, d) {
   if (!d || !Array.isArray(d.p) || !Array.isArray(d.u)) return;
   const ok = i => Number.isInteger(i) && UID(i);
@@ -3145,7 +3136,7 @@ function unpackArmy(a, d) {
   const old = new Map(a.placed.map(p => [p.id, p]));   // skadetallene fra forrige runde sendes ikke, så de beholdes herfra
   a.placed = d.p.filter(q => Array.isArray(q) && ok(q[1])).slice(0, A.cols * A.rows).map(q => Object.assign({}, old.get(q[0] | 0), {
     id: q[0] | 0, type: UID(q[1]), gx: Math.max(0, Math.min(A.cols - 1, q[2] | 0)), gz: Math.max(0, Math.min(A.rows - 1, q[3] | 0)),
-    level: Math.max(1, Math.min(A.maxRank, q[4] | 0)), round: q[5] | 0, growth: Math.max(0, Math.min(5, q[6] | 0)), xp: Math.max(0, +q[7] || 0), paid: Math.max(0, q[8] | 0)
+    level: Math.max(1, Math.min(A.maxRank, q[4] | 0)), round: q[5] | 0, growth: Math.max(0, Math.min(5, q[6] | 0)), xp: Math.max(0, +q[7] || 0), paid: Math.max(0, q[8] | 0), perk: q[9] === 0 || q[9] === 1 ? q[9] : undefined   // valgt effekt på level 3
   }));
 }
 $('lName').addEventListener('change', ev => setName(ev.target.value));
@@ -3411,7 +3402,7 @@ renderer.domElement.addEventListener('pointermove', ev => {
     const c = cellAt(ev); hover.visible = !!c; if (!c) return;
     const an = anchorFor(mv.type, c), f = footprint(mv.type), p = squadCenter(SIDE(), { type: mv.type, gx: an.gx, gz: an.gz }, ME().slot);
     hover.position.set(p.x, 0.05, p.z); hover.scale.set(f.w, f.h, 1); hover.material.color.setHex(ME().roomFor(mv, an.gx, an.gz) ? 0x7fe08a : 0xe0453a);
-    rangeRing.visible = true; sizeRings(mv.type, rangeWith(mv.type)); rangeRing.position.copy(hover.position); return;
+    rangeRing.visible = true; sizeRings(mv.type, rangeWith(mv.type) * ((perkOf(mv) || {}).range || 1)); rangeRing.position.copy(hover.position); return;
   }
   if (G.phase !== 'deploy' || !G.sel) { hover.visible = false; if (!G.selPid) rangeRing.visible = false; return; }
   const c = cellAt(ev);
@@ -3514,7 +3505,7 @@ document.addEventListener('change', ev => { if (ev.target.classList.contains('vo
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.classList.contains('bMute')) { toggleMute(); return; }
-  if (!['bUp', 'bSell', 'bSellFull'].includes(b.id) && !b.dataset.tech && !b.dataset.item) SND.play('click');
+  if (!['bUp', 'bSell', 'bSellFull'].includes(b.id) && !b.dataset.perk && !b.dataset.tech && !b.dataset.item) SND.play('click');
   if (b.dataset.card) {
     const me = ME(), id = b.dataset.card; if (G.ready || !me.giveCard(id, G.round)) return;
     G.battle.reset(); renderShop(); toggleUnlock(id === 'recruiter'); toast(id === 'recruiter' ? 'Choose a unit to unlock for free' : cardOf(id).name + ' chosen'); refresh(); return;
@@ -3570,11 +3561,12 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bQStop') { queueStop(); $('start').hidden = false; }
   else if (b.id === 'bQAgain') { const m = NET.queued; toMenu(); queueStart(m); }
   else if (b.id === 'bNew') toMenu();
-  else if ((b.id === 'bUp' || b.id === 'bSell' || b.id === 'bSellFull' || b.id === 'bMove' || b.id === 'bTrain' || b.dataset.tech) && G.ready) return;
+  else if ((b.id === 'bUp' || b.id === 'bSell' || b.id === 'bSellFull' || b.id === 'bMove' || b.id === 'bTrain' || b.dataset.tech || b.dataset.perk) && G.ready) return;
   else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { SND.play('upgrade'); toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); for (const p of ME().placed) if (p.type === b.dataset.ttype) p.calm = G.round; G.battle.reset(); refresh(); } }
   else if (b.id === 'bUp') { if (ME().upgrade(G.selPid)) { SND.play('rankup'); G.battle.reset(); refresh(); } }
+  else if (b.dataset.perk) { if (ME().upgrade(G.selPid, +b.dataset.perk)) { SND.play('rankup'); G.battle.reset(); refresh(); } }
   else if (b.id === 'bMove') { G.moving = G.moving === G.selPid ? null : G.selPid; hover.visible = false; if (G.moving) toast('Tap where the squad should stand'); refresh(); }
-  else if (b.id === 'bTrain') { if (ME().train(G.selPid)) { SND.play('rankup'); toast('XP bar full: ready to rank up'); refresh(); } }
+  else if (b.id === 'bTrain') { if (ME().train(G.selPid)) { SND.play('rankup'); toast('XP bar full: ready to level up'); refresh(); } }
   else if (b.id === 'bSellFull') { const v = ME().sell(G.selPid); if (v) { SND.play('coin'); G.selPid = null; G.battle.reset(); toast('Sold for ' + v + ' gold'); renderShop(); refresh(); } }
   else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v || ME().free.length || ME().deal) { SND.play('coin'); G.selPid = null; G.battle.reset(); toast(v ? 'Refunded ' + v + ' gold' : 'Taken back: place it again for free'); renderShop(); refresh(); } }
 });

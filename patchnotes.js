@@ -1,6 +1,12 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 01:10', title: 'Max 3 levels and simple stars', items: [
+    ['Levels', 'Squads can now reach level 3 instead of rank 9. Each level still adds +100% HP and damage, and costs the same as before.'],
+    ['Stars', 'One small yellow star per level replaces the rank names and badges.'],
+    ['The Pass', 'The ruins are 3 squares shorter on each side, so the opening in the middle is wider.'],
+    ['Ruins', 'This map is removed.']
+  ] },
   { v: '25.12 01:01', title: 'New map: The Pass', items: [['The Pass', 'Ruins stand on both sides, so ground units meet in the opening in the middle. Flying units and shots go over the ruins.']] },
   { v: '25.12 00:49', title: 'Ruins and a new map: River', items: [
     ['Ruins', 'The original map now has a ruined wall in the middle. Ground units walk around it. Flying units and shots go over.'],

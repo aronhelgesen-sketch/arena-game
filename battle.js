@@ -31,10 +31,12 @@ Object.keys(ARENA.tune).forEach(function (k) { Object.assign(DATA.units[k], AREN
 
 function squadSize(type) { return ARENA.squad[type] || 1; }
 function squadCost(type) { return DATA.units[type].cost; }   // cost = pris for hele squaden
-// ---------- Ranks (Mechabellum-aktig) ----------
-// Hver rank gir +100 % av Rank 1-stats (Rank 2 = 200 %, Rank 3 = 300 %).
-// Rank up i deploy koster 50 % av squadens grunnpris. Units får også XP i kamp og ranker opp av seg selv.
-ARENA.maxRank = 9;
+// ---------- Levels (Aron 25.12, het ranks før) ----------
+// Maks 3 levels. Hvert level gir +100 % av grunnstats (level 2 = 200 %, level 3 = 300 %) og koster 50 % av squadens grunnpris i deploy.
+// Klargjort, men ikke i bruk før Aron har valgt effekter: har uniten perks i data.js, velger man én av to på level 3 (lagret som p.perk = 0 eller 1).
+ARENA.maxRank = 3;
+function perksOf(type) { return DATA.units[type].perks || []; }
+function perkOf(p) { return p.level >= ARENA.maxRank && perksOf(p.type)[p.perk] || null; }
 ARENA.xpNeedMul = 4;                    // XP som trengs for neste rank = 4 x grunnpris x nåværende rank (antatt, lett å justere)
 // Rank up (Aron): squaden må først ha samlet 100 % XP i kamp. Da kan man ranke den opp i neste deploy-fase for 50 % av grunnprisen.
 // Man kan ikke kjøpe rank-ups uten XP. XP går til 0 når man ranker opp.
@@ -59,20 +61,18 @@ function startChoices() { return allUnits().filter(function (id) { return DATA.u
 function setPlayersPerSide(n) { ARENA.perSide = n; ARENA.cols = n === 2 ? ARENA.cols2v2 : ARENA.cols1v1; ARENA.width = ARENA.cols * ARENA.cell * n; }
 
 // ---------- Maps (Aron 25.12) ----------
-// ruins = den opprinnelige banen med en ruinvegg midt på, river = elv tvers over med to broer. Bakkeunits må gå rundt. Flygende units, skudd og Execution-hoppet går over.
+// pass = ruiner på begge sider med en åpning i midten, river = elv tvers over med to broer. Bakkeunits må gå rundt. Flygende units, skudd og Execution-hoppet går over.
 var MAPS = [
-  { id: 'ruins', name: 'Ruins', wall: { w: 1 / 3, d: 1.2 } },                       // muren: en tredel av bredden, 1,2 m tykk
-  { id: 'pass', name: 'The Pass', gap: { w: 1 / 3, d: 1.2 } },                       // ruiner på begge sider: åpningen i midten er en tredel av bredden (Aron 25.12)
+  { id: 'pass', name: 'The Pass', sides: { w: 1 / 3, less: 3, d: 1.2 } },            // ruiner på begge sider, hver en tredel av bredden minus 3 ruter (Aron 25.12), 1,2 m tykke
   { id: 'river', name: 'River', river: { d: 4, bridge: 4.5, at: [0.25, 0.75] } }   // elva: 4 m bred, midten av hver bro som andel av bredden
 ];
-ARENA.map = 'ruins';
+ARENA.map = 'pass';
 function mapOf(id) { return MAPS.find(function (m) { return m.id === id; }); }
 function pickMap(seed) { return MAPS[Math.floor(makeRng(seed + 77)() * MAPS.length)].id; }   // tilfeldig map, likt for alle med samme seed
 // Feltene på bakken man ikke kan gå på. Banen er lik for begge lag.
 function mapRects() {
   var m = mapOf(ARENA.map), W = ARENA.width, z = ARENA.depth / 2, out = [];
-  if (m && m.wall) out.push({ x0: W * (1 - m.wall.w) / 2, x1: W * (1 + m.wall.w) / 2, z0: z - m.wall.d / 2, z1: z + m.wall.d / 2 });
-  if (m && m.gap) [[-9, W * (1 - m.gap.w) / 2], [W * (1 + m.gap.w) / 2, W + 9]].forEach(function (q) { out.push({ x0: q[0], x1: q[1], z0: z - m.gap.d / 2, z1: z + m.gap.d / 2 }); });
+  if (m && m.sides) { var L = W * m.sides.w - m.sides.less * ARENA.cell; [[-9, L], [W - L, W + 9]].forEach(function (q) { out.push({ x0: q[0], x1: q[1], z0: z - m.sides.d / 2, z1: z + m.sides.d / 2 }); }); }
   if (m && m.river) {
     var x = -9, r = m.river;
     r.at.forEach(function (a) { out.push({ x0: x, x1: W * a - r.bridge / 2, z0: z - r.d / 2, z1: z + r.d / 2 }); x = W * a + r.bridge / 2; });
@@ -141,9 +141,9 @@ function drawCards(army, seed, round) {
 // Ting man kan kjøpe i Shop-menyen (Aron 24.12). cooldown = antall runder man må vente etter runden man kjøpte i (0 = én gang per runde, uten cooldown = så ofte man vil).
 // squad: kjøpet brukes på en squad etterpå, og ligger i Army.held til det er brukt.
 var ITEMS = [
-  { id: 'sellorder', name: 'Sell Order', price: 100, cooldown: 1, squad: true, desc: 'Sell one of your squads for its full price, plus all the gold you have spent on ranking it up' },
+  { id: 'sellorder', name: 'Sell Order', price: 100, cooldown: 1, squad: true, desc: 'Sell one of your squads for its full price, plus all the gold you have spent on leveling it up' },
   { id: 'reposition', name: 'Reposition', price: 50, squad: true, desc: 'Move one of your old squads to another place in your half' },
-  { id: 'training', name: 'Training', price: 100, cooldown: 1, squad: true, desc: 'Fill the XP bar of one squad, so you can rank it up right away' },
+  { id: 'training', name: 'Training', price: 100, cooldown: 1, squad: true, desc: 'Fill the XP bar of one squad, so you can level it up right away' },
   { id: 'walls', name: 'Reinforced Walls', price: 100, cooldown: 0, castle: 1, desc: 'Your castle has twice as much HP in the next battle' }
 ];
 function itemOf(id) { return ITEMS.find(function (q) { return q.id === id; }); }
@@ -242,9 +242,11 @@ Army.prototype.buy = function (type, gx, gz, round) {
   else if (this.deal === type) { p.deal = true; this.deal = null; }
   this.placed.push(p); return p;
 };
-Army.prototype.upgrade = function (id) {
+// perk: 0 eller 1, må velges når squaden går til level 3
+Army.prototype.upgrade = function (id, perk) {
   var p = this.placed.find(function (q) { return q.id === id; }); if (!p) return false;
   var c = squadUpCost(p.type, p.level); if (c === null || !rankReady(p) || this.supply < c) return false;
+  if (p.level + 1 === ARENA.maxRank && perksOf(p.type).length) { if (!perksOf(p.type)[perk]) return false; p.perk = perk; }
   this.supply -= c; p.level++; p.xp = 0; p.readyShown = false; p.paid = (p.paid || 0) + 1; return true;
 };
 // Bare squads kjøpt denne runden kan angres (full refusjon). Eldre squads står der de står.
@@ -321,6 +323,10 @@ Battle.prototype.reset = function () {
       var pack = d.pack || 1, n = squadSize(p.type) * pack, fp = footprint(p.type);
       var T = {}; techsOf(p.type).forEach(function (t) { if (A.hasTech(p.type, t.id)) Object.assign(T, t); });   // egenskapene fra kjøpte oppgraderinger
       var M = cardMods(A, p.type);        // bonuser fra kort
+      var P = perkOf(p) || {};            // effekten som ble valgt på level 3
+      M.hp *= P.hp || 1; M.speed *= P.speed || 1; M.rapid *= P.rapid || 1; M.splash *= P.splash || 1;
+      T.dmgMult = (T.dmgMult || 1) * (P.dmg || 1); T.rangeMult = (T.rangeMult || 1) * (P.range || 1); T.lifesteal = P.leech || 0; T.vsFlying = P.air || 1; T.moreImps = P.imps || 0;
+      T.thorns = T.thorns || d.thorns || P.thorns || 0; T.projectileResist = 1 - (1 - (T.projectileResist || 0)) * (1 - (P.resist || 0));
       if (T.airburstR) T.airburstR *= M.splash; if (T.cometR) T.cometR *= M.splash; if (T.sunder) T.sunder *= M.splash;   // Big Blast gjelder også Airburst, Infernal Comet og Sunder Armor (Aron 24.12), T er en kopi
       for (var k = 0; k < n; k++) {
         var c = cellCenter(A.side, p.gx + (k % fp.w), p.gz + Math.floor(k / fp.w) % fp.h, A.slot);
@@ -329,7 +335,7 @@ Battle.prototype.reset = function () {
           id: 'a' + ai + '_' + p.id + '_' + k, owner: ai, side: A.side, team: A.side === 0 ? 'u' : 'e',
           pid: p.id, place: p, type: p.type, def: d, level: p.level, growth: p.growth || 0, fresh: p.round,
           x: c.x, z: c.z, hx: c.x, hz: c.z,
-          hp: hp, maxHp: hp, dmg: s.dmg / pack * (T.dmgMult || 1), cd: s.cd / (T.rapid || 1) / M.rapid, range: s.range * (T.rangeMult || 1), heal: s.heal, tech: T, sunderT: 0, tauntT: 0, tauntBy: null, roarT: 0, guardT: 0, airT: 1.5 + k * 0.3, beamT: T.beam ? T.beamFirst : 0, impT: d.imps ? d.imps.every : 0, imps: 0, cometT: T.comet ? T.cometFirst : 0, burnT: 0, stealthT: 0, faded: false, shattered: false, share: d.splits ? 0.5 : 1,
+          hp: hp, maxHp: hp, dmg: s.dmg / pack * (T.dmgMult || 1), cd: s.cd / (T.rapid || 1) / M.rapid, range: s.range * (T.rangeMult || 1), heal: s.heal * (P.heal || 1), regen: P.regen || 0, magic: !!P.magic, tech: T, sunderT: 0, tauntT: 0, tauntBy: null, roarT: 0, guardT: 0, airT: 1.5 + k * 0.3, beamT: T.beam ? T.beamFirst : 0, impT: d.imps ? d.imps.every : 0, imps: 0, cometT: T.comet ? T.cometFirst : 0, burnT: 0, stealthT: 0, faded: false, shattered: false, share: d.splits ? 0.5 : 1,
           speed: d.speed * M.speed, splashUp: M.splash, twin: M.twin, twinT: 0, twinAt: null, dmgType: d.dmgType, armor: d.armor, radius: d.radius || 0.35 * 1.5 * d.size * (pack > 1 ? 0.8 : 1),   // kollisjonsradius (+50 %)
           cdT: 0.2 + k * 0.07, fallen: 0, healT: 0, rootT: d.root ? 1 : 0, stun: 0, charm: 0, alive: true,
           target: null, retarget: 0, flying: !!d.flying, moving: false, curseT: 0, curseAmt: 0, hasteT: 0,
@@ -382,6 +388,7 @@ function bestDmgVs(placed) {
 }
 // Barrier (Field Priest-tech, Aron 24.12): står stille på bakken og gir magic armor til egne units som er inni. Har uniten magic armor fra før, får den ikke mer.
 Battle.prototype.covered = function (t) {
+  if (t.magic) return true;   // magic armor fra en effekt på level 3
   for (var i = 0; i < this.barriers.length; i++) { var q = this.barriers[i]; if (q.side === t.side && d2(q, t) <= q.r * q.r) return true; }
   return false;
 };
@@ -399,7 +406,7 @@ Battle.prototype.stepBarrier = function (e, dt) {
 Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // bonus = ekstra skade som armor ikke demper
   if (!t.alive) return;
   var a = raw ? amount : amount * dmgMult(src.asSpell ? 'Spell' : src.dmgType, t.def, t.sunderT > 0, t.shattered, this.covered(t));
-  if (!raw && src.def.vsFlying && t.flying) a *= src.def.vsFlying;
+  if (!raw && t.flying) a *= (src.def.vsFlying || 1) * (src.tech && src.tech.vsFlying || 1);
   if (bonus) a += bonus;
   if (!this.castles[src.side].alive) a *= ARENA.broken.dmg;     // eget lag har mistet borgen
   if (!this.castles[t.side].alive) a *= ARENA.broken.taken;
@@ -407,15 +414,15 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   if (t.projRes && !raw && !effect && src.range >= 2) a *= 1 - t.projRes;   // Shield Wall: mindre skade fra prosjektiler (alle angrep med range 2+)
   if (t.guardT > 0) a *= 1 - t.tech.tauntGuard;   // Roar: bjørnen tåler mer mens den lokker
   // Thorns (Cinder Knight): nærkampangripere får en del av skaden tilbake
-  if (!raw && !effect && t.def.thorns && src.alive && src.range < 2) this.damage(t, src, a * (t.tech.thorns || t.def.thorns), true);
+  if (!raw && !effect && t.tech.thorns && src.alive && src.range < 2) this.damage(t, src, a * t.tech.thorns, true);
   if (t.tech.vanish && !t.faded) a = Math.min(a, Math.max(0, t.hp - t.maxHp * t.tech.vanish) || a);
   var done = Math.min(a, Math.max(0, t.hp));
   if (src.place) { src.place.dmgDone = (src.place.dmgDone || 0) + done; src.place.waveDmg = (src.place.waveDmg || 0) + done; }
   // husk hvem som har skadet målet (for XP-deling); effekter (raw) teller ikke som assist
   if (src.place && !raw && !effect) { t.hitBy = t.hitBy || []; if (t.hitBy.indexOf(src.place) < 0) t.hitBy.push(src.place); }
   t.hp -= a; t.hitT = 0.15;
-  // Bloodthirst (Berserker-tech): får igjen en del av skaden som liv
-  if (!raw && src.alive && src.tech && src.tech.lifesteal && src.hp < src.maxHp) { src.hp = Math.min(src.maxHp, src.hp + done * src.tech.lifesteal); this.events.push({ k: 'leech', from: t, to: src }); }
+  // Bloodlust, Feast og lignende (level 3): får igjen en del av skaden som liv
+  if (!raw && src.alive && src.tech && src.tech.lifesteal && src.hp < src.maxHp) { src.hp = Math.min(src.maxHp, src.hp + done * src.tech.lifesteal); }
   // Vanish (Great Eagle-tech): én gang per kamp, når HP faller til 25 %, mister alle fiender målet sitt på ørnen
   // Treffet som utløser den, kan ikke ta mer enn ned til 25 %, ellers ville store treff drept den før den rakk å forsvinne.
   if (t.tech.vanish && !t.faded && t.hp <= t.maxHp * t.tech.vanish + 0.01) {
@@ -566,7 +573,7 @@ function hitArea(dmg, r) {
 // Marksman (spread): er målet allerede dødsdømt av bolter i lufta eller gift, skyter den på den nærmeste andre fienden den når (Aron 24.12)
 Battle.prototype.dueShots = function (side, t) {   // skaden bolter i lufta kommer til å gjøre på t
   var sum = 0;
-  for (var i = 0; i < this.balls.length; i++) { var b = this.balls[i]; if (b.to === t && b.due && b.from.side === side) sum += b.due * dmgMult(b.from.dmgType, t.def, t.sunderT > 0, t.shattered); }
+  for (var i = 0; i < this.balls.length; i++) { var b = this.balls[i]; if (b.to === t && b.due && b.from.side === side) sum += b.due * (t.flying ? b.from.tech.vsFlying : 1) * dmgMult(b.from.dmgType, t.def, t.sunderT > 0, t.shattered); }
   return sum * (t.projRes ? 1 - t.projRes : 1) * (t.guardT > 0 ? 1 - t.tech.tauntGuard : 1);
 };
 function duePoison(t, cov) { return (t.poison || []).reduce(function (s, q) { return s + q.n * q.dmg * dmgMult('Spell', t.def, false, false, cov); }, 0); }
@@ -639,6 +646,7 @@ Battle.prototype.step = function (dt) {
       }
     }
     if (e.hitT) e.hitT -= dt;
+    if (e.regen && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * e.regen * dt);
     if (e.stun > 0) { e.moving = false; continue; }
     // Execution (Slayer-tech): etter et drap hopper Slayeren til fienden med lavest HP innen rekkevidde. Dreper hoppet, hopper den videre. Den står et øyeblikk (0,15 s) så hugget rekker å synes.
     if (e.leap) { this.stepLeap(e, dt); continue; }
@@ -671,8 +679,9 @@ Battle.prototype.step = function (dt) {
       e.impT -= dt;
       if (e.impT <= 0) {
         var I = e.def.imps, idef = DATA.summons[I.type]; e.impT += I.every;
-        for (var im = 0; im < I.count && e.imps < I.max; im++) {
-          var ia = e.face + (im - (I.count - 1) / 2) * 0.9, idmg = e.dmg * I.dmg; e.imps++;
+        var more = e.tech.moreImps, cnt = I.count + more, most = I.max + more * 4;   // Horde: én ekstra Imp hver gang
+        for (var im = 0; im < cnt && e.imps < most; im++) {
+          var ia = e.face + (im - (cnt - 1) / 2) * 0.9, idmg = e.dmg * I.dmg; e.imps++;
           this.birth(e, {
             def: idef, type: I.type, by: e, share: 0, x: e.x + Math.sin(ia) * (e.radius + 0.5), z: e.z + Math.cos(ia) * (e.radius + 0.5), radius: 0.35 * 1.5 * idef.size, flying: false,
             hp: Math.round(e.maxHp * I.hp), dmg: idmg, cd: idef.cd, range: idef.range, speed: idef.speed, armor: idef.armor, dmgType: idef.dmgType, cdT: 0.3 + im * 0.1, tech: {}
@@ -1077,7 +1086,7 @@ function arenaAIBasic(me, opps, round, rng) {
     // oppgrader eldre squads av og til, de som er nærmest neste rank først (billigst)
     if (me.placed.length >= 6 && rng() < 0.35) {
       var up = me.placed.filter(function (p) { var c = squadUpCost(p.type, p.level); return c !== null && rankReady(p) && c <= me.supply; });
-      if (up.length) { up.sort(function (a, b) { return a.level - b.level; }); me.upgrade(up[0].id); continue; }
+      if (up.length) { up.sort(function (a, b) { return a.level - b.level; }); me.upgrade(up[0].id, up[0].id % 2); continue; }
     }
     if (!good.length) good = ids.filter(function (id) { return id !== tank; });
     if (oppAir && rng() < 0.4) { var aa = ids.filter(antiAir); if (aa.length) good = aa; }
@@ -1107,7 +1116,7 @@ function cloneArmy(a) {
   var c = Object.create(Army.prototype);
   for (var k in a) if (Object.prototype.hasOwnProperty.call(a, k)) c[k] = a[k];
   c.unlocked = a.unlocked.slice(); c.techs = (a.techs || []).slice(); c.free = (a.free || []).slice(); c.cards = (a.cards || []).slice();
-  c.placed = a.placed.map(function (p) { return { id: p.id, type: p.type, gx: p.gx, gz: p.gz, level: p.level, round: p.round, growth: p.growth || 0, xp: p.xp || 0, paid: p.paid || 0 }; });
+  c.placed = a.placed.map(function (p) { return { id: p.id, type: p.type, gx: p.gx, gz: p.gz, level: p.level, round: p.round, growth: p.growth || 0, xp: p.xp || 0, paid: p.paid || 0, perk: p.perk }; });
   return c;
 }
 function seenArmy(a, round) { var c = cloneArmy(a); c.placed = c.placed.filter(function (p) { return p.round < round; }); return c; }
@@ -1198,9 +1207,9 @@ function* aiThink(me, opps, round, rng, allies, limit) {
       ['', guard % 2 ? 'L' : 'R'].forEach(function (f) { opts.push({ k: 'buy', id: id, flank: f }); });   // midten, eller annenhver gang venstre og høyre flanke
       techsOf(id).forEach(function (t) { if (me.canBuyTech(id, t.id) && me.placed.some(function (p) { return p.type === id; })) opts.push({ k: 'tech', id: id, t: t.id }); });
     });
-    me.placed.forEach(function (p) { var c = squadUpCost(p.type, p.level); if (c !== null && rankReady(p) && c <= me.supply) opts.push({ k: 'up', pid: p.id, cost: c }); });
-    // ikke test alle rank-ups: bare de 3 billigste
-    var ups = opts.filter(function (o) { return o.k === 'up'; }).sort(function (a, b) { return a.cost - b.cost; }).slice(3);
+    me.placed.forEach(function (p) { var c = squadUpCost(p.type, p.level); if (c !== null && rankReady(p) && c <= me.supply) (p.level + 1 === ARENA.maxRank && perksOf(p.type).length ? [0, 1] : [undefined]).forEach(function (k) { opts.push({ k: 'up', pid: p.id, cost: c, perk: k }); }); });   // til level 3: prøv begge effektene
+    // ikke test alle rank-ups: bare de 4 billigste
+    var ups = opts.filter(function (o) { return o.k === 'up'; }).sort(function (a, b) { return a.cost - b.cost; }).slice(4);
     opts = opts.filter(function (o) { return ups.indexOf(o) < 0; });
     if (!opts.length) break;
     if (aiScore.work > Math.min(ARENA.aiBudget, limit)) { fill(me); break; }   // tom for tenketid: bruk resten av gullet på det beste vi har råd til
@@ -1210,7 +1219,7 @@ function* aiThink(me, opps, round, rng, allies, limit) {
       let o = opts[io], sc = yield* test(function (c) {
         if (o.k === 'buy') return aiPlace(c, o.id, round, o.flank);
         if (o.k === 'tech') return c.buyTech(o.id, o.t);
-        return c.upgrade(o.pid);
+        return c.upgrade(o.pid, o.perk);
       });
       // en oppgradering varer resten av matchen, så den er verdt mer enn det én prøvekamp viser, særlig med mange squads av typen
       if (o.k === 'tech' && sc > -1e8) {
@@ -1221,7 +1230,7 @@ function* aiThink(me, opps, round, rng, allies, limit) {
       if (sc > bs) { bs = sc; best = o; }
     }
     if (!best) break;
-    var ok = best.k === 'buy' ? aiPlace(me, best.id, round, best.flank) : best.k === 'tech' ? me.buyTech(best.id, best.t) : me.upgrade(best.pid);
+    var ok = best.k === 'buy' ? aiPlace(me, best.id, round, best.flank) : best.k === 'tech' ? me.buyTech(best.id, best.t) : me.upgrade(best.pid, best.perk);
     if (!ok) break;
   }
   me.aiEvals = evals;
