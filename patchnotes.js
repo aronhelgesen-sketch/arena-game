@@ -1,6 +1,11 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 14:10', title: 'Shorter summons, wider bridges', items: [
+    ['Pit Fiend', 'Imps and Infernals now last 15 s instead of the whole battle.'],
+    ['River', 'Both bridges are 2 squares wider on each side.'],
+    ['Menu', 'The unit cards moved from the front page to the Units button.']
+  ] },
   { v: '25.12 13:06', title: 'Units page', items: [
     ['Units', 'New button in the menu: all units with their stats, upgrade and level 4 effects.'],
     ['Phones', 'Unit panels have a big close button. Menus and panels also close when you tap outside them.'],

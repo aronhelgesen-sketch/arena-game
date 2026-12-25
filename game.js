@@ -605,7 +605,7 @@ function buildRiver(grp, v) {
   }
   const wood = [0x5e4128, 0x6a4a2e, 0x523821, 0x70502f], bw = v.m.bridge, L = d + 1;
   for (const at of v.m.at) {
-    const x = W * at; for (const s of [-1, 0, 1]) R.add(S.box(0.2, 0.24, L, 0.02), 'matte', 0x3a281a, x + s * (bw / 2 - 0.25), -0.16, zc);
+    const x = W * at; for (const s of [-1, -0.33, 0.33, 1]) R.add(S.box(0.2, 0.24, L, 0.02), 'matte', 0x3a281a, x + s * (bw / 2 - 0.25), -0.16, zc);
     const n = Math.round(L / 0.34); for (let i = 0; i < n; i++) R.add(S.box(bw - 0.04 + (r() - 0.5) * 0.12, 0.08, L / n - 0.03, 0.012), 'matte', pick(wood), x + (r() - 0.5) * 0.05, -0.005 + (r() - 0.5) * 0.012, zc - L / 2 + (i + 0.5) * L / n, 0, (r() - 0.5) * 0.012);
     for (const s of [-1, 1]) { const X = x + s * (bw / 2 + 0.02); for (let i = 0; i < 4; i++) R.add(S.box(0.16, 0.72, 0.16, 0.02), 'matte', 0x4a3320, X, 0.3, zc - L / 2 + 0.2 + i * (L - 0.4) / 3); R.add(S.box(0.1, 0.1, L, 0.015), 'matte', 0x5e4128, X, 0.56, zc); }
   }
@@ -2589,18 +2589,6 @@ function toast(t, warn) { const m = $('msg'); m.textContent = t; m.classList.tog
 const figs = id => squadSize(id) * (DATA.units[id].pack || 1);
 const uname = id => DATA.units[id].name + (figs(id) > 1 ? ' ×' + figs(id) : '');
 
-// Startskjerm: velg første unit
-function renderStarts() {
-  // Startskjermen viser bare en oversikt over alle units. Man starter uten units og låser opp den første i spillet.
-  $('facs').innerHTML = menuUnits().map(id => {
-    const d = DATA.units[id], tag = squadCost(id) + ' gold';
-    if (d.art) return `<div class="fac info art c${squadCost(id)}" style="background-image:url('${d.art}')">
-      <span class="top"><h3>${uname(id)}</h3><p>${d.role}</p></span>
-      <span class="bot"><span class="chips">${cardChips(d)}</span><span class="tag">${tag}</span></span>${rangeBadge(d)}</div>`;
-    return `<div class="fac info c${squadCost(id)}"><span class="tag">${tag}</span><h3>${uname(id)}</h3>
-      <p>${d.role}</p><span class="chips">${cardChips(d)}</span>${rangeBadge(d)}</div>`;
-  }).join('');
-}
 // Butikken: bare opplåste units nederst. Pluss-feltet åpner hele unit-menyen der du låser opp nye (maks 6).
 function unitCard(id, me, key) {
   const d = DATA.units[id], open = me.unlocked.includes(id);
@@ -3044,6 +3032,7 @@ function unitStats(id) {
     ['Attacks every', n(d.cd) + ' s'], ['Range', d.range >= 2 ? (d.minRange ? d.minRange + '–' : '') + n(d.range) + ' squares' : 'Melee'], ['Move speed', n(d.speed)]];
   if (d.splash) L.push(['Area radius', n(d.splash) + ' squares']);
   if (d.heal) L.push(['Heals', n(d.heal) + ' every ' + n(d.healCd) + ' s']);
+  if (d.imps) L.push(['Summons', `${d.imps.count} Imps every ${d.imps.every} s, for ${DATA.summonLife} s each`]);
   return L;
 }
 function openUnits() {
@@ -3704,7 +3693,7 @@ window.__pt = (x, z) => { const v = new THREE.Vector3(x, 0, z).project(camera), 
 window.__G = G; window.__R = renderer; window.__P = [SPARKS, SMOKE]; window.__meshes = meshes; window.__NET = NET;   // hjelp for automatiske tester
 
 // ---------- Start ----------
-renderStarts(); renderMaps(); renderDmgTip(); $('ver').textContent = 'Prototype · version ' + (window.GAME_VERSION || '?');
+renderMaps(); renderDmgTip(); $('ver').textContent = 'Prototype · version ' + (window.GAME_VERSION || '?');
 $('seed').value = newSeed();
 placeCamera();
 // En liten demo bak startskjermen

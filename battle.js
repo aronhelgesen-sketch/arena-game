@@ -65,7 +65,7 @@ function setPlayersPerSide(n) { ARENA.perSide = n; ARENA.cols = n === 2 ? ARENA.
 var MAPS = [
   { id: 'open', name: 'Open Field' },                                                // den opprinnelige banen, uten hinder (Aron 25.12)
   { id: 'pass', name: 'The Pass', sides: { w: 1 / 3, less: 3, d: 1.2 } },            // ruiner på begge sider, hver en tredel av bredden minus 3 ruter (Aron 25.12), 1,2 m tykke
-  { id: 'river', name: 'River', river: { d: 4, bridge: 4.5, at: [0.25, 0.75] } }   // elva: 4 m bred, midten av hver bro som andel av bredden
+  { id: 'river', name: 'River', river: { d: 4, bridge: 8.5, at: [0.25, 0.75] } }   // elva: 4 m bred, broene 8,5 m (Aron 25.12, var 4,5), midten av hver bro som andel av bredden
 ];
 ARENA.map = 'pass';
 function mapOf(id) { return MAPS.find(function (m) { return m.id === id; }); }
@@ -469,12 +469,17 @@ Battle.prototype.birth = function (from, over, how) {
   e.maxHp = e.hp; this.born.push(e);
   this.events.push({ k: how, from: from, e: e, x: e.x, z: e.z });
 };
+// Tiden er ute for en Imp eller Infernal: den forsvinner uten at noen får drapet eller XP
+Battle.prototype.expire = function (e) {
+  e.alive = false; e.hp = 0; e.deadT = 0; if (e.type === 'imp') e.by.imps--;
+  this.events.push({ k: 'death', e: e });
+};
 // Kometen treffer: alle fiender i nedslaget mister en andel av sin egen max HP (magic armor demper), og en Infernal reiser seg av krateret
 Battle.prototype.landComet = function (c) {
   var e = c.from, T = e.tech, I = e.def.infernal, d = DATA.summons.infernal;
   for (var i = 0; i < this.entities.length; i++) { var o = this.entities[i]; if (o.alive && o.side !== e.side && d2(o, c) <= T.cometR * T.cometR) this.damage(e, o, o.maxHp * T.cometHp, false, true); }
   this.birth(e, {
-    def: d, type: 'infernal', by: e, share: 0, x: c.x, z: c.z, radius: 0.35 * 1.5 * d.size, flying: false, tech: { lifesteal: T.lifesteal }, cdT: 0.6, burnT: 0.5, burn: e.dmg * I.burn, burnR: I.burnR,
+    def: d, type: 'infernal', by: e, share: 0, lifeT: DATA.summonLife, x: c.x, z: c.z, radius: 0.35 * 1.5 * d.size, flying: false, tech: { lifesteal: T.lifesteal }, cdT: 0.6, burnT: 0.5, burn: e.dmg * I.burn, burnR: I.burnR,
     hp: Math.round(e.maxHp * I.hp), dmg: e.dmg * I.dmg, cd: d.cd, range: d.range, speed: d.speed, armor: d.armor, dmgType: d.dmgType
   }, 'infernal');
 };
@@ -626,6 +631,7 @@ Battle.prototype.step = function (dt) {
     var e = ents[i];
     if (!e.alive) { e.deadT = (e.deadT || 0) + dt; continue; }
     e.cdT -= dt; e.stun -= dt; e.atk -= dt; e.retarget -= dt; e.curseT -= dt; e.hasteT -= dt; e.sunderT -= dt; e.tauntT -= dt; e.roarT -= dt; e.guardT -= dt; e.stealthT -= dt; if (e.ghostT > 0) e.ghostT -= dt;
+    if (e.lifeT && (e.lifeT -= dt) <= 0) { this.expire(e); continue; }
     // Blood Singer: ofrer egen HP for raskere angrep hos naboer
     if (e.def.aura) {
       var gave = false, ar = e.def.aura;
@@ -684,7 +690,7 @@ Battle.prototype.step = function (dt) {
         for (var im = 0; im < I.count && e.imps < I.max; im++) {
           var ia = e.face + (im - (I.count - 1) / 2) * 0.9, idmg = e.dmg * I.dmg; e.imps++;
           this.birth(e, {
-            def: idef, type: I.type, by: e, share: 0, x: e.x + Math.sin(ia) * (e.radius + 0.5), z: e.z + Math.cos(ia) * (e.radius + 0.5), radius: 0.35 * 1.5 * idef.size, flying: false,
+            def: idef, type: I.type, by: e, share: 0, lifeT: DATA.summonLife, x: e.x + Math.sin(ia) * (e.radius + 0.5), z: e.z + Math.cos(ia) * (e.radius + 0.5), radius: 0.35 * 1.5 * idef.size, flying: false,
             hp: Math.round(e.maxHp * I.hp), dmg: idmg, cd: idef.cd, range: idef.range, speed: idef.speed, armor: idef.armor, dmgType: idef.dmgType, cdT: 0.3 + im * 0.1, tech: { lifesteal: e.tech.lifesteal }
           }, 'imp');
         }
