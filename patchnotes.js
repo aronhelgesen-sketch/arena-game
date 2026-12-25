@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 02:06', title: 'Stronger Dragon and Soul Drain', items: [
+    ['Dragon', 'Each attack now deals 4% of the target\'s max HP on top of its damage (was 2%).'],
+    ['Pit Fiend', 'Soul Drain (level 3): Imps and Infernals now also heal for 30% of the damage they deal.']
+  ] },
   { v: '25.12 01:50', title: 'Choose an effect at level 3', items: [
     ['Level 3', 'When a squad reaches level 3, you choose one of two effects for it. Every unit has its own two.'],
     ['Pit Fiend', 'With Infernal Comet it no longer summons Imps, but the Infernal is three times as strong.']

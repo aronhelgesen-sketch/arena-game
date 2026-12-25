@@ -473,7 +473,7 @@ Battle.prototype.landComet = function (c) {
   var e = c.from, T = e.tech, I = e.def.infernal, d = DATA.summons.infernal;
   for (var i = 0; i < this.entities.length; i++) { var o = this.entities[i]; if (o.alive && o.side !== e.side && d2(o, c) <= T.cometR * T.cometR) this.damage(e, o, o.maxHp * T.cometHp, false, true); }
   this.birth(e, {
-    def: d, type: 'infernal', by: e, share: 0, x: c.x, z: c.z, radius: 0.35 * 1.5 * d.size, flying: false, tech: {}, cdT: 0.6, burnT: 0.5, burn: e.dmg * I.burn, burnR: I.burnR,
+    def: d, type: 'infernal', by: e, share: 0, x: c.x, z: c.z, radius: 0.35 * 1.5 * d.size, flying: false, tech: { lifesteal: T.lifesteal }, cdT: 0.6, burnT: 0.5, burn: e.dmg * I.burn, burnR: I.burnR,
     hp: Math.round(e.maxHp * I.hp), dmg: e.dmg * I.dmg, cd: d.cd, range: d.range, speed: d.speed, armor: d.armor, dmgType: d.dmgType
   }, 'infernal');
 };
@@ -684,7 +684,7 @@ Battle.prototype.step = function (dt) {
           var ia = e.face + (im - (I.count - 1) / 2) * 0.9, idmg = e.dmg * I.dmg; e.imps++;
           this.birth(e, {
             def: idef, type: I.type, by: e, share: 0, x: e.x + Math.sin(ia) * (e.radius + 0.5), z: e.z + Math.cos(ia) * (e.radius + 0.5), radius: 0.35 * 1.5 * idef.size, flying: false,
-            hp: Math.round(e.maxHp * I.hp), dmg: idmg, cd: idef.cd, range: idef.range, speed: idef.speed, armor: idef.armor, dmgType: idef.dmgType, cdT: 0.3 + im * 0.1, tech: {}
+            hp: Math.round(e.maxHp * I.hp), dmg: idmg, cd: idef.cd, range: idef.range, speed: idef.speed, armor: idef.armor, dmgType: idef.dmgType, cdT: 0.3 + im * 0.1, tech: { lifesteal: e.tech.lifesteal }
           }, 'imp');
         }
       }
