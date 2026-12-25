@@ -572,9 +572,10 @@ function buildField(grp) {
 // ---------- Hindringer på banen (Aron 25.12). Hvor de står, bestemmes av mapRects i battle.js ----------
 const RUIN = { stone: [0x5e5a52, 0x6a655b, 0x534f48, 0x747064], moss: [0x3f5228, 0x4c6030], dark: 0x35322d };
 // Ruinvegg: murte steiner i ujevn høyde, lavest der den er rast, med nedfalte blokker og mose
-function buildRuin(grp, q) {
-  const { Rig, shapes: S } = window.ArenaModels, R = new Rig(), r = makeRng(404), w = q.x1 - q.x0, cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, d = q.z1 - q.z0, pick = L => L[Math.floor(r() * L.length)];
-  const H = 0.34, top = x => { const u = x / w; return 0.5 + 1.15 * Math.max(0, 1 - Math.pow(Math.abs(u - 0.5) * 2, 3)) * (0.62 + 0.38 * Math.sin(u * 17 + 1)) + (Math.abs(u - 0.64) < 0.07 ? -0.55 : 0); };
+function buildRuin(grp, q0) {
+  const q = { ...q0, x0: Math.max(-0.95, q0.x0), x1: Math.min(W + 0.95, q0.x1) }, edge = q0.x0 < 0 ? -1 : q0.x1 > W ? 1 : 0;   // edge: enden som står inntil sidemuren, er ikke rast
+  const { Rig, shapes: S } = window.ArenaModels, R = new Rig(), r = makeRng(404 + edge), w = q.x1 - q.x0, cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, d = q.z1 - q.z0, pick = L => L[Math.floor(r() * L.length)];
+  const H = 0.34, top = x => { const u = edge ? 0.5 + (edge < 0 ? x / w : 1 - x / w) / 2 : x / w; return 0.5 + 1.15 * Math.max(0, 1 - Math.pow(Math.abs(u - 0.5) * 2, 3)) * (0.62 + 0.38 * Math.sin(u * 17 + 1)) + (Math.abs(u - 0.64) < 0.07 ? -0.55 : 0); };
   R.add(S.box(w, 0.12, d, 0.02), 'matte', RUIN.dark, 0, 0.05, 0);
   for (let c = 0; c < 6; c++) for (let x = c % 2 ? -0.3 : 0; x < w - 0.05;) {
     const l = Math.min(w - x, 0.62 + r() * 0.5), a = Math.max(0, x), b = x + l; x = b; if (b - a < 0.2) continue;
@@ -583,7 +584,7 @@ function buildRuin(grp, q) {
     if (r() < 0.3) R.add(S.ball(0.13, 7, 5), 'matte', pick(RUIN.moss), m - w / 2, y + H, (r() - 0.5) * dd * 0.8, 0, r() * 3, 0, 1.3 + r(), 0.3, 1);
   }
   // to knekte søyler i endene, og steiner som har rast ned langs foten
-  for (const s of [-1, 1]) { const X = s * (w / 2 - 0.42), h = s < 0 ? 1.5 : 0.95; R.add(S.box(0.84, 0.2, 0.98, 0.04), 'matte', RUIN.stone[2], X, 0.12, 0).add(S.cyl(0.32, 0.36, h, 12), 'matte', RUIN.stone[1], X, 0.2 + h / 2, 0).add(S.rock(0.31, 4 + s, 0), 'matte', RUIN.stone[3], X, 0.2 + h, 0, 0, 0, 0, 1, 0.45, 1); }
+  for (const s of [-1, 1]) { if (s === edge) continue; const X = s * (w / 2 - 0.42), h = edge ? 1.5 : s < 0 ? 1.5 : 0.95; R.add(S.box(0.84, 0.2, 0.98, 0.04), 'matte', RUIN.stone[2], X, 0.12, 0).add(S.cyl(0.32, 0.36, h, 12), 'matte', RUIN.stone[1], X, 0.2 + h / 2, 0).add(S.rock(0.31, 4 + s, 0), 'matte', RUIN.stone[3], X, 0.2 + h, 0, 0, 0, 0, 1, 0.45, 1); }
   for (let i = 0; i < w * 3; i++) { const k = 0.07 + r() * 0.13; R.add(S.rock(k, i, 0), 'matte', pick(RUIN.stone), (r() - 0.5) * (w - 0.3), k * 0.5, (r() < 0.5 ? -1 : 1) * (d / 2 - 0.12 + r() * 0.12), r(), r() * 3, 0); }
   const g = R.bake().instance().root; g.position.set(cx, 0, cz); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); grp.add(g);
 }

@@ -62,6 +62,7 @@ function setPlayersPerSide(n) { ARENA.perSide = n; ARENA.cols = n === 2 ? ARENA.
 // ruins = den opprinnelige banen med en ruinvegg midt på, river = elv tvers over med to broer. Bakkeunits må gå rundt. Flygende units, skudd og Execution-hoppet går over.
 var MAPS = [
   { id: 'ruins', name: 'Ruins', wall: { w: 1 / 3, d: 1.2 } },                       // muren: en tredel av bredden, 1,2 m tykk
+  { id: 'pass', name: 'The Pass', gap: { w: 1 / 3, d: 1.2 } },                       // ruiner på begge sider: åpningen i midten er en tredel av bredden (Aron 25.12)
   { id: 'river', name: 'River', river: { d: 4, bridge: 4.5, at: [0.25, 0.75] } }   // elva: 4 m bred, midten av hver bro som andel av bredden
 ];
 ARENA.map = 'ruins';
@@ -71,6 +72,7 @@ function pickMap(seed) { return MAPS[Math.floor(makeRng(seed + 77)() * MAPS.leng
 function mapRects() {
   var m = mapOf(ARENA.map), W = ARENA.width, z = ARENA.depth / 2, out = [];
   if (m && m.wall) out.push({ x0: W * (1 - m.wall.w) / 2, x1: W * (1 + m.wall.w) / 2, z0: z - m.wall.d / 2, z1: z + m.wall.d / 2 });
+  if (m && m.gap) [[-9, W * (1 - m.gap.w) / 2], [W * (1 + m.gap.w) / 2, W + 9]].forEach(function (q) { out.push({ x0: q[0], x1: q[1], z0: z - m.gap.d / 2, z1: z + m.gap.d / 2 }); });
   if (m && m.river) {
     var x = -9, r = m.river;
     r.at.forEach(function (a) { out.push({ x0: x, x1: W * a - r.bridge / 2, z0: z - r.d / 2, z1: z + r.d / 2 }); x = W * a + r.bridge / 2; });
