@@ -48,7 +48,7 @@ var DATA = {
   units: {
     shieldbearer: { name: 'Shieldbearer', role: 'Tank', dmgType: 'Physical', armor: 'Heavy', cost: 100, xpMult: 1.5,
       hp: 183, dmg: 7.5, cd: 1.0, range: 0.9, speed: 2.2, size: 1.1, model: 'shieldbearer', art: 'art/shieldbearer-steel.jpg',   // art = splash art på kortet (kvadratisk bilde i mappen art/)
-      // perks = effektene man velger mellom på level 3 (Aron 25.12), regnes ut i Battle.reset.
+      // perks = effektene man velger mellom på level 4 (Aron 25.12), regnes ut i Battle.reset.
       // Oppgraderinger (tech) som kjøpes én gang og gjelder alle squads av denne typen. Prisen følger prisen på uniten, se techCost i battle.js. Legg gjerne til flere.
       perks: [{ name: 'Hardened', desc: 'Takes 20% less damage from everything', less: 0.2 }, { name: 'Shield Bash', desc: '+50% attack speed', rapid: 1.5 }],
       techs: [{ id: 'shieldwall', name: 'Shield Wall', desc: '-35% damage from projectiles', projectileResist: 0.35 }] },

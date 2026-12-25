@@ -677,23 +677,23 @@ function makeIcon(type) {
 }
 ['Slashing', 'Piercing', 'Spell', 'Physical'].forEach(t => iconTex[t] = makeIcon(t));
 
-// ---------- Levels: én liten gul stjerne per level (Aron 25.12, erstatter militære ranks) ----------
+// ---------- Levels: én liten gul stjerne per level over 1 (Aron 25.12): level 1 har ingen, level 4 har tre ----------
 const rankArt = [], rankMats = [], STAR_GAP = 0.84;   // avstand mellom stjernene, som andel av bredden på én
 const starsWide = n => 1 + (n - 1) * STAR_GAP;
-function rankCanvas(level) {
-  if (rankArt[level]) return rankArt[level];
-  const S = 64, c = document.createElement('canvas'); c.width = Math.ceil(S * starsWide(level)); c.height = S; const x = c.getContext('2d');
+function rankCanvas(stars) {
+  if (rankArt[stars]) return rankArt[stars];
+  const S = 64, c = document.createElement('canvas'); c.width = Math.ceil(S * starsWide(stars)); c.height = S; const x = c.getContext('2d');
   x.fillStyle = '#ffe31a';
-  for (let k = 0; k < level; k++) {
+  for (let k = 0; k < stars; k++) {
     x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 12.5 : 29; x.lineTo(S / 2 + k * S * STAR_GAP + Math.cos(a) * q, S / 2 + 2 + Math.sin(a) * q); } x.fill();
   }
-  return rankArt[level] = c;
+  return rankArt[stars] = c;
 }
-function rankMat(level) {
-  if (!rankMats[level]) { const t = new THREE.CanvasTexture(rankCanvas(level)); t.encoding = THREE.sRGBEncoding; rankMats[level] = new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }); }
-  return rankMats[level];
+function rankMat(stars) {
+  if (!rankMats[stars]) { const t = new THREE.CanvasTexture(rankCanvas(stars)); t.encoding = THREE.sRGBEncoding; rankMats[stars] = new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }); }
+  return rankMats[stars];
 }
-const rankImg = level => `<img class="rk" alt="" src="${rankCanvas(level).toDataURL()}">`;
+const rankImg = level => level > 1 ? `<img class="rk" alt="" src="${rankCanvas(level - 1).toDataURL()}">` : '';
 function textSprite(txt, color) {
   const c = document.createElement('canvas'); c.width = 128; c.height = 64;
   const x = c.getContext('2d');
@@ -1402,7 +1402,7 @@ function ambientFx(dt, t) {
     else if (e.type === 'pitfiend' && u.muzzle) { const c = firePal(e); embers(wp.x, wp.y, wp.z, 1.5 * k, 0.09, 0.22, c.hot, c.cool); }
     else if (e.type === 'infernal') { const q = Math.random() * 6.28, w = Math.sqrt(Math.random()) * e.burnR; embers(e.x, 0.9 * s, e.z, 1.6 * k, 0.32 * s, 0.24, FEL.hot, FEL.cool, 1.3); embers(e.x + Math.cos(q) * w, 0.1, e.z + Math.sin(q) * w, 1.8 * k, 0.12, 0.2, FEL.hot, FEL.cool, 0.9); if (Math.random() < 0.08 * k) smoke(e.x, 1.4 * s, e.z, 1, 0.4, 0x1e2a1c); }
     else if (e.type === 'dragon' && u.muzzle) { smoke(wp.x, wp.y + 0.1, wp.z, 0.08 * k, 0.3); }   // ingen glør rundt hodet når den ikke angriper (Aron 23.12)
-    else if (e.type === 'flamepriest' && u.muzzle) { if (e.tech.id) embers(wp.x, wp.y, wp.z, 1.6 * k, 0.24, 0.13, 0xffffff, 0xb08aff, 0.4); else embers(wp.x, wp.y, wp.z, 0.8 * k, 0.16, 0.12, 0xc08aff, 0x5a30ff, 0.4); }
+    else if (e.type === 'flamepriest' && u.muzzle) { if (e.tech.id) embers(wp.x, wp.y, wp.z, 1.2 * k, 0.24, 0.13, 0xffffff, 0xb08aff, 0.4); else embers(wp.x, wp.y, wp.z, 0.8 * k, 0.16, 0.12, 0xc08aff, 0x5a30ff, 0.4); }
     else if (e.type === 'gargoyle' && u.muzzle) { if (e.tech.id) embers(wp.x, wp.y, wp.z, 1.1 * k, 0.06, 0.13, 0x90ff70, 0x0c9a18, 0.3); else embers(wp.x, wp.y, wp.z, 0.4 * k, 0.05, 0.1, 0xff5a40, 0xc00808, 0.3); }
     else if (e.type === 'wolfpack' && e.tech.id && Math.random() < 0.35 * k) { const h = u.head; h.updateWorldMatrix(true, false); h.getWorldPosition(wp); embers(wp.x, wp.y, wp.z, 0.5, 0.05, 0.08, 0xff4030, 0x900808, 0.2); }
     else if (e.type === 'priest') embers(e.x, 1.1 * s, e.z, 0.3 * k, 0.35 * s, 0.09, 0xfff0b0, 0xe0a030, 0.35);
@@ -1452,9 +1452,9 @@ function createMesh(e) {
   fg.position.z = 0.001; hb.add(bg, fg); const len = Math.max(0.28, Math.min(2.6, 0.033 * Math.sqrt(e.maxHp))); hb.scale.x = len; edge.scale.x = 1 + 0.056 / len;   // lengden følger maks HP (kvadratrot, så en Ogre ikke får en bar som er 20 ganger så lang som en Rangers)
   root.add(hb);
   root.userData.hb = hb; root.userData.fg = fg;
-  // Én liten gul stjerne per level, midt over HP-baren (Aron 25.12): til venstre for den ville tre stjerner stått over figuren ved siden av. Vises også når baren er skjult.
-  if (e.level > 0 && DATA.units[e.type]) {   // Imps og Infernal arver level, men er ikke egne units og har ikke stjerner
-    const q = figures(e.type) > 1 ? 0.3 : 0.46, w = q * starsWide(e.level), rs = new THREE.Sprite(rankMat(e.level));
+  // Én liten gul stjerne per level over 1, midt over HP-baren (Aron 25.12): til venstre for den ville tre stjerner stått over figuren ved siden av. Vises også når baren er skjult.
+  if (e.level > 1 && DATA.units[e.type]) {   // Imps og Infernal arver level, men er ikke egne units og har ikke stjerner
+    const q = figures(e.type) > 1 ? 0.3 : 0.46, w = q * starsWide(e.level - 1), rs = new THREE.Sprite(rankMat(e.level - 1));
     rs.scale.set(w, q, 1); rs.position.copy(hb.position); rs.center.set(0.5, -0.22); rs.renderOrder = 10; root.add(rs); root.userData.rankUp = q; }
   if (e.shield > 0) {
     const bub = new THREE.Mesh(bubbleGeo, new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.28, depthWrite: false }));
@@ -1911,7 +1911,7 @@ function castAnim(model, e, dt) {
   const fc = e.face || 0; model.position.x = Math.sin(fc) * N.out; model.position.z = Math.cos(fc) * N.out;
   if (e.type === 'pitfiend') { ud.wingPose = { z: N.wz, y: 0, w: N.ww }; ud.muzzle.scale.setScalar(ud.st < 0.5 ? 0.15 + 0.85 * ease(ud.st / 0.5) : 1 + 0.9 * w); }   // ilden slipper hånda, vokser fram igjen og sveller før neste kast
   // kraften samles rundt staven eller hånda mens den lader
-  if (w > 0.15 && e.alive && Math.random() < 0.9) { ud.muzzle.getWorldPosition(castV); const up = e.tech && e.tech.id, c = up && e.type === 'pitfiend' ? FEL : up && e.type === 'flamepriest' ? { hot: 0xffffff, cool: 0xb08aff } : C; embers(castV.x, castV.y, castV.z, 2.2 * w, 0.22 * (1.2 - w), 0.1 + 0.1 * w, c.hot, c.cool, 0.6); }
+  if (w > 0.15 && e.alive && Math.random() < 0.9) { ud.muzzle.getWorldPosition(castV); const up = e.tech && e.tech.id, c = up && e.type === 'pitfiend' ? FEL : up && e.type === 'flamepriest' ? { hot: 0xffffff, cool: 0xb08aff } : C; embers(castV.x, castV.y, castV.z, 2.2 * w * (up && e.type === 'flamepriest' ? ARCANE : 1), 0.22 * (1.2 - w), 0.1 + 0.1 * w, c.hot, c.cool, 0.6); }
 }
 function mixCast(a, b, f) { const o = {}; for (const i of CASTK) o[i] = (a[i] || 0) + ((b[i] || 0) - (a[i] || 0)) * f; return o; }
 // ---------- Field Priest: velsignelse ----------
@@ -2143,6 +2143,7 @@ const sunderTex = shieldIcon('#ff8a2a'), shatterTex = shieldIcon('#c9d2dc');   /
 // Tykk fiolett laser fra staven til fienden som er lengst unna. Strålen står i BEAM.hold sekunder og følger staven,
 // alle den går gjennom gnistrer så lenge, og et glødende spor blir liggende på bakken etterpå. Skaden gis én gang, i starten (se battle.js).
 const BEAM = { grow: 0.1, hold: 1.1, fade: 0.45, trail: 2.8 };
+const ARCANE = 0.75;   // styrken på lyset fra oppgradert Archmage: 25 % svakere enn først (Aron 25.12)
 function arcaneBeam(ev) {
   const a = ev.from, key = a.id + ':' + (a.level || 0) + ':' + (a.growth || 0), p0 = new THREE.Vector3(a.x, 1.6, a.z), life = BEAM.grow + BEAM.hold + BEAM.fade;
   const aim = () => { const am = meshes.get(key), mz = am && am.userData.model.userData.muzzle; if (mz && a.alive) { mz.updateWorldMatrix(true, false); mz.getWorldPosition(p0); } };
@@ -2150,24 +2151,24 @@ function arcaneBeam(ev) {
   const p1 = new THREE.Vector3(ev.x, ev.to.flying ? AIRY : 0.7, ev.z), d = new THREE.Vector3(), g = new THREE.Group();
   const mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false }), core = mat(0xffffff, 1), glow = mat(0xa070ff, 0.75), wide = mat(ARC.glow, 0.4), haze = mat(ARC.glow, 0.16);
   for (const [m, w] of [[core, 0.09], [glow, 0.24], [wide, 0.52], [haze, 0.95]]) { const b = new THREE.Mesh(beamGeo, m); b.scale.set(w, 1, w); g.add(b); }
-  const orbs = [p0, p1].map((p, k) => { const o = new THREE.Sprite(glowMat(0xa070ff, 1)); o.userData.s = k ? 2 : 1.5; scene.add(o); return o; });
-  scene.add(g); flash(p0.x, p0.y, p0.z, ARC.hot, 1.8, 2.4); ringFx(p1.x, p1.z, 1.1, ARC.hot);
-  for (const h of ev.hits) { const y = h.flying ? AIRY : 0.7; flash(h.x, y, h.z, ARC.hot, 1.3, 1.2); burst(h.x, y, h.z, 0xc8b0ff, 14, 3.4, 0.6, 0.22); }
+  const orbs = [p0, p1].map((p, k) => { const o = new THREE.Sprite(glowMat(0xa070ff, ARCANE)); o.userData.s = k ? 2 : 1.5; scene.add(o); return o; });
+  scene.add(g); flash(p0.x, p0.y, p0.z, ARC.hot, 1.8 * ARCANE, 2.4 * ARCANE); ringFx(p1.x, p1.z, 1.1, ARC.hot);
+  for (const h of ev.hits) { const y = h.flying ? AIRY : 0.7; flash(h.x, y, h.z, ARC.hot, 1.3 * ARCANE, 1.2 * ARCANE); burst(h.x, y, h.z, 0xc8b0ff, 14 * ARCANE, 3.4, 0.6, 0.22); }
   let pulse = 0;
   fx.push({ o: g, t: 0, life, upd: (f, p) => {
     aim(); d.subVectors(p1, p0); const L = d.length() || 0.01, t = p * life, k = t < BEAM.grow ? t / BEAM.grow : t < BEAM.grow + BEAM.hold ? 1 : Math.max(0, 1 - (t - BEAM.grow - BEAM.hold) / BEAM.fade), w = k * (0.88 + Math.random() * 0.24);
     g.position.copy(p0).addScaledVector(d, 0.5); g.quaternion.setFromUnitVectors(UP, d.clone().divideScalar(L)); g.scale.set(Math.max(0.001, w), L, Math.max(0.001, w));
-    core.opacity = Math.min(1, k * 1.5); glow.opacity = 0.75 * k; wide.opacity = 0.4 * k; haze.opacity = 0.16 * k;
+    core.opacity = ARCANE * Math.min(1, k * 1.5); glow.opacity = ARCANE * 0.75 * k; wide.opacity = ARCANE * 0.4 * k; haze.opacity = ARCANE * 0.16 * k;
     orbs.forEach((o, n) => { o.position.copy(n ? p1 : p0); o.scale.setScalar(Math.max(0.001, o.userData.s * w)); });
-    for (let i = many(L * 0.9 * k); i > 0; i--) { const u = Math.random(); SPARKS.add(p0.x + d.x * u, p0.y + d.y * u, p0.z + d.z * u, rnd(-1.1, 1.1), rnd(-0.6, 1.2), rnd(-1.1, 1.1), rnd(0.4, 1), rnd(0.12, 0.3), ARC.hot, ARC.cool, 0, 0.9); }
-    if (t >= pulse && k === 1) { pulse = t + 0.16; for (const h of ev.hits) burst(h.x, h.flying ? AIRY : 0.7, h.z, 0xc8b0ff, 4, 2.6, 0.45, 0.18); }
+    for (let i = many(L * 0.9 * k * ARCANE); i > 0; i--) { const u = Math.random(); SPARKS.add(p0.x + d.x * u, p0.y + d.y * u, p0.z + d.z * u, rnd(-1.1, 1.1), rnd(-0.6, 1.2), rnd(-1.1, 1.1), rnd(0.4, 1), rnd(0.12, 0.3), ARC.hot, ARC.cool, 0, 0.9); }
+    if (t >= pulse && k === 1) { pulse = t + 0.16; for (const h of ev.hits) burst(h.x, h.flying ? AIRY : 0.7, h.z, 0xc8b0ff, 4 * ARCANE, 2.6, 0.45, 0.18); }
   }, end: () => { [core, glow, wide, haze].forEach(m => m.dispose()); orbs.forEach(o => { scene.remove(o); o.material.dispose(); }); } });
   // glødende spor på bakken under strålen
   const x0 = a.x, z0 = a.z, gx = p1.x - x0, gz = p1.z - z0, G2 = Math.hypot(gx, gz) || 0.01, line = new THREE.Mesh(new THREE.PlaneGeometry(1, G2), new THREE.MeshBasicMaterial({ map: runeStripe, color: 0x7a44ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   line.rotation.order = 'YXZ'; line.rotation.set(-Math.PI / 2, Math.atan2(gx, gz), 0); line.position.set(x0 + gx / 2, 0.055, z0 + gz / 2); scene.add(line);
   fx.push({ o: line, t: 0, life: BEAM.trail, upd: (f, p) => {
-    f.o.material.opacity = Math.min(1, p * 20) * Math.min(1, (1 - p) * 1.7);
-    for (let i = many(G2 * 0.22 * (1 - p)); i > 0; i--) { const u = Math.random(); SPARKS.add(x0 + gx * u + rnd(-0.2, 0.2), 0.08, z0 + gz * u + rnd(-0.2, 0.2), rnd(-0.1, 0.1), rnd(0.5, 1.5), rnd(-0.1, 0.1), rnd(0.4, 0.9), rnd(0.1, 0.22), ARC.hot, ARC.cool, 0, 0.9); }
+    f.o.material.opacity = ARCANE * Math.min(1, p * 20) * Math.min(1, (1 - p) * 1.7);
+    for (let i = many(G2 * 0.22 * (1 - p) * ARCANE); i > 0; i--) { const u = Math.random(); SPARKS.add(x0 + gx * u + rnd(-0.2, 0.2), 0.08, z0 + gz * u + rnd(-0.2, 0.2), rnd(-0.1, 0.1), rnd(0.5, 1.5), rnd(-0.1, 0.1), rnd(0.4, 0.9), rnd(0.1, 0.22), ARC.hot, ARC.cool, 0, 0.9); }
   } });
 }
 // myk stripe: sterkest i midten, tynner ut mot sidene
@@ -2752,9 +2753,9 @@ function renderSel() {
     return `<div class="tech${own ? ' own' : ''}"><div><b>${t.name}</b><small>${t.desc}</small></div>` + (own ? `<div class="has">Active on all ${d.name} squads</div>`
       : act(`data-tech="${t.id}" data-ttype="${p.type}"`, me.canBuyTech(p.type, t.id), 'Upgrade', me.supply < cost ? few(cost) : `All ${d.name} squads`, cost)) + '</div>'; }).join('');
   const wait = !ready ? `Needs a full XP bar (${Math.floor((p.xp || 0) / xpNeed(p) * 100)}%)` : me.supply < up ? few(up) : '', can = ready && me.supply >= up, last = p.level + 1 === A.maxRank && perksOf(p.type).length > 0;
-  // Til level 3 velger man én av to effekter: hver knapp både kjøper levelet og velger effekten
+  // Til siste level velger man én av to effekter: hver knapp både kjøper levelet og velger effekten
   const rank = up === null ? '' : !last ? act('id="bUp"', can, 'Level up', wait || '+100% HP and damage', up)
-    : `<div class="st pick">Level 3: +100% HP and damage, and one effect.${wait ? ' ' + wait : ' Choose:'}</div>` + perksOf(p.type).map((k, i) => act(`data-perk="${i}"`, can, k.name, k.desc, up)).join('');
+    : `<div class="st pick">Level ${A.maxRank}: +100% HP and damage, and one effect.${wait ? ' ' + wait : ' Choose:'}</div>` + perksOf(p.type).map((k, i) => act(`data-perk="${i}"`, can, k.name, k.desc, up)).join('');
   const moving = G.moving === p.id, again = p.moved === G.round;
   const move = me.canMove(p, G.round) ? act('id="bMove"', true, moving ? 'Choose a new place' : again ? 'Move again' : 'Move squad', moving ? 'Tap the field, or tap here to cancel' : again ? 'Free this round' : 'Uses your Reposition') : '';
   box.classList.toggle('moving', moving); box.classList.toggle('pick', last);
@@ -3136,7 +3137,7 @@ function unpackArmy(a, d) {
   const old = new Map(a.placed.map(p => [p.id, p]));   // skadetallene fra forrige runde sendes ikke, så de beholdes herfra
   a.placed = d.p.filter(q => Array.isArray(q) && ok(q[1])).slice(0, A.cols * A.rows).map(q => Object.assign({}, old.get(q[0] | 0), {
     id: q[0] | 0, type: UID(q[1]), gx: Math.max(0, Math.min(A.cols - 1, q[2] | 0)), gz: Math.max(0, Math.min(A.rows - 1, q[3] | 0)),
-    level: Math.max(1, Math.min(A.maxRank, q[4] | 0)), round: q[5] | 0, growth: Math.max(0, Math.min(5, q[6] | 0)), xp: Math.max(0, +q[7] || 0), paid: Math.max(0, q[8] | 0), perk: q[9] === 0 || q[9] === 1 ? q[9] : undefined   // valgt effekt på level 3
+    level: Math.max(1, Math.min(A.maxRank, q[4] | 0)), round: q[5] | 0, growth: Math.max(0, Math.min(5, q[6] | 0)), xp: Math.max(0, +q[7] || 0), paid: Math.max(0, q[8] | 0), perk: q[9] === 0 || q[9] === 1 ? q[9] : undefined   // valgt effekt på level 4
   }));
 }
 $('lName').addEventListener('change', ev => setName(ev.target.value));

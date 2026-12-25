@@ -348,9 +348,9 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 .bcs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.bc .pr{display:block;margin-top:8px;color:#f2c14e}.snd[hidden]{display:none!important}.snd{display:flex;align-items:center;gap:8px}.snd .bMute{min-width:44px;min-height:44px;padding:0 10px;display:grid;place-items:center}.snd svg{width:22px;height:22px}.snd svg path{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.snd .vol{width:84px;height:28px;margin:0;accent-color:#c9ccd1;cursor:pointer}.hero{position:relative}.hero .snd{position:absolute;right:0;top:0}#zoom .snd{margin-right:6px}@media(max-width:700px){.snd .vol{display:none}}
 #unlock.items{width:min(900px,calc(100% - 20px))}#unlock.items .bcs{grid-template-columns:repeat(4,1fr)}@media(max-width:700px){#unlock.items .bcs{grid-template-columns:1fr}}
 #sel.moving{top:10px;bottom:auto}#sel.moving .acts{margin:0}
-.hero .play .maps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(420px,100%)}.hero .play .maps button{width:100%;min-height:44px!important;font-size:15px;padding:0 4px!important}
+.hero .play .maps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(500px,100%)}@media(max-width:700px){.hero .play .maps{grid-template-columns:1fr 1fr;width:min(320px,100%)}}.hero .play .maps button{width:100%;min-height:44px!important;font-size:15px;padding:0 4px!important}
 .maps button.on{border-image-source:var(--btnon)!important;color:#ffeab4}#lobby #lMap button:disabled{filter:none}#lobby #lMap button:disabled:not(.on){filter:saturate(.25) brightness(.62)}
-#sel.pick .acts.up{position:static}   /* de to effektene på level 3 skal ikke gjemmes bak Upgrade på mobil */
+#sel.pick .acts.up{position:static}   /* de to effektene på level 4 skal ikke gjemmes bak Upgrade på mobil */
 #bItems svg{width:46px;height:46px;margin-bottom:6px}#bItems svg path{fill:none;stroke:#c9ccd1;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 /* samme utseende som unit-kortene: navn øverst, motiv på blågrå bunn, svart stripe nederst. Ikonene er grå inntil videre (Aron 24.12). */
 #unlock .bc{height:auto;min-height:290px;color:#e6e8eb;white-space:normal;text-align:left;background-image:radial-gradient(circle at 50% 45%,#363c4d,#2b313f 55%,#1b1e2b)}
@@ -441,7 +441,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
       <p><b>Deploy:</b> pick an unlocked squad (keys 1–6), then click a square in your half (the blue line marks the front).</p>
       <p><b>Hidden placement:</b> the AI deploys at the same time. You see its new squads when the battle starts. In 2 vs 2 you see your teammate's plan while you both deploy.</p>
       <p><b>Damage:</b> Physical damage is reduced by armor (Heavy −50%, Medium −30%, Light −15%). Spell damage hits everything fully, except units with Magic armor (−40%). Read the enemy army and adapt.</p>
-      <p><b>Levels:</b> a squad can reach level 3, and the small stars show its level. Each level adds +100% of its base HP and damage. Squads earn XP in battle: 50% of a kill's XP goes to the killer, 50% to the others that damaged it. Tanks and Field Priests earn 50% more XP. When the XP bar is full, the squad flashes gold and you can level it up in deploy for 50% of its base cost. At level 3 you also choose one of two effects for that squad.</p>
+      <p><b>Levels:</b> a squad can reach level 4. A level 1 squad has no star, and each level above that adds one. Each level adds +100% of its base HP and damage. Squads earn XP in battle: 50% of a kill's XP goes to the killer, 50% to the others that damaged it. Tanks and Field Priests earn 50% more XP. When the XP bar is full, the squad flashes gold and you can level it up in deploy for 50% of its base cost. At level 4 you also choose one of two effects for that squad.</p>
       <p><b>Upgrades:</b> click one of your placed squads to buy its upgrade. It works for all your squads of that unit for the rest of the match. An upgrade costs the same as the unit itself, and every upgrade you already own adds 100 gold to the price, so choose which units to focus on.</p>
       <p><b>Castles:</b> when your units have cleared their side of the field, they attack the enemy castle. If a castle falls, that team's units lose 60% movement speed and 67.5% damage and take 37.5% more damage for the rest of the battle. Castles are rebuilt every round and get more HP as the match goes on.</p>
       <p><b>Elo:</b> everyone starts at 1000. Online matches in 1 vs 1 and 2 vs 2 share one rating, and a 2 vs 2 team counts with its average. Matches with AI players never change it. Leaving a ranked match counts as a loss. Your Elo is saved in this browser.</p>
@@ -512,17 +512,17 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "25.12 10:52";</script>
-<script src="data.js?v=1798192379"></script>
-<script src="sim.js?v=1798192379"></script>
-<script src="battle.js?v=1798192379"></script>
+<script>var GAME_VERSION = "25.12 11:02";</script>
+<script src="data.js?v=1798192945"></script>
+<script src="sim.js?v=1798192945"></script>
+<script src="battle.js?v=1798192945"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1798192379"></script>
-<script src="patchnotes.js?v=1798192379"></script>
-<script src="stats.js?v=1798192379"></script>
-<script src="sound.js?v=1798192379"></script>
-<script src="models.js?v=1798192379"></script>
-<script src="game.js?v=1798192379"></script>
+<script src="net-web.js?v=1798192945"></script>
+<script src="patchnotes.js?v=1798192945"></script>
+<script src="stats.js?v=1798192945"></script>
+<script src="sound.js?v=1798192945"></script>
+<script src="models.js?v=1798192945"></script>
+<script src="game.js?v=1798192945"></script>
 </body>
 </html>

@@ -32,9 +32,9 @@ Object.keys(ARENA.tune).forEach(function (k) { Object.assign(DATA.units[k], AREN
 function squadSize(type) { return ARENA.squad[type] || 1; }
 function squadCost(type) { return DATA.units[type].cost; }   // cost = pris for hele squaden
 // ---------- Levels (Aron 25.12, het ranks før) ----------
-// Maks 3 levels. Hvert level gir +100 % av grunnstats (level 2 = 200 %, level 3 = 300 %) og koster 50 % av squadens grunnpris i deploy.
-// På level 3 velger man i tillegg én av to effekter for squaden (perks i data.js), lagret som p.perk = 0 eller 1.
-ARENA.maxRank = 3;
+// Maks 4 levels (Aron 25.12, var 3). Hvert level gir +100 % av grunnstats (level 2 = 200 %, level 4 = 400 %) og koster 50 % av squadens grunnpris i deploy.
+// På level 4 velger man i tillegg én av to effekter for squaden (perks i data.js), lagret som p.perk = 0 eller 1.
+ARENA.maxRank = 4;
 function perksOf(type) { return DATA.units[type].perks || []; }
 function perkOf(p) { return p.level >= ARENA.maxRank && perksOf(p.type)[p.perk] || null; }
 ARENA.xpNeedMul = 4;                    // XP som trengs for neste rank = 4 x grunnpris x nåværende rank (antatt, lett å justere)
@@ -61,8 +61,9 @@ function startChoices() { return allUnits().filter(function (id) { return DATA.u
 function setPlayersPerSide(n) { ARENA.perSide = n; ARENA.cols = n === 2 ? ARENA.cols2v2 : ARENA.cols1v1; ARENA.width = ARENA.cols * ARENA.cell * n; }
 
 // ---------- Maps (Aron 25.12) ----------
-// pass = ruiner på begge sider med en åpning i midten, river = elv tvers over med to broer. Bakkeunits må gå rundt. Flygende units, skudd og Execution-hoppet går over.
+// open = uten hinder, pass = ruiner på begge sider med en åpning i midten, river = elv tvers over med to broer. Bakkeunits må gå rundt. Flygende units, skudd og Execution-hoppet går over.
 var MAPS = [
+  { id: 'open', name: 'Open Field' },                                                // den opprinnelige banen, uten hinder (Aron 25.12)
   { id: 'pass', name: 'The Pass', sides: { w: 1 / 3, less: 3, d: 1.2 } },            // ruiner på begge sider, hver en tredel av bredden minus 3 ruter (Aron 25.12), 1,2 m tykke
   { id: 'river', name: 'River', river: { d: 4, bridge: 4.5, at: [0.25, 0.75] } }   // elva: 4 m bred, midten av hver bro som andel av bredden
 ];
@@ -242,7 +243,7 @@ Army.prototype.buy = function (type, gx, gz, round) {
   else if (this.deal === type) { p.deal = true; this.deal = null; }
   this.placed.push(p); return p;
 };
-// perk: 0 eller 1, må velges når squaden går til level 3
+// perk: 0 eller 1, må velges når squaden går til level 4
 Army.prototype.upgrade = function (id, perk) {
   var p = this.placed.find(function (q) { return q.id === id; }); if (!p) return false;
   var c = squadUpCost(p.type, p.level); if (c === null || !rankReady(p) || this.supply < c) return false;
@@ -323,7 +324,7 @@ Battle.prototype.reset = function () {
       var pack = d.pack || 1, n = squadSize(p.type) * pack, fp = footprint(p.type);
       var T = {}; techsOf(p.type).forEach(function (t) { if (A.hasTech(p.type, t.id)) Object.assign(T, t); });   // egenskapene fra kjøpte oppgraderinger
       var M = cardMods(A, p.type);        // bonuser fra kort
-      var P = perkOf(p) || {};            // effekten som ble valgt på level 3
+      var P = perkOf(p) || {};            // effekten som ble valgt på level 4
       M.hp *= P.hp || 1; M.speed *= P.speed || 1; M.rapid *= P.rapid || 1; M.splash *= P.splash || 1;
       T.dmgMult = (T.dmgMult || 1) * (P.dmg || 1); T.rangeMult = (T.rangeMult || 1) * (P.range || 1); T.lifesteal = P.leech || 0; T.vsFlying = P.air || 1; if (T.comet) T.comet -= P.haste || 0;
       T.thorns = T.thorns || d.thorns || P.thorns || 0; T.projectileResist = 1 - (1 - (T.projectileResist || 0)) * (1 - (P.resist || 0));
@@ -388,7 +389,7 @@ function bestDmgVs(placed) {
 }
 // Barrier (Field Priest-tech, Aron 24.12): står stille på bakken og gir magic armor til egne units som er inni. Har uniten magic armor fra før, får den ikke mer.
 Battle.prototype.covered = function (t) {
-  if (t.magic) return true;   // magic armor fra en effekt på level 3
+  if (t.magic) return true;   // magic armor fra en effekt på level 4
   for (var i = 0; i < this.barriers.length; i++) { var q = this.barriers[i]; if (q.side === t.side && d2(q, t) <= q.r * q.r) return true; }
   return false;
 };
@@ -410,7 +411,7 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   if (bonus) a += bonus;
   if (!this.castles[src.side].alive) a *= ARENA.broken.dmg;     // eget lag har mistet borgen
   if (!this.castles[t.side].alive) a *= ARENA.broken.taken;
-  if (t.less) a *= 1 - t.less;                                 // Hardened (Shieldbearer, level 3)
+  if (t.less) a *= 1 - t.less;                                 // Hardened (Shieldbearer, level 4)
   if (t.curseT > 0) a *= 1 + t.curseAmt;                       // Seeress-curse
   if (t.projRes && !raw && !effect && src.range >= 2) a *= 1 - t.projRes;   // Shield Wall: mindre skade fra prosjektiler (alle angrep med range 2+)
   if (t.guardT > 0) a *= 1 - t.tech.tauntGuard;   // Roar: bjørnen tåler mer mens den lokker
@@ -422,7 +423,7 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   // husk hvem som har skadet målet (for XP-deling); effekter (raw) teller ikke som assist
   if (src.place && !raw && !effect) { t.hitBy = t.hitBy || []; if (t.hitBy.indexOf(src.place) < 0) t.hitBy.push(src.place); }
   t.hp -= a; t.hitT = 0.15;
-  // Bloodlust, Feast og lignende (level 3): får igjen en del av skaden som liv
+  // Bloodlust, Feast og lignende (level 4): får igjen en del av skaden som liv
   if (!raw && src.alive && src.tech && src.tech.lifesteal && src.hp < src.maxHp) { src.hp = Math.min(src.maxHp, src.hp + done * src.tech.lifesteal); }
   // Vanish (Great Eagle-tech): én gang per kamp, når HP faller til 25 %, mister alle fiender målet sitt på ørnen
   // Treffet som utløser den, kan ikke ta mer enn ned til 25 %, ellers ville store treff drept den før den rakk å forsvinne.
@@ -1207,7 +1208,7 @@ function* aiThink(me, opps, round, rng, allies, limit) {
       ['', guard % 2 ? 'L' : 'R'].forEach(function (f) { opts.push({ k: 'buy', id: id, flank: f }); });   // midten, eller annenhver gang venstre og høyre flanke
       techsOf(id).forEach(function (t) { if (me.canBuyTech(id, t.id) && me.placed.some(function (p) { return p.type === id; })) opts.push({ k: 'tech', id: id, t: t.id }); });
     });
-    me.placed.forEach(function (p) { var c = squadUpCost(p.type, p.level); if (c !== null && rankReady(p) && c <= me.supply) (p.level + 1 === ARENA.maxRank && perksOf(p.type).length ? [0, 1] : [undefined]).forEach(function (k) { opts.push({ k: 'up', pid: p.id, cost: c, perk: k }); }); });   // til level 3: prøv begge effektene
+    me.placed.forEach(function (p) { var c = squadUpCost(p.type, p.level); if (c !== null && rankReady(p) && c <= me.supply) (p.level + 1 === ARENA.maxRank && perksOf(p.type).length ? [0, 1] : [undefined]).forEach(function (k) { opts.push({ k: 'up', pid: p.id, cost: c, perk: k }); }); });   // til level 4: prøv begge effektene
     // ikke test alle rank-ups: bare de 4 billigste
     var ups = opts.filter(function (o) { return o.k === 'up'; }).sort(function (a, b) { return a.cost - b.cost; }).slice(4);
     opts = opts.filter(function (o) { return ups.indexOf(o) < 0; });

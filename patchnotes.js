@@ -1,6 +1,12 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 11:02', title: 'Level 4 and Open Field', items: [
+    ['Levels', 'Squads can now reach level 4. You choose the effect at level 4 instead of level 3.'],
+    ['Stars', 'Level 1 has no star, level 2 has one, level 3 has two and level 4 has three.'],
+    ['Open Field', 'The original map without obstacles is back. Pick it in the menu or the lobby. It is also part of Random map.'],
+    ['Archmage', 'The upgraded staff and the Arcane Beam glow 25% less.']
+  ] },
   { v: '25.12 10:52', title: 'Dragon damage', items: [['Dragon', 'Attack damage raised from 30 to 45. Each attack still deals 4% of the target\'s max HP on top.']] },
   { v: '25.12 10:41', title: 'Dragon damage', items: [['Dragon', 'Attack damage lowered from 60 to 30. Each attack still deals 4% of the target\'s max HP on top.']] },
   { v: '25.12 02:06', title: 'Stronger Dragon and Soul Drain', items: [

@@ -35,7 +35,7 @@ window.ArenaModels = (() => {
     metal: new T.MeshStandardMaterial({ vertexColors: true, map: scratchTex, roughness: 0.36, metalness: 0.78, envMapIntensity: 1.15 }),
     team: new T.MeshStandardMaterial({ vertexColors: true, map: brushTex, roughness: 0.75, color: CLOTH })
   };
-  const glowMats = {}, DIM = { [0xff2c17]: 0.25, [0xffb021]: 0.5 };   // DIM: farger som lyser svakere enn normalt (klørne til oppgraderte ulver og øynene til vanlige ulver, Aron 23.12)
+  const glowMats = {}, DIM = { [0xff2c17]: 0.25, [0xffb021]: 0.5, [0xfffffe]: 0.852, [0xf2ecfe]: 0.852, [0xc9a2fe]: 0.852 };   // DIM: farger som lyser svakere enn normalt (klørne til oppgraderte ulver og øynene til vanlige ulver, Aron 23.12). De tre siste er staven til oppgradert Archmage: 25 % svakere (Aron 25.12), 0.852 ** 1.8 = 0.75
   const glowMat = hex => glowMats[hex] || (glowMats[hex] = new T.MeshStandardMaterial({ color: new T.Color(hex).convertSRGBToLinear().multiplyScalar(0.35), emissive: new T.Color(hex).convertSRGBToLinear(), emissiveIntensity: (DIM[hex] || 1) ** 1.8, roughness: 0.5, userData: { k: (DIM[hex] || 1) } }));
   // Speiling i metall: et lite, malt himmelrom som bare brukes til refleksjoner
   function makeEnv(renderer) {
@@ -449,7 +449,7 @@ window.ArenaModels = (() => {
   // Archmage med Arcane Beam: sølvhvit stav der lyset svever fritt mellom fire sølvkløer (krystallene rundt er leddet 'orbit')
   function starStaff(R) {
     const SI = 0xe4e4ea; shaft(R, 0xeeedf0); for (let k = 0; k < 5; k++) R.add(ring(0.024, 0.008, 5, 10), 'metal', SI, 0, -0.24 + k * 0.15, 0, PI / 2 + (k % 2 ? 0.4 : -0.2));
-    for (const [y, r] of [[-0.05, 0.02], [0.25, 0.022], [0.44, 0.026]]) R.add(gem(r, 1.6), 'glow', 0xf2ecff, 0, y, 0.022, 0, 0, 0, 1, 1, 0.7);
+    for (const [y, r] of [[-0.05, 0.02], [0.25, 0.022], [0.44, 0.026]]) R.add(gem(r, 1.6), 'glow', 0xf2ecfe, 0, y, 0.022, 0, 0, 0, 1, 1, 0.7);
     R.add(lathe([[0.022, 0], [0.06, 0.05], [0.075, 0.085], [0.05, 0.1], [0, 0.09]], 14), 'metal', SI, 0, 0.5, 0);
     const claw = plate([[0.02, 0], [0.12, 0.04], [0.2, 0.16], [0.2, 0.3], [0.12, 0.44], [0.145, 0.3], [0.125, 0.18], [0.05, 0.08]], 0.02, 0.012);
     for (let k = 0; k < 4; k++) R.add(claw, 'metal', k % 2 ? 0xa8a6b4 : SI, 0, 0.55, 0, 0, k * PI / 2 + PI / 4, 0, k % 2 ? 0.85 : 1);
@@ -736,9 +736,9 @@ window.ArenaModels = (() => {
     S2(s => { lock([[s * 0.016, 0.168, 0.035], [s * 0.088, 0.13, 0.07], [s * 0.132, 0.03, 0.04], [s * 0.148, -0.1, 0.07], [s * 0.155, -0.22, 0.13], [s * 0.135, -0.34, 0.155]], [0.016, 0.024, 0.027, 0.028, 0.024, 0.003], hw); });
     R.add(ring(0.143, 0.009, 5, 26), 'metal', C.gold, 0, 0.105, -0.002, PI / 2 - 0.1, 0, 0, 1, 1.03, 1).add(gem(0.02, 1.3), 'glow', 0xb070ff, 0, 0.12, 0.146);
     if (up) {
-      R.on('weapon'); starStaff(R); R.joint('muzzle', 'weapon', 0, 0.79, 0).add(gem(0.078, 1.5), 'glow', 0xffffff);
-      R.joint('orbit', 'weapon', 0, 0.79, 0); for (let k = 0; k < 6; k++) { const a = k * PI / 3; R.add(gem(k % 2 ? 0.032 : 0.042, 1.9), 'glow', k % 2 ? 0xc9a2ff : 0xf2ecff, Math.cos(a) * 0.29, k % 2 ? 0.09 : -0.06, Math.sin(a) * 0.27, 0, a, 0.25); }
-      return { R, anim: 'cast', muzzle: 'muzzle', spin: 'orbit', glowK: 1.45, glowA: 0.6 };
+      R.on('weapon'); starStaff(R); R.joint('muzzle', 'weapon', 0, 0.79, 0).add(gem(0.078, 1.5), 'glow', 0xfffffe);
+      R.joint('orbit', 'weapon', 0, 0.79, 0); for (let k = 0; k < 6; k++) { const a = k * PI / 3; R.add(gem(k % 2 ? 0.032 : 0.042, 1.9), 'glow', k % 2 ? 0xc9a2fe : 0xf2ecfe, Math.cos(a) * 0.29, k % 2 ? 0.09 : -0.06, Math.sin(a) * 0.27, 0, a, 0.25); }
+      return { R, anim: 'cast', muzzle: 'muzzle', spin: 'orbit', glowK: 1.45, glowA: 0.53 };
     }
     R.on('weapon'); arcaneStaff(R); R.joint('muzzle', 'weapon', 0, 0.75, 0).add(gem(0.058, 1.55), 'glow', 0xb060ff);
     return { R, anim: 'cast', muzzle: 'muzzle', spin: 'muzzle' };
