@@ -3059,7 +3059,8 @@ const STATS = window.ArenaStats, STAT = { mode: 'all', sort: 'match', i: 0, sent
 let statLog = null;
 const statList = () => statLog || (statLog = STATS.merge(store.get('arenaMatches'), []));
 function statAdd(L) {
-  const old = statList(), now = STATS.merge(old, L); if (STATS.hash(now) === STATS.hash(old)) return;
+  // En annen fane kan ha lagret kamper siden sist, og de skal ikke skrives over.
+  const old = statList(), now = STATS.merge(STATS.merge(old, L), store.get('arenaMatches')); if (STATS.hash(now) === STATS.hash(old)) return;
   statLog = now; store.set('arenaMatches', now); if (!$('rates').hidden) renderRates();
 }
 function statStart(d) {

@@ -1,6 +1,11 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 19:42', title: 'Faster, weaker Infernals', items: [
+    ['Pit Fiend', 'The first Infernal Comet comes as soon as an enemy is in range, then every 10 s (was 12 s).'],
+    ['Pit Fiend', 'Infernals have about 20% less HP: 567 instead of 719 at level 1.'],
+    ['Win rates', 'Fixed: having the game open in two tabs could delete saved matches from the list.']
+  ] },
   { v: '25.12 15:21', title: 'Infernal Comet starts on cooldown', items: [
     ['Pit Fiend', 'The Infernal Comet cooldown now starts when the battle begins, so the first comet comes after 12 s instead of 4 s.']
   ] },
