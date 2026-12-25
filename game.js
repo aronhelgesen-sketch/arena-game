@@ -2757,7 +2757,7 @@ function renderSel() {
     : `<div class="st pick">Level 3: +100% HP and damage, and one effect.${wait ? ' ' + wait : ' Choose:'}</div>` + perksOf(p.type).map((k, i) => act(`data-perk="${i}"`, can, k.name, k.desc, up)).join('');
   const moving = G.moving === p.id, again = p.moved === G.round;
   const move = me.canMove(p, G.round) ? act('id="bMove"', true, moving ? 'Choose a new place' : again ? 'Move again' : 'Move squad', moving ? 'Tap the field, or tap here to cancel' : again ? 'Free this round' : 'Uses your Reposition') : '';
-  box.classList.toggle('moving', moving);
+  box.classList.toggle('moving', moving); box.classList.toggle('pick', last);
   const train = me.canTrain(p) ? act('id="bTrain"', true, 'Train squad', 'Fills the XP bar') : '';
   if (moving) { box.innerHTML = `<div class="acts">${move}</div>`; return; }   // bare avbryt-knappen, så panelet ikke dekker banen på mobil
   const sell = me.held.sellorder && !fresh ? act('id="bSellFull"', true, 'Sell squad', p.paid ? 'Full price and level ups back' : 'Full price back', '+' + me.sellValue(p)) : '';

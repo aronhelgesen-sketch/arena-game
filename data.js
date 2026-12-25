@@ -48,65 +48,82 @@ var DATA = {
   units: {
     shieldbearer: { name: 'Shieldbearer', role: 'Tank', dmgType: 'Physical', armor: 'Heavy', cost: 100, xpMult: 1.5,
       hp: 183, dmg: 7.5, cd: 1.0, range: 0.9, speed: 2.2, size: 1.1, model: 'shieldbearer', art: 'art/shieldbearer-steel.jpg',   // art = splash art på kortet (kvadratisk bilde i mappen art/)
+      // perks = effektene man velger mellom på level 3 (Aron 25.12), regnes ut i Battle.reset.
       // Oppgraderinger (tech) som kjøpes én gang og gjelder alle squads av denne typen. Prisen følger prisen på uniten, se techCost i battle.js. Legg gjerne til flere.
+      perks: [{ name: 'Hardened', desc: 'Takes 20% less damage from everything', less: 0.2 }, { name: 'Shield Bash', desc: '+50% attack speed', rapid: 1.5 }],
       techs: [{ id: 'shieldwall', name: 'Shield Wall', desc: '-35% damage from projectiles', projectileResist: 0.35 }] },
     crossbowman: { name: 'Ranger', role: 'Ranged DPS', dmgType: 'Physical', armor: 'Medium', cost: 100,
       hp: 58, dmg: 9.7, cd: 1.0, range: 7.5, speed: 2.0, size: 0.85, model: 'crossbowman', art: 'art/ranger-bow2.jpg',
+      perks: [{ name: 'Quick Draw', desc: '+30% attack speed', rapid: 1.3 }, { name: 'Eagle Eye', desc: '+30% range', range: 1.3 }],
       techs: [{ id: 'pierce', name: 'Piercing Arrows', desc: 'Every 4th shot deals Spell damage and bounces on to the nearest other enemy', spellEvery: 4 }] },
     mortar: { name: 'Mortar Team', role: 'Ranged AoE DPS', dmgType: 'Physical', armor: 'Medium', cost: 200,
       hp: 180, dmg: 17, cd: 3.0, burst: 3, burstGap: 0.25, range: 9, speed: 1.6, size: 0.95, splash: 1.5, groundOnly: true, model: 'mortar', art: 'art/mortar-shell2.jpg',
+      perks: [{ name: 'Heavy Shells', desc: 'Shells hit a 30% larger radius', splash: 1.3 }, { name: 'Fast Loading', desc: '+25% attack speed', rapid: 1.25 }],
       techs: [{ id: 'airburst', name: 'Airburst', desc: 'Every 5 s each mortar also fires a powerful shell at a flying enemy (4x the damage of a normal shell). It hits all flying enemies within 3 squares and has double range', airburst: 4, airburstR: 3, airburstRange: 2, airburstCd: 5 }] },
     priest: { name: 'Field Priest', role: 'Healer', dmgType: 'Spell', armor: 'Light', cost: 100, xpMult: 1.5,
       hp: 150, dmg: 22.5, cd: 1.33, range: 6, speed: 2.0, size: 0.75, heal: 44.4, healCd: 2.08, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg',
+      perks: [{ name: 'Greater Healing', desc: 'Heals 50% more', heal: 1.5 }, { name: 'Holy Wrath', desc: '+100% damage', dmg: 2 }],
       techs: [{ id: 'barrier', name: 'Barrier', desc: 'Every 5 s, places a barrier on the ally with the lowest HP % within 6 squares. It stays in place for 5 s, and allies inside it have magic armor (40% less Spell damage)', barrier: true, barrierR: 3.5, barrierReach: 6, barrierCd: 5, barrierDur: 5 }] },
     greatsword: { name: 'Slayer', role: 'Melee DPS', dmgType: 'Physical', armor: 'Light', cost: 200,
       hp: 525, dmg: 157, cd: 2.14, range: 1.1, speed: 2.0, size: 1.1, model: 'greatsword', art: 'art/slayer-axe.jpg',
+      perks: [{ name: 'Bloodlust', desc: 'Heals for 25% of the damage it deals', leech: 0.25 }, { name: 'Charge', desc: 'Moves 50% faster', speed: 1.5 }],
       techs: [{ id: 'execution', name: 'Execution', desc: '+50% damage. After a kill, the Slayer leaps to the enemy with the lowest HP within 10 squares. The leap deals up to 4x damage the lower the HP, and a kill triggers a new leap', leap: 10, leapDur: 0.45, leapBonus: 3, dmgMult: 1.5 }] },
     // Catapult: beleiringsunit (Aron 23.12). Dobbel skade på borgen, men kan ikke treffe fiender nærmere enn minRange.
     catapult: { name: 'Catapult', role: 'Siege AoE (2x damage to castles, cannot hit enemies within 4 squares)', dmgType: 'Physical', armor: 'Medium', cost: 400,
       hp: 1620, dmg: 260, cd: 4.0, range: 12.75, minRange: 4, castleMult: 2, speed: 0.9, size: 1.1, splash: 2.0, groundOnly: true, model: 'catapult', art: 'art/catapult-boulder.jpg',
+      perks: [{ name: 'Heavy Boulders', desc: 'Boulders hit a 25% larger radius', splash: 1.25 }, { name: 'Fast Loading', desc: '+25% attack speed', rapid: 1.25 }],
       techs: [{ id: 'shatter', name: 'Shatter', desc: '+50% damage, and boulders remove all armor from everything they hit for the rest of the battle', shatter: true, dmgMult: 1.5 }] },
 
     // ---- Wildwood ----
     barkbear: { name: 'Barkbear', role: 'Tank', dmgType: 'Physical', armor: 'Light', cost: 200, xpMult: 1.5,
       hp: 940, dmg: 52, cd: 1.77, range: 0.9, speed: 2.0, size: 1.15, model: 'barkbear', art: 'art/barkbear-paw.jpg',
+      perks: [{ name: 'Thick Hide', desc: '+30% HP', hp: 1.3 }, { name: 'Maul', desc: '+75% damage', dmg: 1.75 }],
       techs: [{ id: 'roar', name: 'Roar', desc: 'Taunt: every 6 s the bear roars and forces enemies within 4 squares to attack it for 3 s. It takes 40% less damage meanwhile', taunt: 4, tauntGuard: 0.4, tauntDur: 3, tauntCd: 6 }] },
     wolfpack: { name: 'Wolf Pack', role: 'Melee DPS', dmgType: 'Physical', armor: 'Light', cost: 100,
       hp: 800, dmg: 75, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 6, model: 'wolf', art: 'art/wolfpack-jaws2.jpg',
+      perks: [{ name: 'Taste of Blood', desc: 'Heals for 25% of the damage it deals', leech: 0.25 }, { name: 'Elusive', desc: '-30% damage from projectiles', resist: 0.3 }],
       techs: [{ id: 'frenzy', name: 'Frenzy', desc: 'Each time a wolf dies, the remaining wolves in its squad attack 35% faster and deal 10% more damage. This stacks', packRage: 0.35, packDmg: 0.1 }] },
     // Gargoyle: tre flygende steinfigurer som skyter rød laser fra øynene (Aron 22.12, erstatter Grove)
     gargoyle: { name: 'Gargoyle', role: 'Flying ranged DPS', dmgType: 'Spell', armor: 'Medium', cost: 200, flying: true,
       hp: 137, dmg: 18, cd: 1.2, range: 5.25, speed: 2.4, size: 0.8, splits: true, model: 'gargoyle', art: 'art/gargoyle-head.jpg',
+      perks: [{ name: 'Granite Skin', desc: '+30% HP', hp: 1.3 }, { name: 'Far Sight', desc: '+30% range', range: 1.3 }],
       techs: [{ id: 'gaze', name: 'Burning Gaze', desc: '+50% attack speed', rapid: 1.5 }] },
     // Marksman: to armbrøstskyttere som skyter sakte, langt og hardt (Aron 23.12, erstatter Berserker). cd 4 = 75 % tregere enn Ranger, range = det dobbelte.
     marksman: { name: 'Marksman', role: 'Long range DPS', dmgType: 'Physical', armor: 'Medium', cost: 300,
       hp: 300, dmg: 195, cd: 4.01, range: 15, speed: 1.8, spread: true, size: 1.0, model: 'marksman', art: 'art/marksman-crossbow3.jpg',
+      perks: [{ name: 'Quick Reload', desc: '+25% attack speed', rapid: 1.25 }, { name: 'Sky Hunter', desc: '+60% damage to flying units', air: 1.6 }],
       techs: [{ id: 'tipped', name: 'Tipped Arrows', desc: 'The first shot each Marksman fires at a new target poisons it: 125% extra damage as Spell damage over 5 s', poison: 1.25, poisonT: 5 }] },
     owl: { name: 'Great Eagle', role: 'Flying melee DPS (attacks flying units first, +50% damage vs flying)', dmgType: 'Physical', armor: 'Light', cost: 300, flying: true,
       hp: 525, dmg: 54, cd: 0.9, range: 1.0, speed: 3.2, size: 0.9, vsFlying: 1.5, huntsFlying: true, model: 'owl', art: 'art/greateagle-claws.jpg',
+      perks: [{ name: 'Razor Talons', desc: '+30% attack speed', rapid: 1.3 }, { name: 'Feast', desc: 'Heals for 30% of the damage it deals', leech: 0.3 }],
       techs: [{ id: 'vanish', name: 'Vanish', desc: 'At 25% HP the eagle fades and regains 60% of its HP: all enemies lose it as a target and cannot pick it for 5 s. Once per battle', vanish: 0.25, vanishDur: 5, vanishHeal: 0.6 }] },
 
     // ---- Ash Order ----
     cinderknight: { name: 'Cinder Knight', role: 'Tank (thorns: melee attackers take 30% back)', dmgType: 'Spell', armor: 'Heavy', magicArmor: true, cost: 300, xpMult: 1.5,
       hp: 860, dmg: 22, cd: 1.0, range: 0.9, speed: 1.9, size: 1.0, thorns: 0.3, model: 'cinderknight', art: 'art/cinderknight-shield2.jpg',
+      perks: [{ name: 'Molten Blade', desc: '+100% damage', dmg: 2 }, { name: 'Everburning', desc: 'Regains 1% of its max HP every second', regen: 0.01 }],
       techs: [{ id: 'sunder', name: 'Sunder Armor', desc: 'Enemies within 5 squares lose all their armor. Melee attackers take 90% of their damage back', sunder: 5, thorns: 0.9 }] },
     // Ogre: stor og treg, svinger en kølle som treffer flere fiender rundt målet
     ogre: { name: 'Ogre', role: 'Melee AoE DPS', dmgType: 'Physical', armor: 'Medium', cost: 400,
       hp: 2070, dmg: 140, cd: 1.6, range: 1.2, speed: 1.44, size: 1.98, splash: 1.2, radius: 0.8, model: 'ogre', art: 'art/ogre-club.jpg',
+      perks: [{ name: 'Rampage', desc: '+25% attack speed', rapid: 1.25 }, { name: 'Regeneration', desc: 'Regains 1% of its max HP every second', regen: 0.01 }],
       techs: [{ id: 'quake', name: 'Earthshaker', desc: '+60% damage, and every smash hits a 50% larger radius', splashMult: 1.5, dmgMult: 1.6 }] },
     flamepriest: { name: 'Archmage', role: 'Ranged AoE DPS', dmgType: 'Spell', armor: 'Light', cost: 300,
       hp: 630, dmg: 80.3, cd: 1.6, range: 6.75, speed: 1.9, size: 0.95, splash: 1.4, model: 'flamepriest', art: 'art/archmage-staff2.jpg',
+      perks: [{ name: 'Wildfire', desc: 'Attacks hit a 30% larger radius', splash: 1.3 }, { name: 'Quick Cast', desc: '+25% attack speed', rapid: 1.25 }],
       techs: [{ id: 'beam', name: 'Arcane Beam', desc: 'Every 6 s fires a laser at the enemy farthest away. It deals 120% damage to every enemy in its path', beam: 1.2, beamCd: 6, beamFirst: 3, beamW: 0.25 }] },
     dragon: { name: 'Dragon', role: 'Flying ranged DPS', dmgType: 'Physical', armor: 'Heavy', cost: 400, flying: true,
       hp: 1680, dmg: 60, maxHpDmg: 0.02, cd: 1.6, range: 5.25, speed: 1.92, size: 1.275, splash: 1.6, radius: 1.3, model: 'dragon', art: 'art/dragon-fire.jpg',
+      perks: [{ name: 'Ancient Scales', desc: 'Magic armor: takes 40% less Spell damage', magic: true }, { name: 'Fury', desc: '+20% attack speed', rapid: 1.2 }],
       techs: [{ id: 'dragonfire', name: 'Splitting Fire', desc: 'Fireballs split in 3 on impact. Each one bounces to its own nearest enemy 4 to 10 squares away for 70% damage (no max HP damage)', bounce: 3, bounceMin: 4, bounceMax: 10, bounceDmg: 0.7 }] },   // radius = hitbox (1.3 = ca. 2,6 ruter bred)
     // Pit Fiend: demon som kaster store ildkuler (range magic)
     pitfiend: { name: 'Pit Fiend', role: 'Ranged summoner DPS', dmgType: 'Spell', armor: 'Medium', magicArmor: true, cost: 400,
       hp: 872, dmg: 56, cd: 2.0, range: 8.25, speed: 1.36, size: 1.445, radius: 0.8, model: 'pitfiend', art: 'art/pitfiend-horns.jpg',
       imps: { type: 'imp', count: 3, every: 5, max: 12, hp: 0.1125, dmg: 0.2125 },   // hp og dmg er andeler av Pit Fiendens egne, max = levende samtidig per Pit Fiend
-      techs: [{ id: 'infernal', name: 'Infernal Comet', desc: 'Every 10 s a green comet strikes the largest group of enemies for 6% of their max HP (radius 2.5) and leaves an Infernal. The Infernal burns all enemies within 2.5 squares',
-        comet: 10, cometFirst: 4, cometFall: 0.9, cometR: 2.5, cometHp: 0.06, cometReach: 14 }],   // hvert 10. s, første etter 4 s. cometHp = andel av målets max HP
-      infernal: { hp: 0.275, dmg: 0.1, burn: 0.036, burnR: 2.5 } },   // andeler av Pit Fiendens egne. burn = skade per sekund i auraen
+      perks: [{ name: 'Fast Summoning', desc: 'Imps and Infernals come 2 s sooner each time', haste: 2 }, { name: 'Soul Drain', desc: 'Heals for 30% of the damage it deals', leech: 0.3 }],
+      techs: [{ id: 'infernal', name: 'Infernal Comet', desc: 'Every 10 s a green comet strikes the largest group of enemies for 6% of their max HP (radius 2.5) and leaves a strong Infernal, which burns all enemies within 2.5 squares. The Pit Fiend no longer summons Imps',
+        noImps: true, comet: 10, cometFirst: 4, cometFall: 0.9, cometR: 2.5, cometHp: 0.06, cometReach: 14 }],   // hvert 10. s, første etter 4 s. cometHp = andel av målets max HP
+      infernal: { hp: 0.825, dmg: 0.3, burn: 0.108, burnR: 2.5 } },   // andeler av Pit Fiendens egne. burn = skade per sekund i auraen
   },
 
   // Figurer som bare dukker opp i kamp (kan ikke kjøpes)

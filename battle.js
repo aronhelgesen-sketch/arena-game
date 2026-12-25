@@ -33,7 +33,7 @@ function squadSize(type) { return ARENA.squad[type] || 1; }
 function squadCost(type) { return DATA.units[type].cost; }   // cost = pris for hele squaden
 // ---------- Levels (Aron 25.12, het ranks før) ----------
 // Maks 3 levels. Hvert level gir +100 % av grunnstats (level 2 = 200 %, level 3 = 300 %) og koster 50 % av squadens grunnpris i deploy.
-// Klargjort, men ikke i bruk før Aron har valgt effekter: har uniten perks i data.js, velger man én av to på level 3 (lagret som p.perk = 0 eller 1).
+// På level 3 velger man i tillegg én av to effekter for squaden (perks i data.js), lagret som p.perk = 0 eller 1.
 ARENA.maxRank = 3;
 function perksOf(type) { return DATA.units[type].perks || []; }
 function perkOf(p) { return p.level >= ARENA.maxRank && perksOf(p.type)[p.perk] || null; }
@@ -325,7 +325,7 @@ Battle.prototype.reset = function () {
       var M = cardMods(A, p.type);        // bonuser fra kort
       var P = perkOf(p) || {};            // effekten som ble valgt på level 3
       M.hp *= P.hp || 1; M.speed *= P.speed || 1; M.rapid *= P.rapid || 1; M.splash *= P.splash || 1;
-      T.dmgMult = (T.dmgMult || 1) * (P.dmg || 1); T.rangeMult = (T.rangeMult || 1) * (P.range || 1); T.lifesteal = P.leech || 0; T.vsFlying = P.air || 1; T.moreImps = P.imps || 0;
+      T.dmgMult = (T.dmgMult || 1) * (P.dmg || 1); T.rangeMult = (T.rangeMult || 1) * (P.range || 1); T.lifesteal = P.leech || 0; T.vsFlying = P.air || 1; if (T.comet) T.comet -= P.haste || 0;
       T.thorns = T.thorns || d.thorns || P.thorns || 0; T.projectileResist = 1 - (1 - (T.projectileResist || 0)) * (1 - (P.resist || 0));
       if (T.airburstR) T.airburstR *= M.splash; if (T.cometR) T.cometR *= M.splash; if (T.sunder) T.sunder *= M.splash;   // Big Blast gjelder også Airburst, Infernal Comet og Sunder Armor (Aron 24.12), T er en kopi
       for (var k = 0; k < n; k++) {
@@ -335,7 +335,7 @@ Battle.prototype.reset = function () {
           id: 'a' + ai + '_' + p.id + '_' + k, owner: ai, side: A.side, team: A.side === 0 ? 'u' : 'e',
           pid: p.id, place: p, type: p.type, def: d, level: p.level, growth: p.growth || 0, fresh: p.round,
           x: c.x, z: c.z, hx: c.x, hz: c.z,
-          hp: hp, maxHp: hp, dmg: s.dmg / pack * (T.dmgMult || 1), cd: s.cd / (T.rapid || 1) / M.rapid, range: s.range * (T.rangeMult || 1), heal: s.heal * (P.heal || 1), regen: P.regen || 0, magic: !!P.magic, tech: T, sunderT: 0, tauntT: 0, tauntBy: null, roarT: 0, guardT: 0, airT: 1.5 + k * 0.3, beamT: T.beam ? T.beamFirst : 0, impT: d.imps ? d.imps.every : 0, imps: 0, cometT: T.comet ? T.cometFirst : 0, burnT: 0, stealthT: 0, faded: false, shattered: false, share: d.splits ? 0.5 : 1,
+          hp: hp, maxHp: hp, dmg: s.dmg / pack * (T.dmgMult || 1), cd: s.cd / (T.rapid || 1) / M.rapid, range: s.range * (T.rangeMult || 1), heal: s.heal * (P.heal || 1), regen: P.regen || 0, magic: !!P.magic, tech: T, sunderT: 0, tauntT: 0, tauntBy: null, roarT: 0, guardT: 0, airT: 1.5 + k * 0.3, beamT: T.beam ? T.beamFirst : 0, impEvery: d.imps ? d.imps.every - (P.haste || 0) : 0, impT: d.imps ? d.imps.every - (P.haste || 0) : 0, less: P.less || 0, imps: 0, cometT: T.comet ? T.cometFirst : 0, burnT: 0, stealthT: 0, faded: false, shattered: false, share: d.splits ? 0.5 : 1,
           speed: d.speed * M.speed, splashUp: M.splash, twin: M.twin, twinT: 0, twinAt: null, dmgType: d.dmgType, armor: d.armor, radius: d.radius || 0.35 * 1.5 * d.size * (pack > 1 ? 0.8 : 1),   // kollisjonsradius (+50 %)
           cdT: 0.2 + k * 0.07, fallen: 0, healT: 0, rootT: d.root ? 1 : 0, stun: 0, charm: 0, alive: true,
           target: null, retarget: 0, flying: !!d.flying, moving: false, curseT: 0, curseAmt: 0, hasteT: 0,
@@ -410,6 +410,7 @@ Battle.prototype.damage = function (src, t, amount, raw, effect, bonus) {   // b
   if (bonus) a += bonus;
   if (!this.castles[src.side].alive) a *= ARENA.broken.dmg;     // eget lag har mistet borgen
   if (!this.castles[t.side].alive) a *= ARENA.broken.taken;
+  if (t.less) a *= 1 - t.less;                                 // Hardened (Shieldbearer, level 3)
   if (t.curseT > 0) a *= 1 + t.curseAmt;                       // Seeress-curse
   if (t.projRes && !raw && !effect && src.range >= 2) a *= 1 - t.projRes;   // Shield Wall: mindre skade fra prosjektiler (alle angrep med range 2+)
   if (t.guardT > 0) a *= 1 - t.tech.tauntGuard;   // Roar: bjørnen tåler mer mens den lokker
@@ -574,9 +575,9 @@ function hitArea(dmg, r) {
 Battle.prototype.dueShots = function (side, t) {   // skaden bolter i lufta kommer til å gjøre på t
   var sum = 0;
   for (var i = 0; i < this.balls.length; i++) { var b = this.balls[i]; if (b.to === t && b.due && b.from.side === side) sum += b.due * (t.flying ? b.from.tech.vsFlying : 1) * dmgMult(b.from.dmgType, t.def, t.sunderT > 0, t.shattered); }
-  return sum * (t.projRes ? 1 - t.projRes : 1) * (t.guardT > 0 ? 1 - t.tech.tauntGuard : 1);
+  return sum * (1 - (t.less || 0)) * (t.projRes ? 1 - t.projRes : 1) * (t.guardT > 0 ? 1 - t.tech.tauntGuard : 1);
 };
-function duePoison(t, cov) { return (t.poison || []).reduce(function (s, q) { return s + q.n * q.dmg * dmgMult('Spell', t.def, false, false, cov); }, 0); }
+function duePoison(t, cov) { return (1 - (t.less || 0)) * (t.poison || []).reduce(function (s, q) { return s + q.n * q.dmg * dmgMult('Spell', t.def, false, false, cov); }, 0); }
 Battle.prototype.freshTarget = function (e, not) {
   var best = null, bd = 1e9;
   for (var i = 0; i < this.entities.length; i++) {
@@ -675,13 +676,12 @@ Battle.prototype.step = function (dt) {
     }
 
     // Pit Fiend: slipper løs Imps med jevne mellomrom
-    if (e.def.imps) {
+    if (e.def.imps && !e.tech.noImps) {   // oppgradert Pit Fiend (Infernal Comet) kaller ikke lenger på Imps (Aron 25.12)
       e.impT -= dt;
       if (e.impT <= 0) {
-        var I = e.def.imps, idef = DATA.summons[I.type]; e.impT += I.every;
-        var more = e.tech.moreImps, cnt = I.count + more, most = I.max + more * 4;   // Horde: én ekstra Imp hver gang
-        for (var im = 0; im < cnt && e.imps < most; im++) {
-          var ia = e.face + (im - (cnt - 1) / 2) * 0.9, idmg = e.dmg * I.dmg; e.imps++;
+        var I = e.def.imps, idef = DATA.summons[I.type]; e.impT += e.impEvery;
+        for (var im = 0; im < I.count && e.imps < I.max; im++) {
+          var ia = e.face + (im - (I.count - 1) / 2) * 0.9, idmg = e.dmg * I.dmg; e.imps++;
           this.birth(e, {
             def: idef, type: I.type, by: e, share: 0, x: e.x + Math.sin(ia) * (e.radius + 0.5), z: e.z + Math.cos(ia) * (e.radius + 0.5), radius: 0.35 * 1.5 * idef.size, flying: false,
             hp: Math.round(e.maxHp * I.hp), dmg: idmg, cd: idef.cd, range: idef.range, speed: idef.speed, armor: idef.armor, dmgType: idef.dmgType, cdT: 0.3 + im * 0.1, tech: {}

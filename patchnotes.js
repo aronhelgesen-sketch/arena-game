@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 01:50', title: 'Choose an effect at level 3', items: [
+    ['Level 3', 'When a squad reaches level 3, you choose one of two effects for it. Every unit has its own two.'],
+    ['Pit Fiend', 'With Infernal Comet it no longer summons Imps, but the Infernal is three times as strong.']
+  ] },
   { v: '25.12 01:10', title: 'Max 3 levels and simple stars', items: [
     ['Levels', 'Squads can now reach level 3 instead of rank 9. Each level still adds +100% HP and damage, and costs the same as before.'],
     ['Stars', 'One small yellow star per level replaces the rank names and badges.'],
