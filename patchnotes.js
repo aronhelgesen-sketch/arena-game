@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '25.12 11:40', title: 'Card borders by price', items: [
+    ['Unit cards', 'The border shows the price: gray for 100 gold, green for 200, blue for 300 and purple for 400.']
+  ] },
   { v: '25.12 11:38', title: 'More gold every round', items: [
     ['Gold', 'You start with 200 gold instead of 375. Every round now gives 200 more than the last: 400 for round 2, 600 for round 3, 800 for round 4 and so on.']
   ] },

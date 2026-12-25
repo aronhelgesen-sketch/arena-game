@@ -2576,10 +2576,10 @@ function renderStarts() {
   // Startskjermen viser bare en oversikt over alle units. Man starter uten units og låser opp den første i spillet.
   $('facs').innerHTML = menuUnits().map(id => {
     const d = DATA.units[id], tag = squadCost(id) + ' gold';
-    if (d.art) return `<div class="fac info art" style="background-image:url('${d.art}')">
+    if (d.art) return `<div class="fac info art c${squadCost(id)}" style="background-image:url('${d.art}')">
       <span class="top"><h3>${uname(id)}</h3><p>${d.role}</p></span>
       <span class="bot"><span class="chips">${cardChips(d)}</span><span class="tag">${tag}</span></span>${rangeBadge(d)}</div>`;
-    return `<div class="fac info"><span class="tag">${tag}</span><h3>${uname(id)}</h3>
+    return `<div class="fac info c${squadCost(id)}"><span class="tag">${tag}</span><h3>${uname(id)}</h3>
       <p>${d.role}</p><span class="chips">${cardChips(d)}</span>${rangeBadge(d)}</div>`;
   }).join('');
 }
@@ -2590,9 +2590,9 @@ function unitCard(id, me, key) {
   const chipsH = `<span class="chips">${cardChips(d)}</span>${rangeBadge(d)}`;
   const costH = me.offer ? '' : `<span class="cs">${open ? (me.free.includes(id) ? 'First squad free' : me.priceOf(id) + ' gold') : me.unlocked.length >= A.maxUnlocked ? 'Max 6 unlocked' : me.recruit ? 'Free' : 'Unlock ' + A.unlockCost}</span>`;
   // Kort med splash art: bildet fyller kortet, navnet står øverst på mørk toning, typer og pris nederst på en svart stripe
-  if (d.art) return `<button class="card art${open ? '' : ' locked'}${G.sel === id ? ' on' : ''}" data-unit="${id}" title="${d.name}: ${d.role}" style="background-image:url('${d.art}')">
+  if (d.art) return `<button class="card art c${squadCost(id)}${open ? '' : ' locked'}${G.sel === id ? ' on' : ''}" data-unit="${id}" title="${d.name}: ${d.role}" style="background-image:url('${d.art}')">
     ${keyH}<span class="top"><span class="nm">${uname(id)}</span><span class="rl">${d.role}</span></span><span class="bot">${chipsH}${costH}</span></button>`;
-  return `<button class="card${open ? '' : ' locked'}${G.sel === id ? ' on' : ''}" data-unit="${id}" title="${d.name}: ${d.role}">
+  return `<button class="card c${squadCost(id)}${open ? '' : ' locked'}${G.sel === id ? ' on' : ''}" data-unit="${id}" title="${d.name}: ${d.role}">
     ${keyH}<span class="nm">${uname(id)}</span><span class="rl">${d.role}</span>
     ${chipsH}${costH}</button>`;
 }
