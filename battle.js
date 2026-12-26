@@ -1061,81 +1061,23 @@ function aiCols(flank) {
   else for (var k = 0; k < n; k++) out.push(m + (k % 2 ? -1 : 1) * Math.ceil(k / 2));
   return out;
 }
-// Ser på motstanderens hær (slik den var forrige runde) og kjøper units som kontrer armor typen den har mest av.
-// Enkel AI (brukes i runde 1, når AI-en ennå ikke har sett motstanderen)
-function arenaAIBasic(me, opps, round, rng) {
-  opps = [].concat(opps);
-  var U = DATA.units;
-  var seenP = []; opps.forEach(function (opp) { opp.placed.forEach(function (p) { if (p.round < round) seenP.push(p); }); });
-  var bd = round === 0 ? null : bestDmgVs(seenP);
-  var ctr = bd ? bd.type : null;
-  var oppAir = opps.some(function (opp) { return opp.placed.some(function (p) { return p.round < round && U[p.type].flying; }); });
-  var antiAir = function (id) { return U[id].range >= 2 && !U[id].groundOnly; };
-  // lås opp én ny unit per runde: en tank hvis vi mangler, ellers en som kontrer motstanderen
-  if (me.unlocked.length < ARENA.maxUnlocked && me.supply >= ARENA.unlockCost + 60) {
-    var pool = allUnits().filter(function (id) { return me.unlocked.indexOf(id) < 0; });
-    var hasTank = me.unlocked.some(function (id) { return U[id].role === 'Tank'; });
-    var hasAA = me.unlocked.some(antiAir);
-    var pick = pool.filter(function (id) { return !hasTank ? U[id].role === 'Tank' : oppAir && !hasAA ? antiAir(id) : ctr && U[id].dmgType === ctr; });
-    if (!pick.length) pick = pool;
-    me.unlock(pick[Math.floor(rng() * pick.length)]);
-  }
-  // kjøp tech når fienden har mange skyttere og vi har råd
-  var oppRanged = 0; opps.forEach(function (opp) { opp.placed.forEach(function (p) { if (U[p.type].range >= 2) oppRanged++; }); });
-  me.unlocked.forEach(function (type) {
-    techsOf(type).forEach(function (t) {
-      var have = me.placed.filter(function (p) { return p.type === type; }).length;
-      if (have >= 2 && oppRanged >= 2 && me.supply >= me.techCost(type) + 100) me.buyTech(type, t.id);
-    });
-  });
-  var ids = me.unlocked;
-  var tank = ids.filter(function (id) { return U[id].role === 'Tank'; })[0] || ids[0];
-  var good = ids.filter(function (id) { return id !== tank && (!ctr || U[id].dmgType === ctr); });
-  var others = ids.filter(function (id) { return id !== tank && U[id].speed > 0; });
-  var guard = 0;
-  while (guard++ < 40) {
-    // oppgrader eldre squads av og til, de som er nærmest neste rank først (billigst)
-    if (me.placed.length >= 6 && rng() < 0.35) {
-      var up = me.placed.filter(function (p) { var c = squadUpCost(p.type, p.level); return c !== null && rankReady(p) && c <= me.supply; });
-      if (up.length) { up.sort(function (a, b) { return a.level - b.level; }); me.upgrade(up[0].id, up[0].id % 2); continue; }
-    }
-    if (!good.length) good = ids.filter(function (id) { return id !== tank; });
-    if (oppAir && rng() < 0.4) { var aa = ids.filter(antiAir); if (aa.length) good = aa; }
-    if (!others.length) others = ids;
-    var tanks = me.placed.filter(function (p) { return p.type === tank; }).length;
-    var want = tanks * 2 < me.placed.length - tanks || me.placed.length === 0 ? tank
-      : rng() < 0.65 && good.length ? good[Math.floor(rng() * good.length)] : others[Math.floor(rng() * others.length)];
-    if (me.priceOf(want) > me.supply) {
-      var cheap = ids.filter(function (id) { return me.priceOf(id) <= me.supply; });
-      if (!cheap.length) break;
-      want = cheap[Math.floor(rng() * cheap.length)];
-    }
-    var rows = want === tank ? [0, 1, 2, 3, 4, 5, 6] : U[want].range >= 2 ? [5, 6, 4, 7, 3, 8, 2, 9, 1, 0] : [2, 1, 3, 0, 4, 5, 6];
-    var cols = aiCols(), ok = false;
-    for (var r = 0; r < rows.length && !ok; r++) for (var c = 0; c < cols.length && !ok; c++)
-      if (me.canPlace(want, cols[c], rows[r])) { ok = !!me.buy(want, cols[c], rows[r], round); }
-    if (!ok) break;
-  }
-}
-
-
-// ---------- Smart AI ----------
-// AI-en tester ideene sine før den kjøper: for hvert alternativ (ny unit, rank-up, tech, ny unit-type)
-// spiller den en rask prøvekamp mot det den har SETT av motstanderens hær (squads fra tidligere runder, ikke det som er kjøpt nå),
-// og velger det som gir best resultat. Slik finner den selv ut om den trenger luftvern, tanks, område-skade eller å ranke opp.
+// AI-en (Aron 26.12: gjort bedre) lager hele planer for runden: hva den låser opp, kjøper, oppgraderer og hvor alt skal stå.
+// Hver plan prøves i raske kamper mot det den har SETT av motstanderens hær (squads fra tidligere runder, ikke det som er kjøpt nå),
+// pluss en gjetning på hva motstanderen kjøper for gullet alle får denne runden. Så endrer den litt på den beste planen om og om igjen og beholder det som blir bedre.
 function cloneArmy(a) {
   var c = Object.create(Army.prototype);
   for (var k in a) if (Object.prototype.hasOwnProperty.call(a, k)) c[k] = a[k];
   c.unlocked = a.unlocked.slice(); c.techs = (a.techs || []).slice(); c.free = (a.free || []).slice(); c.cards = (a.cards || []).slice();
+  c.bought = Object.assign({}, a.bought); c.held = Object.assign({}, a.held);
   c.placed = a.placed.map(function (p) { return { id: p.id, type: p.type, gx: p.gx, gz: p.gz, level: p.level, round: p.round, growth: p.growth || 0, xp: p.xp || 0, paid: p.paid || 0, perk: p.perk }; });
   return c;
 }
-function seenArmy(a, round) { var c = cloneArmy(a); c.placed = c.placed.filter(function (p) { return p.round < round; }); return c; }
+function seenArmy(a, round) { var c = cloneArmy(a); c.placed = c.placed.filter(function (p) { return p.round < round; }); c.walls = false; return c; }
 // Prøvekamp: poeng = verdien av egne overlevende minus fiendens overlevende, pluss bonus for seier
 // Prøvekampen er delt i biter (yield), så spillet kan regne litt i hvert bilde i stedet for å fryse til AI-en er ferdig.
-function* aiScore(me, allies, opps) {
-  var arm = [me].concat(allies, opps), b = new Battle(arm); b.start();
-  var guard = 0, pause = aiScore.work + 2e4; while (b.active && guard++ < 2000) { if (aiScore.work > pause) { pause = aiScore.work + 2e4; yield; } b.step(0.1); var alv = 0; for (var q = 0; q < b.entities.length; q++) if (b.entities[q].alive) alv++; aiScore.work += alv * alv + 60; }
+function* aiScore(me, allies, opps, round) {
+  var arm = [me].concat(allies, opps), b = new Battle(arm); b.start(round);
+  var guard = 0, pause = aiScore.work + 1e4; while (b.active && guard++ < 2000) { if (aiScore.work > pause) { pause = aiScore.work + 1e4; yield; } b.step(0.1); var alv = 0; for (var q = 0; q < b.entities.length; q++) if (b.entities[q].alive) alv++; aiScore.work += alv * alv + 60; }
   var sc = 0, alive = [0, 0];
   b.entities.forEach(function (e) {
     if (!e.alive) return;
@@ -1146,11 +1088,9 @@ function* aiScore(me, allies, opps) {
   return sc;
 }
 // Teller hvor mye regning prøvekampene har brukt. Et fast tak gjør at AI-en ikke fryser spillet i store kamper (lik på alle maskiner, i motsetning til en klokke).
-// aiBudget = ingen nye kjøpsrunder etter dette. aiLimit = stopper også midt i en runde og tar det beste som er prøvd til nå.
-aiScore.work = 0; ARENA.aiBudget = 5e6; ARENA.aiLimit = 3e7;
+aiScore.work = 0; ARENA.aiLimit = 1.2e7;
+ARENA.aiKeep = 0.3; ARENA.aiTech = 60;   // hvor mye varige kjøp og oppgraderinger teller i poengene
 // Hvor en ny squad skal stå: tanks og nærkamp foran, skyttere bak, fra midten og utover
-// Setter ut squads som er gratis fra starten
-function aiPlaceFree(me, round) { me.free.slice().forEach(function (type) { aiPlace(me, type, round); }); }
 function aiPlace(me, type, round, flank) {
   var U = DATA.units[type];
   var rows = U.role === 'Tank' ? [0, 1, 2, 3, 4, 5, 6] : U.range >= 2 ? [5, 6, 4, 7, 3, 8, 2, 9, 1, 0] : [1, 2, 0, 3, 4, 5, 6];
@@ -1158,6 +1098,8 @@ function aiPlace(me, type, round, flank) {
   for (var r = 0; r < rows.length; r++) for (var c = 0; c < cols.length; c++) if (me.canPlace(type, cols[c], rows[r])) return !!me.buy(type, cols[c], rows[r], round);
   return false;
 }
+// Setter ut squads som er gratis fra starten
+function aiPlaceFree(me, round) { me.free.slice().forEach(function (type) { aiPlace(me, type, round); }); }
 // AI-ens kortvalg: et anslag på hva hvert kort er verdt i gull. Combat-kort er verdt mer jo mer av hæren de gjelder.
 function aiCard(me, round, rng) {
   if (!me.cardOffer) return;
@@ -1173,80 +1115,106 @@ function aiCard(me, round, rng) {
   });
   me.giveCard(best, round);
 }
+// Bruker resten av gullet på squads av en bestemt type (eller den dyreste den har råd til)
+function aiFill(a, round, type) {
+  for (var g = 0; g < 40; g++) {
+    var aff = a.unlocked.filter(function (id) { return DATA.units[id].speed > 0 && a.priceOf(id) <= a.supply; }); if (!aff.length) break;
+    aff.sort(function (x, y) { return (y === type) - (x === type) || squadCost(y) - squadCost(x); });
+    if (!aff.some(function (id) { return aiPlace(a, id, round, ['', 'L', 'R'][g % 3]); })) break;
+  }
+  return a;
+}
+// Gjetning på motstanderens hær i kampen som kommer: det AI-en har sett, pluss kjøp for denne rundens gull av units den har sett.
+// Gullet er det alle får (ikke hva motstanderen faktisk har spart).
+function aiGuess(o, round, rng) {
+  var a = seenArmy(o, round); a.free = []; a.deal = null; a.held = {};
+  a.nextId = 1 + a.placed.reduce(function (m, p) { return Math.max(m, p.id); }, 0);   // online sendes ikke nextId, så den regnes ut her. Ellers får maskinene ulike AI-hærer
+  if (!round) {   // første runde: en tilfeldig startpakke
+    var pack = startPacks(Math.floor(rng() * 1e6))[Math.floor(rng() * 2)]; a.techs = []; a.unlocked = []; a.supply = ARENA.startSupply; a.giveStart(pack); aiPlaceFree(a, round);
+    return aiFill(a, round, pack[Math.floor(rng() * 2)]);
+  }
+  var types = a.placed.map(function (p) { return p.type; }); a.unlocked = types.filter(function (t, i) { return types.indexOf(t) === i; });
+  a.supply = ARENA.income(round - 1);
+  a.placed.forEach(function (p) { p.xp += 0.01; if (rankReady(p)) a.upgrade(p.id, 0); });   // XP avrundes når den sendes online, så litt slingringsmonn gir samme svar på alle maskiner
+  for (var g = 0; g < 40 && types.length; g++) { var t = types[Math.floor(rng() * types.length)]; if (a.priceOf(t) > a.supply || !aiPlace(a, t, round, ['', 'L', 'R'][Math.floor(rng() * 3)])) break; }
+  return aiFill(a, round);
+}
+// En plan er en liste med steg. Steg som ikke går (for lite gull, opptatt rute), hoppes over. Det som er igjen av gull, brukes på plan.fill.
+function aiDo(a, plan, round) {
+  plan.steps.forEach(function (s) {
+    if (s.k === 'unlock') a.unlock(s.id);
+    else if (s.k === 'tech') { if (a.placed.some(function (p) { return p.type === s.id; }) || plan.steps.some(function (q) { return q.k === 'buy' && q.id === s.id; })) a.buyTech(s.id, s.t); }
+    else if (s.k === 'up') a.upgrade(s.pid, s.perk);
+    else if (s.k === 'train') { var p = a.placed.find(function (q) { return q.id === s.pid; }); if (p && !rankReady(p) && a.supply >= itemOf('training').price + squadUpCost(p.type, p.level) && a.buyItem('training', round)) { a.train(s.pid); a.upgrade(s.pid, s.perk); } }
+    else if (s.k === 'walls') a.buyItem('walls', round);
+    else if (s.gx !== undefined && a.canPlace(s.id, s.gx, s.gz)) a.buy(s.id, s.gx, s.gz, round);
+    else aiPlace(a, s.id, round, s.flank);
+  });
+  aiPlaceFree(a, round);
+  return aiFill(a, round, plan.fill);
+}
 // Hele turen på en gang (startskjermen og testverktøy). Spillet bruker aiThink og regner videre i hvert bilde.
-function arenaAI(me, opps, round, rng, allies) { var g = aiThink(me, opps, round, rng, allies); while (!g.next().done); }
+function arenaAI(me, opps, round, rng, allies, limit) { var g = aiThink(me, opps, round, rng, allies, limit); while (!g.next().done); }
 function* aiThink(me, opps, round, rng, allies, limit) {
   limit = limit || ARENA.aiLimit;
   aiCard(me, round, rng);
-  aiPlaceFree(me, round);   // de gratis startsquadene først
-  opps = [].concat(opps); allies = allies || [];
-  var seen = opps.map(function (o) { return seenArmy(o, round); });
-  var known = seen.some(function (o) { return o.placed.length > 0; });
-  if (!known) return arenaAIBasic(me, opps, round, rng);   // ingenting å teste mot ennå
+  opps = [].concat(opps); allies = allies || []; aiScore.work = 0;
+  var pickOf = function (L) { return L[Math.floor(rng() * L.length)]; };
+  var foes = [0, 1].map(function () { return opps.map(function (o) { return aiGuess(o, round, rng); }); });
   var mates = allies.map(function (o) { return seenArmy(o, round + 1); });
-  // Fyll opp en kopi av hæren med det vi har råd til (enkel plan), så prøvekampen viser hvordan hæren blir etter runden
-  function fill(a) { var g = 0; while (g++ < 12) { var aff = a.unlocked.filter(function (id) { return DATA.units[id].speed > 0 && a.priceOf(id) <= a.supply; }); if (!aff.length) break; aff.sort(function (x, y) { return squadCost(y) - squadCost(x); }); if (!aiPlace(a, aff[0], round)) break; } return a; }
-  var evals = 0; aiScore.work = 0;
-  function* test(apply) { var c = cloneArmy(me); if (apply(c) === false) return -1e9; evals++; return yield* aiScore(fill(c), mates, seen); }
-
-  // 0) Recruiter-kortet: den gratis uniten velges med prøvekamper blant noen kandidater
-  if (me.recruit) {
-    var free = allUnits().filter(function (id) { return me.unlocked.indexOf(id) < 0 && DATA.units[id].speed > 0; }), top = null, ts = -1e10;
-    for (var n0 = 0; n0 < 7 && free.length; n0++) {
-      var cand = free.splice(Math.floor(rng() * free.length), 1)[0], ss = yield* test(function (c) { if (!c.unlock(cand)) return false; aiPlace(c, cand, round); });
-      if (ss > ts) { ts = ss; top = cand; }
-    }
-    if (top) me.unlock(top);
+  var pool = allUnits().filter(function (id) { return me.unlocked.indexOf(id) < 0 && DATA.units[id].speed > 0; }), canNew = me.canUnlock(pool[0]);
+  var val0 = me.value();
+  // Poeng for en plan. Ting som varer resten av matchen (oppgraderinger, levels, squads) er verdt mer enn det prøvekampen viser.
+  function* test(plan) {
+    var c = aiDo(cloneArmy(me), plan, round), left = Math.min(1, (ARENA.maxRounds - 1 - round) / 4), sc = 0;
+    for (var i = 0; i < foes.length; i++) sc += yield* aiScore(cloneArmy(c), mates.map(cloneArmy), foes[i], round);
+    return sc / foes.length + left * (ARENA.aiKeep * (c.value() - val0) + ARENA.aiTech * (c.techs.length - me.techs.length));
   }
-  // 1) Ny unit-type: test noen kandidater (og det å ikke låse opp)
-  if (me.unlocked.length < ARENA.maxUnlocked && me.supply >= ARENA.unlockCost + 40) {
-    var pool = allUnits().filter(function (id) { return me.unlocked.indexOf(id) < 0 && DATA.units[id].speed > 0; });
-    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)), t0 = pool[i]; pool[i] = pool[j]; pool[j] = t0; }
-    var bestU = null, bestS = yield* test(function () {});
-    var tryU = pool.slice(0, 5); for (var iu = 0; iu < tryU.length; iu++) {
-      let id = tryU[iu], sc = yield* test(function (c) { if (!c.unlock(id)) return false; if (!aiPlace(c, id, round)) return false; });
-      if (sc > bestS + 15) { bestS = sc; bestU = id; }
-    }
-    if (bestU) me.unlock(bestU);
+  // Faste steg først: levels er halv pris for like mye styrke
+  var ups = me.placed.filter(rankReady).sort(function (a, b) { return squadUpCost(b.type, b.level) - squadUpCost(a.type, a.level); }).map(function (p) { return { k: 'up', pid: p.id, perk: Math.floor(rng() * 2) }; });
+  var techs = []; me.unlocked.forEach(function (id) { techsOf(id).forEach(function (t) { if (!me.hasTech(id, t.id)) techs.push({ k: 'tech', id: id, t: t.id }); }); });
+  var starts = me.unlocked.map(function (id) { return { steps: ups.slice(), fill: id }; });
+  if (canNew) pool.forEach(function (id) { starts.push({ steps: ups.concat({ k: 'unlock', id: id }), fill: id }); });
+  techs.forEach(function (t) { if (me.placed.some(function (p) { return p.type === t.id; })) starts.push({ steps: ups.concat(t), fill: t.id }); });
+  for (var i = starts.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)), t0 = starts[i]; starts[i] = starts[j]; starts[j] = t0; }
+  var best = null, bs = -Infinity, evals = 0, sc;
+  for (var n = 0; n < starts.length && (!best || aiScore.work < limit * 0.5); n++) { sc = yield* test(starts[n]); evals++; if (sc > bs) { bs = sc; best = starts[n]; } }
+  // Kjøpene i planen som egne steg med faste plasser, så de kan byttes ut og flyttes en og en
+  function open(plan) {
+    var c = aiDo(cloneArmy(me), plan, round);
+    return { fill: plan.fill, steps: plan.steps.filter(function (s) { return s.k !== 'buy'; }).concat(c.placed.filter(function (p) { return p.round === round && !me.placed.some(function (q) { return q.id === p.id; }); }).map(function (p) { return { k: 'buy', id: p.type, gx: p.gx, gz: p.gz }; })) };
   }
-  // 2) Kjøp én ting om gangen: det alternativet som gir best prøvekamp
-  var guard = 0;
-  while (guard++ < 10) {
-    var opts = [];
-    me.unlocked.forEach(function (id) {
-      if (DATA.units[id].speed <= 0 || me.priceOf(id) > me.supply) return;
-      ['', guard % 2 ? 'L' : 'R'].forEach(function (f) { opts.push({ k: 'buy', id: id, flank: f }); });   // midten, eller annenhver gang venstre og høyre flanke
-      techsOf(id).forEach(function (t) { if (me.canBuyTech(id, t.id) && me.placed.some(function (p) { return p.type === id; })) opts.push({ k: 'tech', id: id, t: t.id }); });
-    });
-    me.placed.forEach(function (p) { var c = squadUpCost(p.type, p.level); if (c !== null && rankReady(p) && c <= me.supply) (p.level + 1 === ARENA.maxRank && perksOf(p.type).length ? [0, 1] : [undefined]).forEach(function (k) { opts.push({ k: 'up', pid: p.id, cost: c, perk: k }); }); });   // til level 4: prøv begge effektene
-    // ikke test alle rank-ups: bare de 4 billigste
-    var ups = opts.filter(function (o) { return o.k === 'up'; }).sort(function (a, b) { return a.cost - b.cost; }).slice(4);
-    opts = opts.filter(function (o) { return ups.indexOf(o) < 0; });
-    if (!opts.length) break;
-    if (aiScore.work > Math.min(ARENA.aiBudget, limit)) { fill(me); break; }   // tom for tenketid: bruk resten av gullet på det beste vi har råd til
-    var best = null, bs = -1e9;
-    for (var io = 0; io < opts.length; io++) {
-      if (best && aiScore.work > limit) break;
-      let o = opts[io], sc = yield* test(function (c) {
-        if (o.k === 'buy') return aiPlace(c, o.id, round, o.flank);
-        if (o.k === 'tech') return c.buyTech(o.id, o.t);
-        return c.upgrade(o.pid, o.perk);
-      });
-      // en oppgradering varer resten av matchen, så den er verdt mer enn det én prøvekamp viser, særlig med mange squads av typen
-      if (o.k === 'tech' && sc > -1e8) {
-        var tq = techsOf(o.id).find(function (x) { return x.id === o.t; }), have = me.placed.filter(function (p) { return p.type === o.id; }).length;
-        var foeAir = seen.some(function (a) { return a.placed.some(function (p) { return DATA.units[p.type].flying; }); });
-        if (!tq.airburst || foeAir) sc += 100 * Math.min(1.5, 0.4 * have);
-      }
-      if (sc > bs) { bs = sc; best = o; }
+  function change(plan) {
+    var p = { fill: plan.fill, steps: plan.steps.slice() }, S = p.steps, x = rng();
+    var buys = S.filter(function (s) { return s.k === 'buy'; }), un = S.filter(function (s) { return s.k === 'unlock'; }).map(function (s) { return s.id; }), types = me.unlocked.concat(un);
+    var one = buys.length ? S.indexOf(pickOf(buys)) : -1;
+    if (x < 0.4 && one >= 0) {   // flytt en squad
+      var b = S[one], R = DATA.units[b.id].range >= 2;
+      S[one] = { k: 'buy', id: b.id, gx: Math.floor(rng() * ARENA.cols), gz: Math.floor(rng() * ARENA.rows * (R ? 1 : 0.7)) };
+      if (rng() < 0.3) buys.forEach(function (q) { var i = S.indexOf(q); if (i >= 0 && i !== one && rng() < 0.5) S[i] = { k: 'buy', id: q.id, gx: Math.max(0, Math.min(ARENA.cols - 1, S[one].gx + Math.floor(rng() * 9) - 4)), gz: q.gz }; });
+    } else if (x < 0.75 && one >= 0) {   // bytt en eller flere squads mot en annen type
+      p.fill = pickOf(types);
+      for (var k = 1 + Math.floor(rng() * 3); k > 0 && buys.length; k--) S.splice(S.indexOf(buys.splice(Math.floor(rng() * buys.length), 1)[0]), 1);
+      S.push({ k: 'buy', id: p.fill, flank: pickOf(['', 'L', 'R']) });
+    } else {   // oppgradering, trening, murer eller en annen ny unit. Det koster gull, så noen kjøp må ut.
+      var o = [], old = me.placed.filter(function (q) { return q.level < ARENA.maxRank && !rankReady(q) && squadCost(q.type) >= 200; });
+      if (techs.length) o.push(pickOf(techs)); if (old.length) o.push({ k: 'train', pid: pickOf(old).id, perk: Math.floor(rng() * 2) });
+      if (round > 1) o.push({ k: 'walls' }); if (canNew && pool.length) o.push({ k: 'unlock', id: pickOf(pool) });
+      if (ups.length) o.push({ k: 'perk' });
+      if (!o.length) return p; var q = pickOf(o);
+      if (q.k === 'perk') { var u = pickOf(ups), at = S.findIndex(function (s) { return s.k === 'up' && s.pid === u.pid; }); if (at >= 0) S[at] = { k: 'up', pid: u.pid, perk: 1 - S[at].perk }; return p; }
+      var has = S.findIndex(function (s) { return s.k === q.k && (s.k !== 'tech' || s.id === q.id); });
+      if (has >= 0) S.splice(has, 1);
+      if (has < 0 || q.k === 'unlock' && rng() < 0.7) S.unshift(q);
+      if (q.k === 'unlock') p.fill = q.id;
     }
-    if (!best) break;
-    var ok = best.k === 'buy' ? aiPlace(me, best.id, round, best.flank) : best.k === 'tech' ? me.buyTech(best.id, best.t) : me.upgrade(best.pid, best.perk);
-    if (!ok) break;
+    return p;
   }
+  best = open(best);
+  while (aiScore.work < limit && evals < 400) { var next = open(change(best)); sc = yield* test(next); evals++; if (sc > bs) { bs = sc; best = next; } }
+  aiDo(me, best, round);
   me.aiEvals = evals;
 }
-
 setPlayersPerSide(1);
 
 if (typeof module !== 'undefined') module.exports = {};

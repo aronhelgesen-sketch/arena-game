@@ -2891,7 +2891,7 @@ function enterDeploy() {
   // AI-spillere bygger (online regner alle maskiner ut det samme fordi tilfeldighetene har samme seed)
   // AI-en får se hærene slik de er nå, ikke det spillerne kjøper mens den tenker. Da blir svaret også likt på alle maskiner.
   const now = G.armies.map(cloneArmy), ais = G.armies.map((a, i) => i).filter(i => !G.human.includes(i)), jobs = ais.map(i => { const a = G.armies[i], S = a.side;
-    return aiThink(a, now.filter(o => o.side !== S), G.round, G.rng, G.armies.map((o, k) => k === i || o.side !== S ? null : G.human.includes(k) ? now[k] : o).filter(Boolean), A.aiLimit / ais.length); });   // flere AI-spillere deler på tenketiden
+    return aiThink(a, now.filter(o => o.side !== S), G.round, G.rng, G.armies.map((o, k) => k === i || o.side !== S ? null : G.human.includes(k) ? now[k] : o).filter(Boolean), A.aiLimit / Math.sqrt(ais.length)); });   // flere AI-spillere deler på tenketiden
   G.think = jobs.length ? jobs : null; G.hurry = false; stepThink(4);
   clearStrike(); G.battle.reset(); G.battle.events = [];
   renderShop(); if (ME().cardOffer) toggleUnlock(true); refresh();
@@ -3701,7 +3701,7 @@ placeCamera();
 G.human = [0]; buildWorld();
 G.armies = [new Army(0, 'shieldbearer'), new Army(1, 'barkbear')];
 G.armies[0].unlocked.push('crossbowman'); G.armies[1].unlocked.push('gargoyle');
-arenaAI(G.armies[0], G.armies[1], 0, makeRng(3)); arenaAI(G.armies[1], G.armies[0], 0, makeRng(4));
+arenaAI(G.armies[0], G.armies[1], 0, makeRng(3), [], 1); arenaAI(G.armies[1], G.armies[0], 0, makeRng(4), [], 1);   // bare pynt bak startmenyen, så nesten ingen tenketid
 G.armies.forEach(a => a.placed.forEach(p => p.round = -1));
 G.battle = new Battle(G.armies);
 requestAnimationFrame(frame);
