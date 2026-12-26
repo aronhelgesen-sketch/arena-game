@@ -3383,12 +3383,12 @@ function netCheck() {
 const QUEUE = { room: null, mode: null, map: 'random', t: 0, token: 0, busy: false, key: '', since: 0, timer: 0 };
 const queueNeed = m => m === '2v2' ? 4 : 2;
 // Hvem skal spille sammen? Alle regner ut det samme av den samme lista. Kart (Aron 26.12): man møter bare spillere som har valgt samme kart, og Random møter alle.
-// wait er sortert etter hvem som har ventet lengst. Kan flere kart fylles, vinner det der den siste i gruppen har ventet lengst.
+// wait er sortert etter hvem som har ventet lengst. Kan flere kart fylles, vinner det der den siste i gruppen har ventet lengst, og ved likt den som har ventet aller lengst.
 function queueGroup(wait, n) {
   let best = null;
   for (const m of MAP_PICK) {
     const L = wait.map((p, i) => [p, i]).filter(([p]) => m === 'random' ? queueMap(p) === 'random' : queueMap(p) === m || queueMap(p) === 'random').slice(0, n);
-    if (L.length === n && (!best || L[n - 1][1] < best.last)) best = { last: L[n - 1][1], map: L.some(([p]) => queueMap(p) !== 'random') ? m : 'random', ids: L.map(([p]) => p.peer) };
+    if (L.length === n && (!best || L[n - 1][1] < best.last || L[n - 1][1] === best.last && L[0][1] < best.first)) best = { last: L[n - 1][1], first: L[0][1], map: L.some(([p]) => queueMap(p) !== 'random') ? m : 'random', ids: L.map(([p]) => p.peer) };
   }
   return best;
 }
