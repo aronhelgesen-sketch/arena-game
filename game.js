@@ -2685,7 +2685,7 @@ function renderHud() {
   $('hOppL').textContent = G.mode === '2v2' ? 'Enemy team' : G.online ? 'Friend' : 'AI';
   $('hMeL').textContent = G.mode === '2v2' ? 'Your team' : 'You';
   $('bStart').textContent = G.online ? (G.ready ? 'Waiting…' : 'Ready') : 'Start battle';
-  const hp = a => G.strike ? G.strike.hp[a.side] : a.hp;   // under avslutningen faller HP-en slag for slag
+  const hp = a => G.strike ? Math.max(a.last ? 0 : 1, G.strike.hp[a.side]) : a.hp;   // under avslutningen faller HP-en slag for slag
   $('hMe').style.width = Math.max(0, hp(me) / K * 100) + '%'; $('hMeN').textContent = Math.max(0, hp(me));
   $('hAi').style.width = Math.max(0, hp(ai) / K * 100) + '%'; $('hAiN').textContent = Math.max(0, hp(ai));
   $('bStart').disabled = G.phase !== 'deploy' || G.ready;
@@ -2980,7 +2980,7 @@ function endBattle() {
   const b = G.battle, res = b.result(G.round);
   b.grow();
   const ups = b.rankUps().filter(u => u.owner === G.me);
-  G.armies.forEach(a => a.hp -= res.dmg[a.side]);
+  const fell = settleHp(G.armies, res);   // siste sjanse: på 1 HP eller mindre blir man stående på 1 HP, og taper først ved neste tap (Aron 26.12)
   const meS = SIDE(), opS = 1 - meS, won = res.winner === meS, lost = res.winner === opS;
   const foe = G.mode === '2v2' ? 'the enemy team' : G.online ? 'your friend' : 'the AI', us = G.mode === '2v2' ? 'Your team' : 'You';
   const inc = ME().income(G.round);
@@ -2991,6 +2991,8 @@ function endBattle() {
   G.round++;
   if (G.armies.some(a => a.hp <= 0) || G.round >= A.maxRounds) return endMatch();
   toast((won ? 'Battle won! ' : lost ? 'Battle lost. ' : 'Draw. ') + '+' + inc + ' gold' + (ups.length ? ' · Ready to level up: ' + ups.map(u => DATA.units[u.p.type].name).join(', ') : ''));
+  if (fell.includes(meS)) toast('Last chance! ' + us + (G.mode === '2v2' ? ' is' : ' are') + ' down to 1 HP. Lose the next battle and the match is over', true);
+  else if (fell.includes(opS)) toast('Last chance for the enemy: win the next battle to win the match', true);
   enterDeploy();
 }
 function endMatch() {

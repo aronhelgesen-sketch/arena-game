@@ -1043,6 +1043,18 @@ Battle.prototype.result = function (round) {
   if (winner >= 0) dmg[1 - winner] += round + 1;
   return { surv: surv, dmg: dmg, winner: winner };
 };
+// HP etter kampen, med siste sjanse (Aron 26.12): et lag som kommer til 1 HP eller mindre, blir stående på 1 HP én runde til. Taper det den også, er det ute.
+// Tapt = laget mistet mer HP enn det tok. Gir tilbake lagene som nettopp fikk siste sjanse.
+function settleHp(armies, res) {
+  var fresh = [];
+  [0, 1].forEach(function (s) {
+    var A = armies.filter(function (a) { return a.side === s; }), hp = A[0].hp, last = !!A[0].last, lost = res.dmg[s] > res.dmg[1 - s];
+    if (last) hp = lost ? 0 : 1;
+    else if ((hp -= res.dmg[s]) <= 1) { hp = 1; last = true; fresh.push(s); }
+    A.forEach(function (a) { a.hp = hp; a.last = last; });
+  });
+  return fresh;
+}
 // Overlevende Antler Stags vokser
 Battle.prototype.grow = function () {
   var alive = {};
