@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '26.12 20:14', title: 'Zoom fix on phones', items: [
+    ['Phones', 'Fixed a bug where the battlefield could suddenly zoom when you used only one finger.']
+  ] },
   { v: '26.12 20:03', title: 'Last chance', items: [
     ['Commander HP', 'A team that drops to 1 HP or less now gets a last chance: it stays at 1 HP and is out the next time it loses a battle. If time runs out, the team that took the most damage has lost. In 2v2 this counts for the whole team.']
   ] },

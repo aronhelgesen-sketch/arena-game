@@ -3456,12 +3456,13 @@ renderer.domElement.addEventListener('pointermove', ev => {
   rangeRing.visible = true; sizeRings(G.sel, rangeWith(G.sel)); rangeRing.position.copy(hover.position);
 });
 // Zoom: musehjul eller to fingre. Flytte: hold inne høyre eller midterste museknapp og dra, eller dra med én finger når man har zoomet.
-const touch = new Map(); let drag = null, tap = null;
+const touch = new Map(); let drag = null, tap = null, lastFinger = null;
 const pt = q => ({ clientX: q.clientX, clientY: q.clientY });
 renderer.domElement.addEventListener('wheel', ev => { ev.preventDefault(); zoomBy(Math.exp(-Math.max(-120, Math.min(120, ev.deltaY * (ev.deltaMode === 1 ? 33 : 1))) * 0.0016), ev); }, { passive: false });
 renderer.domElement.addEventListener('contextmenu', ev => ev.preventDefault());
 renderer.domElement.addEventListener('pointerdown', ev => {
   if (ev.pointerType === 'touch') {
+    if (ev.isPrimary) touch.clear();   // første finger på skjermen: alt som ligger igjen fra før, er fingre som er borte
     touch.set(ev.pointerId, pt(ev)); renderer.domElement.setPointerCapture(ev.pointerId);
     tap = touch.size === 1 ? pt(ev) : null; return;   // trykket teller først når fingeren slippes uten å ha flyttet seg
   }
@@ -3470,7 +3471,7 @@ renderer.domElement.addEventListener('pointerdown', ev => {
 });
 renderer.domElement.addEventListener('pointermove', ev => {
   if (drag && ev.pointerType !== 'touch') { panBy(drag, ev); drag = pt(ev); return; }
-  const old = touch.get(ev.pointerId); if (!old) return;
+  const old = touch.get(ev.pointerId); if (!old) return; lastFinger = ev.pointerId;
   if (touch.size === 1) {
     if (tap && Math.hypot(ev.clientX - tap.clientX, ev.clientY - tap.clientY) < 9) return;
     tap = null; panBy(old, ev);
@@ -3484,6 +3485,12 @@ for (const n of ['pointerup', 'pointercancel']) renderer.domElement.addEventList
   drag = null; if (!touch.delete(ev.pointerId)) return;
   if (tap && n === 'pointerup') press(ev); tap = null;
 });
+// Telefonen sier ikke alltid fra når en finger slippes (varsel, bytte av app, håndflaten på skjermen). Da ble den gamle fingeren
+// liggende igjen, og én finger zoomet som om det var to (Aron 26.12). Derfor sjekkes det mot fingrene som faktisk er på banen.
+renderer.domElement.addEventListener('lostpointercapture', ev => { touch.delete(ev.pointerId); });
+renderer.domElement.addEventListener('touchmove', ev => { if (ev.targetTouches.length < touch.size) for (const id of [...touch.keys()]) if (id !== lastFinger) touch.delete(id); }, { passive: true });
+const dropFingers = () => { touch.clear(); tap = null; };
+window.addEventListener('blur', dropFingers); document.addEventListener('visibilitychange', dropFingers);
 // Flygende units henger høyt over ruten sin, så de velges etter der figuren vises på skjermen (Aron 23.12).
 // near = false: musa er rett på figuren. near = true: musa er i nærheten av den, med ekstra slingringsmonn på berøringsskjerm.
 const flyBox = new THREE.Box3(), flyV = new THREE.Vector3();
