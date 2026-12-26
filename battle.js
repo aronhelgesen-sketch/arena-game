@@ -536,22 +536,23 @@ Battle.prototype.twinShot = function (e) {
 
 // ---------- Prosjektiler (Aron 24.12) ----------
 // Skaden kommer når prosjektilet lander, ikke når det skytes. Det følger målet sitt, så det treffer selv om målet går.
+// Unntak (Aron 26.12): skudd fra units med aimed (Mortars, Catapult) lander der de ble siktet, så fiender som flytter seg kan slippe unna.
 // Dør målet underveis, lander det der målet falt: piler treffer da ingen, mens granater og steiner fortsatt treffer alle som står i nærheten.
 var SHOT_SPEED = { marksman: 110, crossbowman: 20, priest: 20, dragon: 14, pitfiend: 14, mortar: 9, catapult: 9 };   // ruter i sekundet
 function flyTime(e, p) {
   if (e.range < 2 || e.type === 'gargoyle') return 0;   // nærkamp og laser treffer med en gang
   if (e.type === 'flamepriest') return 0.45;            // Archmages kometer faller fra himmelen, like fort uansett avstand
-  return Math.max(e.type === 'marksman' ? 0.04 : 0.08, Math.sqrt(d2(e, p)) / (SHOT_SPEED[e.type] || 20));
+  return Math.max(e.type === 'marksman' ? 0.04 : 0.08, Math.sqrt(d2(e, p)) / ((SHOT_SPEED[e.type] || 20) * (e.tech.shotSpeed || 1)));
 }
 Battle.prototype.launch = function (from, to, x, z, fly, hit) {
-  var b = { from: from, to: to, x: x, z: z, fly: fly, t: fly, hit: hit };
+  var b = { from: from, to: to, x: x, z: z, fly: fly, t: fly, hit: hit, fixed: !!from.def.aimed && !to.flying };   // Airburst (mot flygende) følger fortsatt målet
   if (fly > 0) this.balls.push(b); else hit.call(this, b);
   return b;
 };
 Battle.prototype.stepBalls = function (dt) {
   var landed = [];
   this.balls = this.balls.filter(function (b) {
-    if (!b.to.castle && b.to.alive) { b.x = b.to.x; b.z = b.to.z; }
+    if (!b.fixed && !b.to.castle && b.to.alive) { b.x = b.to.x; b.z = b.to.z; }
     return (b.t -= dt) > 0 || !landed.push(b);
   });
   for (var i = 0; i < landed.length; i++) landed[i].hit.call(this, landed[i]);

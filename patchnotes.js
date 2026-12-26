@@ -1,6 +1,11 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '26.12 12:36', title: 'Shots that can miss', items: [
+    ['Mortars', 'Shells now land where they were aimed, so moving enemies can dodge them. Damage 17 -> 18 per shell. Airburst still follows its target.'],
+    ['Catapult', 'Boulders now land where they were aimed, so moving enemies can dodge them. Damage 260 -> 300.'],
+    ['Catapult: Shatter', 'Boulders also fly 50% faster.']
+  ] },
   { v: '26.12 01:27', title: 'The previous menu is back', items: [
     ['Menu', 'The green main menu is taken out for now, and the previous menu is back. Online matches from the queue are played on a random map again.']
   ] },

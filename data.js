@@ -56,8 +56,8 @@ var DATA = {
       hp: 58, dmg: 9.7, cd: 1.0, range: 7.5, speed: 2.0, size: 0.85, model: 'crossbowman', art: 'art/ranger-bow2.jpg',
       perks: [{ name: 'Quick Draw', desc: '+30% attack speed', rapid: 1.3 }, { name: 'Eagle Eye', desc: '+30% range', range: 1.3 }],
       techs: [{ id: 'pierce', name: 'Piercing Arrows', desc: 'Every 4th shot deals Spell damage and bounces on to the nearest other enemy', spellEvery: 4 }] },
-    mortar: { name: 'Mortars', role: 'Ranged AoE DPS', dmgType: 'Physical', armor: 'Medium', cost: 200,
-      hp: 180, dmg: 17, cd: 3.0, burst: 3, burstGap: 0.25, range: 9, speed: 1.6, size: 0.95, splash: 1.5, groundOnly: true, model: 'mortar', art: 'art/mortar-shell2.jpg',
+    mortar: { name: 'Mortars', role: 'Ranged AoE DPS (can miss moving enemies)', dmgType: 'Physical', armor: 'Medium', cost: 200,
+      hp: 180, dmg: 18, cd: 3.0, burst: 3, burstGap: 0.25, range: 9, speed: 1.6, size: 0.95, splash: 1.5, groundOnly: true, aimed: true, model: 'mortar', art: 'art/mortar-shell2.jpg',
       perks: [{ name: 'Heavy Shells', desc: 'Shells hit a 30% larger radius', splash: 1.3 }, { name: 'Fast Loading', desc: '+25% attack speed', rapid: 1.25 }],
       techs: [{ id: 'airburst', name: 'Airburst', desc: 'Every 8 s each mortar also fires a powerful shell at a flying enemy (3x the damage of a normal shell). It hits all flying enemies within 3 squares and has double range', airburst: 3, airburstR: 3, airburstRange: 2, airburstCd: 8 }] },
     priest: { name: 'Field Priest', role: 'Healer', dmgType: 'Spell', armor: 'Light', cost: 100, xpMult: 1.5,
@@ -69,10 +69,10 @@ var DATA = {
       perks: [{ name: 'Bloodlust', desc: 'Heals for 25% of the damage it deals', leech: 0.25 }, { name: 'Fleet Foot', desc: 'Moves 50% faster', speed: 1.5 }],
       techs: [{ id: 'execution', name: 'Execution', desc: '+50% damage. After a kill, the Slayer charges at the enemy with the lowest HP % within 10 squares and hits every enemy within 2 squares in a full spin. 5 s cooldown', charge: 10, chargeSpeed: 14, chargeCd: 5, whirl: 2, dmgMult: 1.5 }] },
     // Catapult: beleiringsunit (Aron 23.12). Dobbel skade på borgen, men kan ikke treffe fiender nærmere enn minRange.
-    catapult: { name: 'Catapult', role: 'Siege AoE (2x damage to castles, cannot hit enemies within 4 squares)', dmgType: 'Physical', armor: 'Medium', cost: 400,
-      hp: 1620, dmg: 260, cd: 4.0, range: 12.75, minRange: 4, castleMult: 2, speed: 0.9, size: 1.1, splash: 2.0, groundOnly: true, model: 'catapult', art: 'art/catapult-boulder.jpg',
+    catapult: { name: 'Catapult', role: 'Siege AoE (2x damage to castles, min. range 4, can miss moving enemies)', dmgType: 'Physical', armor: 'Medium', cost: 400,
+      hp: 1620, dmg: 300, cd: 4.0, range: 12.75, minRange: 4, castleMult: 2, speed: 0.9, size: 1.1, splash: 2.0, groundOnly: true, aimed: true, model: 'catapult', art: 'art/catapult-boulder.jpg',
       perks: [{ name: 'Heavy Boulders', desc: 'Boulders hit a 25% larger radius', splash: 1.25 }, { name: 'Fast Loading', desc: '+25% attack speed', rapid: 1.25 }],
-      techs: [{ id: 'shatter', name: 'Shatter', desc: '+50% damage, and boulders remove all armor from everything they hit for the rest of the battle', shatter: true, dmgMult: 1.5 }] },
+      techs: [{ id: 'shatter', name: 'Shatter', desc: '+50% damage, boulders fly 50% faster, and they remove all armor from everything they hit for the rest of the battle', shatter: true, shotSpeed: 1.5, dmgMult: 1.5 }] },
 
     // ---- Wildwood ----
     barkbear: { name: 'Bears', role: 'Tank', dmgType: 'Physical', armor: 'Light', cost: 200, xpMult: 1.5,
