@@ -1,6 +1,12 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '26.12 01:14', title: 'New main menu', items: [
+    ['Menu', 'A new main menu with full screen artwork. Point at a choice to see its options. On phones, the first tap opens it and the second tap starts.'],
+    ['Find game', 'One button for online matches: choose 1 vs 1 or 2 vs 2, and which map you want. You only meet players who chose the same map or Random.'],
+    ['Create lobby', 'Create a lobby or join a friend with a code in the same place.'],
+    ['Menu', 'Units, Win rates and Patch notes are at the top. How to play has its own page.']
+  ] },
   { v: '26.12 00:16', title: 'New menu art', items: [
     ['Menu', 'New battle artwork behind the buttons on the start page.']
   ] },
