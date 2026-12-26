@@ -2822,24 +2822,10 @@ const mapName = id => id === 'random' ? 'Random map' : mapOf(id).name;
 function renderMaps() {
   const lobby = !$('lobby').hidden, host = NET.role === 'host', now = lobby ? (MAP_PICK.includes(NET.map) ? NET.map : 'random') : mapPick();
   document.querySelectorAll('.maps').forEach(box => {
-    const inLob = box.id === 'lMap', html = MAP_PICK.map(id => `<button data-map="${id}">${inLob ? mapName(id) : menuMap(id)}</button>`).join(''); if (box.childElementCount !== MAP_PICK.length) box.innerHTML = html;
+    const inLob = box.id === 'lMap', html = MAP_PICK.map(id => `<button data-map="${id}">${mapName(id)}</button>`).join(''); if (box.childElementCount !== MAP_PICK.length) box.innerHTML = html;
     box.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.map === now); b.disabled = inLob && (!host || !NET.room); });
   });
-  const qm = queuePick(); if (!$('qMaps').childElementCount) $('qMaps').innerHTML = MAP_PICK.map(id => `<button data-qmap="${id}">${menuMap(id)}</button>`).join('');
-  document.querySelectorAll('[data-qmap]').forEach(b => b.classList.toggle('on', b.dataset.qmap === qm.map)); document.querySelectorAll('[data-qmode]').forEach(b => b.classList.toggle('on', b.dataset.qmode === qm.mode));
 }
-// Hovedmenyen (Aron 26.12): det valgte punktet er åpent og viser valgene sine. Musa og tastaturet åpner et punkt ved å peke på det.
-// På berøringsskjerm åpner første trykk punktet, og neste trykk starter.
-const menuMap = id => id === 'random' ? 'Random' : mapName(id);
-const queuePick = () => { const q = store.get('arenaQueue') || {}; return { mode: q.mode === '2v2' ? '2v2' : '1v1', map: MAP_PICK.includes(q.map) ? q.map : 'random' }; };
-function menuGlow() { const li = $('menu').querySelector('.on'), b = li && li.getBoundingClientRect(); if (b && b.height) $('start').style.setProperty('--my', b.top + b.height / 2 + 'px'); }
-function menuOpen(li) { if (!li.classList.contains('on')) { $('menu').querySelectorAll('li').forEach(x => x.classList.toggle('on', x === li)); menuGlow(); } }
-$('menu').addEventListener('pointerover', ev => { const li = ev.target.closest('li'); if (li && ev.pointerType === 'mouse' && document.activeElement !== $('code') && !li.classList.contains('on')) { menuOpen(li); li.dataset.at = ev.timeStamp; } });   // skriver du en kode, skal ikke feltet forsvinne
-// Når et punkt åpnes, flytter det seg litt under musa. Et raskt klikk like etterpå betyr alltid «start», ikke et av valgene (alle åpne punkter er like høye, så musa blir på samme punkt).
-$('menu').addEventListener('click', ev => { const li = ev.target.closest('li'); if (!li || !li.dataset.at || ev.timeStamp - li.dataset.at > 450 || ev.target.closest('.mi, #code, #bJoin')) return; ev.stopPropagation(); li.querySelector('.mi').click(); });
-$('menu').addEventListener('focusin', ev => { if (ev.target.matches(':focus-visible')) menuOpen(ev.target.closest('li')); });
-$('start').addEventListener('scroll', menuGlow); window.addEventListener('resize', menuGlow);
-$('code').addEventListener('keydown', ev => { if (ev.key === 'Enter' && !$('bJoin').disabled) $('bJoin').click(); });
 function newSeed() { return Math.floor(Math.random() * 900000) + 100000; }
 // Setter opp hærene. 1 mot 1: [deg, motstander]. 2 mot 2: [lag 0 venstre, lag 1 venstre, lag 0 høyre, lag 1 høyre].
 function setupArmies(mode, starts) {
@@ -3170,7 +3156,7 @@ if (PATCH[0] && store.get('arenaPatch') !== PATCH[0].v) $('bPatch').classList.ad
 const NET = { api: null, room: null, role: null, code: null, mode: '1v1', lostT: 0, seats: [], wants: {}, me: {}, view: '' };
 // Online-boksen vises alltid. Knappene virker først når forbindelsen er klar (det kan ta litt tid).
 (async () => {
-  const btns = ['bHost', 'bJoin', 'bQ'].map($);
+  const btns = ['bHost', 'bJoin', 'bQ1', 'bQ2'].map($);
   btns.forEach(b => b.disabled = true); netStatus('Connecting to the online service…');
   // I Claude brukes Claudes rom-tjeneste. På en vanlig nettside (f.eks. GitHub Pages) brukes WebRTC via PeerJS (net-web.js).
   try { NET.api = window.claude && window.claude.use ? await window.claude.use('room') : null; } catch (e) { NET.api = null; }
@@ -3297,7 +3283,7 @@ function netStart() {
   const seed = Math.floor(Math.random() * 1e9), rng = makeRng(seed);
   for (let i = 0; i < starts.length; i++) if (starts[i] === -1) starts[i] = Math.floor(rng() * 2);
   const at = roster.map(id => id && (netPeer(id) || {}).presence), elos = at.map(q => q ? cleanElo(q.elo) : null);
-  const d = { go: true, mode: NET.mode, map: NET.map || 'random', seed, roster, starts, elos, ranked: isRanked(), t: Date.now() };
+  const d = { go: true, mode: NET.mode, map: NET.auto ? 'random' : NET.map || 'random', seed, roster, starts, elos, ranked: isRanked(), t: Date.now() };
   NET.room.presence(d);
   startOnlineMatch(d);
 }
@@ -3361,7 +3347,7 @@ function netCheck() {
   if (!inLobby()) return;
   if (NET.role === 'host') {
     hostSeats(); renderLobby();
-    if (NET.auto && netGuests().length >= NET.auto.need - 1 && !lobbyWait()) { NET.map = NET.auto.map || 'random'; NET.auto = null; netStart(); }   // auto nulles først: netStart utløser netCheck på nytt
+    if (NET.auto && netGuests().length >= NET.auto.need - 1 && !lobbyWait()) { NET.auto = null; netStart(); }   // auto nulles først: netStart utløser netCheck på nytt
     return;
   }
   const h = netHost(), me = netSelf();
@@ -3380,24 +3366,13 @@ function netCheck() {
 // ---------- Kø ----------
 // Alle som venter, står i samme rom og viser når de begynte å vente. Den som har ventet lengst, lager en lobby og sier fra til
 // de neste i køen, og så går alle dit. Køen har versjonen i navnet, så bare spillere med samme versjon møtes.
-const QUEUE = { room: null, mode: null, map: 'random', t: 0, token: 0, busy: false, key: '', since: 0, timer: 0 };
+const QUEUE = { room: null, mode: null, t: 0, token: 0, busy: false, key: '', since: 0, timer: 0 };
 const queueNeed = m => m === '2v2' ? 4 : 2;
-// Hvem skal spille sammen? Alle regner ut det samme av den samme lista. Kart (Aron 26.12): man møter bare spillere som har valgt samme kart, og Random møter alle.
-// wait er sortert etter hvem som har ventet lengst. Kan flere kart fylles, vinner det der den siste i gruppen har ventet lengst, og ved likt den som har ventet aller lengst.
-function queueGroup(wait, n) {
-  let best = null;
-  for (const m of MAP_PICK) {
-    const L = wait.map((p, i) => [p, i]).filter(([p]) => m === 'random' ? queueMap(p) === 'random' : queueMap(p) === m || queueMap(p) === 'random').slice(0, n);
-    if (L.length === n && (!best || L[n - 1][1] < best.last || L[n - 1][1] === best.last && L[0][1] < best.first)) best = { last: L[n - 1][1], first: L[0][1], map: L.some(([p]) => queueMap(p) !== 'random') ? m : 'random', ids: L.map(([p]) => p.peer) };
-  }
-  return best;
-}
-const queueMap = p => MAPS.some(m => m.id === p.presence.map) ? p.presence.map : 'random';
-function queueStart(mode, t, map) {
+function queueStart(mode, t) {
   if (!NET.api) return;
   queueStop(); netLeave(); clearQueueTitle();
-  QUEUE.mode = mode; QUEUE.map = MAP_PICK.includes(map) ? map : 'random'; QUEUE.t = t || Date.now(); QUEUE.key = '';
-  $('start').hidden = true; $('queue').hidden = false; $('qMode').textContent = (mode === '2v2' ? '2 vs 2' : '1 vs 1') + ' · ' + mapName(QUEUE.map); $('qMsg').textContent = 'Connecting…'; $('qCount').textContent = '';
+  QUEUE.mode = mode; QUEUE.t = t || Date.now(); QUEUE.key = '';
+  $('start').hidden = true; $('queue').hidden = false; $('qMode').textContent = mode === '2v2' ? '2 vs 2' : '1 vs 1'; $('qMsg').textContent = 'Connecting…'; $('qCount').textContent = '';
   QUEUE.timer = setInterval(queueCheck, 500);
   queueJoin();
 }
@@ -3408,7 +3383,7 @@ async function queueJoin() {
   if (token !== QUEUE.token) { if (room) Promise.resolve(room.leave()).catch(() => {}); return; }
   if (!room) { $('qMsg').textContent = 'Reconnecting…'; await new Promise(f => setTimeout(f, 600 + Math.random() * 1400)); if (token === QUEUE.token) { QUEUE.busy = false; queueJoin(); } return; }
   QUEUE.busy = false; QUEUE.room = room;
-  room.presence({ v: 1, q: QUEUE.mode, map: QUEUE.map, t: QUEUE.t, match: null }); room.onPeers(() => { if (QUEUE.room === room) queueCheck(); }); queueCheck();
+  room.presence({ v: 1, q: QUEUE.mode, t: QUEUE.t, match: null }); room.onPeers(() => { if (QUEUE.room === room) queueCheck(); }); queueCheck();
 }
 function queueCheck() {
   if (!QUEUE.mode || $('queue').hidden) return;
@@ -3420,22 +3395,21 @@ function queueCheck() {
   // har noen laget en kamp med meg?
   const call = all.map(p => p.sameTab ? null : p.presence.match).find(m => m && typeof m.code === 'string' && /^[a-z0-9]{4,8}$/.test(m.code) && Array.isArray(m.ids) && m.ids.length === n && m.ids.includes(me.peer));
   if (call) { queueGo('guest', call.code, { code: '', ids: [] }); return; }   // opptatt: ikke regn meg med i køen lenger
-  const wait = all.filter(p => !p.presence.match).sort((a, b) => (+a.presence.t || 0) - (+b.presence.t || 0) || (a.peer < b.peer ? -1 : 1)), found = queueGroup(wait, n), group = found ? found.ids : [];
-  const fit = wait.filter(p => QUEUE.map === 'random' || queueMap(p) === QUEUE.map || queueMap(p) === 'random').length;   // spillere jeg kan møte
-  $('qCount').textContent = `${Math.min(n, fit)} of ${n} players found`;
+  const wait = all.filter(p => !p.presence.match).sort((a, b) => (+a.presence.t || 0) - (+b.presence.t || 0) || (a.peer < b.peer ? -1 : 1)), group = wait.slice(0, n).map(p => p.peer);
+  $('qCount').textContent = `${Math.min(n, wait.length)} of ${n} players found`;
   if (group.length < n) { QUEUE.key = ''; return; }
   // gruppen må være den samme en liten stund, så alle rekker å se de samme spillerne
   const key = group.join(); if (key !== QUEUE.key) { QUEUE.key = key; QUEUE.since = Date.now(); return; }
   if (Date.now() - QUEUE.since < 1200 || group[0] !== me.peer) return;
-  const code = Math.random().toString(36).slice(2, 7).padEnd(5, 'x'); queueGo('host', code, { code, ids: group }, found.map);
+  const code = Math.random().toString(36).slice(2, 7).padEnd(5, 'x'); queueGo('host', code, { code, ids: group });
 }
-function queueGo(role, code, match, map) {
-  const room = QUEUE.room, mode = QUEUE.mode, t = QUEUE.t, want = QUEUE.map; QUEUE.room = null; queueStop(); room.presence({ match });   // etter at QUEUE.room er tømt, for presence kaller queueCheck med en gang
+function queueGo(role, code, match) {
+  const room = QUEUE.room, mode = QUEUE.mode, t = QUEUE.t; QUEUE.room = null; queueStop(); room.presence({ match });   // etter at QUEUE.room er tømt, for presence kaller queueCheck med en gang
   setTimeout(() => Promise.resolve(room.leave()).catch(() => {}), 6000);   // bli litt til, så alle rekker å se beskjeden
-  const auto = { mode, need: queueNeed(mode), t, map, want }; netOpen(role, code, auto);
+  const auto = { mode, need: queueNeed(mode), t }; netOpen(role, code, auto);
   setTimeout(() => { if (NET.auto === auto) queueRetry(auto); }, 25000);   // noen kom aldri inn: tilbake i køen
 }
-function queueRetry(auto) { netLeave(); queueStart(auto.mode, auto.t, auto.want); }
+function queueRetry(auto) { netLeave(); queueStart(auto.mode, auto.t); }
 function clearQueueTitle() { if (document.title === 'Match found!') document.title = 'Arena prototype'; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) clearQueueTitle(); });
 
@@ -3597,12 +3571,10 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bZoomOut') zoomBy(1 / 1.4);
   else if (b.id === 'bZoom0') resetZoom();
   else if (b.id === 'bStart') { if (cardPending() && $('unlock').hidden) { toggleUnlock(true); toast('Choose a card first'); } else startBattle(); }   // skjulte kort skal ikke glemmes
-  else if (b.classList.contains('mi') && !b.closest('li').classList.contains('on')) menuOpen(b.closest('li'));   // første trykk på berøringsskjerm
+  else if (b.id === 'bToNet') $('netHead').scrollIntoView({ behavior: 'smooth' });
   else if (b.id === 'bRnd') $('seed').value = newSeed();
   else if (b.id === 'bPatch') openPatch();
   else if (b.id === 'bPatchX' || b.id === 'bPatchTop') { $('patch').hidden = true; $('start').hidden = false; }
-  else if (b.id === 'bHow') { $('start').hidden = true; $('how').hidden = false; $('how').scrollTop = 0; }
-  else if (b.id === 'bHowX' || b.id === 'bHowTop') { $('how').hidden = true; $('start').hidden = false; }
   else if (b.id === 'bUnits') openUnits();
   else if (b.id === 'bUnitsX' || b.id === 'bUnitsTop') { $('units').hidden = true; $('start').hidden = false; }
   else if (b.id === 'bRates') openRates();
@@ -3629,10 +3601,10 @@ document.addEventListener('click', ev => {
     if (b.id === 'bQuit') toMenu(); else startMatch(newSeed(), G.mode || '1v1');
   }
   else if (b.id === 'bLobby') toLobby();
-  else if (b.id === 'bQ') { const q = queuePick(); queueStart(q.mode, 0, q.map); }
-  else if (b.dataset.qmode || b.dataset.qmap) { const q = queuePick(); store.set('arenaQueue', { mode: b.dataset.qmode || q.mode, map: b.dataset.qmap || q.map }); renderMaps(); }
+  else if (b.id === 'bQ1') queueStart('1v1');
+  else if (b.id === 'bQ2') queueStart('2v2');
   else if (b.id === 'bQStop') { queueStop(); $('start').hidden = false; }
-  else if (b.id === 'bQAgain') { const m = NET.queued; toMenu(); queueStart(m, 0, queuePick().map); }
+  else if (b.id === 'bQAgain') { const m = NET.queued; toMenu(); queueStart(m); }
   else if (b.id === 'bNew') toMenu();
   else if ((b.id === 'bUp' || b.id === 'bSell' || b.id === 'bSellFull' || b.id === 'bMove' || b.id === 'bTrain' || b.dataset.tech || b.dataset.perk) && G.ready) return;
   else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { SND.play('upgrade'); toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); for (const p of ME().placed) if (p.type === b.dataset.ttype) p.calm = G.round; G.battle.reset(); refresh(); } }
@@ -3722,7 +3694,7 @@ window.__pt = (x, z) => { const v = new THREE.Vector3(x, 0, z).project(camera), 
 window.__G = G; window.__R = renderer; window.__P = [SPARKS, SMOKE]; window.__meshes = meshes; window.__NET = NET;   // hjelp for automatiske tester
 
 // ---------- Start ----------
-renderMaps(); menuGlow(); renderDmgTip(); $('ver').textContent = 'Prototype · version ' + (window.GAME_VERSION || '?');
+renderMaps(); renderDmgTip(); $('ver').textContent = 'Prototype · version ' + (window.GAME_VERSION || '?');
 $('seed').value = newSeed();
 placeCamera();
 // En liten demo bak startskjermen

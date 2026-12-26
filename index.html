@@ -6,7 +6,7 @@
 <title>Arena prototype</title>
 <meta name="claude:search" content="Playable 3D arena auto-battler prototype built with Three.js. Two armies deploy on opposite sides of one battlefield, then fight automatically. Squads persist between rounds, gold grows each round, surviving enemies damage your Commander. Iron Clan soldiers against Wildwood beasts, with a damage/armor matrix and unit levels.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@300;400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#16120e;--panel:rgba(26,21,16,.93);--line:rgba(241,232,216,.14);--ink:#f1e8d8;--dim:#bfb29c;--acc:#e4572e;--gold:#f2c14e;
 --slash:#e4572e;--pierce:#f2c14e;--magic:#9b7bff;--heavy:#8794a8;--medium:#b07f50;--light:#e6d7a3;--you:#3d8bfd;--foe:#e0453a}
@@ -371,51 +371,10 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
  #foe{min-width:210px}
  #unlock .uh{position:sticky;top:-10px;z-index:3;background:#141619;margin:-10px -10px 8px;padding:10px}#unlock #bClose{width:52px;min-width:52px;min-height:48px;padding:0;font-size:20px}
 }
-/* hovedmeny (Aron 26.12): tekstliste til venstre, bildet hans til høyre. Alle mål er i em, så menyen følger skjermstørrelsen */
-.ov#start{padding:0;display:block;place-items:normal;overflow:auto;background:#0b0d0a;font-family:"Barlow Condensed",Barlow,sans-serif;font-size:clamp(12px,min(1.78vh,1vw),24px);text-transform:uppercase;color:#b4e86c;-webkit-tap-highlight-color:transparent}.ov#start[hidden]{display:none}
-.mArt,.mShade,.mGlow,.mDots{position:fixed;pointer-events:none}.mShade,.mGlow,.mDots{inset:0}
-.mArt{right:0;top:-2.5em;width:max(80.6em,108vh);aspect-ratio:1;background:url(art/menu-battle.jpg) 0 0/100% 100%;-webkit-mask:linear-gradient(90deg,transparent 2%,rgba(0,0,0,.35) 20%,#000 42%);mask:linear-gradient(90deg,transparent 2%,rgba(0,0,0,.35) 20%,#000 42%)}
-.mShade{background:linear-gradient(90deg,rgba(8,11,7,.92),rgba(8,11,7,.72) 24%,rgba(8,11,7,.25) 42%,transparent 56%),linear-gradient(transparent 78%,rgba(8,10,7,.75)),linear-gradient(rgba(8,10,7,.8),transparent 13%)}
-.mGlow{background:radial-gradient(26em 19em at 0 var(--my,40%),rgba(140,220,60,.42),transparent 100%),radial-gradient(16em 56em at 0 45%,rgba(120,190,50,.24),transparent 100%)}
-.mDots{background:radial-gradient(rgba(190,240,130,.2) .8px,transparent 1.1px) 0 0/5px 5px;-webkit-mask:linear-gradient(90deg,#000,transparent 44%);mask:linear-gradient(90deg,#000,transparent 44%)}
-.mMain{position:relative;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;padding:3.9em 0 1.4em 5.75em;pointer-events:none}.mMain>*{pointer-events:auto}
-#start h1{margin:0 0 0 -.08em;display:flex;align-items:center;gap:.2em;font:600 6.5em/.8 "Barlow Condensed",Barlow,sans-serif;letter-spacing:.09em;color:#b4e86c;background:none;-webkit-text-fill-color:currentColor;text-shadow:0 0 .25em rgba(140,220,60,.45)}
-#start h1::before{content:"";width:.6em;height:.6em;background:#b4e86c;-webkit-mask:var(--i-helm) center/contain no-repeat;mask:var(--i-helm) center/contain no-repeat}
-#menu{position:relative;margin:6.5em 0 3em;padding:0;list-style:none}#menu::before{content:"";position:absolute;left:0;top:1em;bottom:-3em;width:1px;background:linear-gradient(rgba(180,232,108,.75),rgba(180,232,108,.35) 80%,transparent)}
-#menu li{position:relative;padding:0 0 0 2.1em;margin:0 0 1.9em}
-#menu li::before{content:"";position:absolute;left:-3px;top:1.44em;width:7px;height:7px;background:#a9d86a;transform:rotate(45deg)}#menu li.on::before{left:-6px;top:1.3em;width:13px;height:13px;background:#d6ff94;box-shadow:0 0 14px 3px rgba(150,230,70,.8)}
-#menu li.on::after{content:"";position:absolute;left:-5.75em;bottom:-.1em;width:32em;height:2px;background:linear-gradient(90deg,rgba(190,255,110,.9),transparent);box-shadow:-4em 0 18px 3px rgba(150,230,70,.28);pointer-events:none}
-#start button:not(.card):not(.fac),#start button:not(.card):not(.fac):hover:not(:disabled){border:0;border-image:none;background:none;filter:none;border-radius:0;box-shadow:none;min-height:0;padding:0;font-family:inherit;text-transform:uppercase;transform:none}
-#start button:not(.card):not(.fac).mi{display:block;position:static;font-size:2.75em;line-height:1.18;font-weight:300;letter-spacing:.035em;color:rgba(190,226,140,.85);text-shadow:none;white-space:nowrap;text-align:left}
-#start li.on button.mi:not(.card):not(.fac){font-size:3.4em;line-height:.96;font-weight:400;color:#e2ffb4;text-shadow:0 0 18px rgba(150,230,70,.6)}#start li button.mi::before{display:none}#start li.on button.mi::before{display:block;content:"";margin:0;background:none;-webkit-mask:none;mask:none;position:absolute;left:-.66em;top:.41em;width:.24em;height:.24em;border:solid #d6ff94;border-width:3px 3px 0 0;transform:rotate(45deg)}
-#start li.lite button.mi:not(.card):not(.fac){font-size:1.9em;line-height:1.7}#start li.lite.on button.mi:not(.card):not(.fac){font-size:2.25em;line-height:1.45}#start li.lite.on button.mi::before{left:-1em;top:.55em;width:.36em;height:.36em}
-#start button.mi:disabled{filter:none!important;opacity:.45!important}
-.mx{display:none}#menu li.on .mx{display:block;min-height:7.2em;padding-bottom:2em}.mx p{margin:.3em 0 0;font-size:1.31em;line-height:1.25;letter-spacing:.06em;color:#dbe8c8}
-.mc{display:flex;gap:1.5em}#start button:not(.card):not(.fac)[data-map],#start button:not(.card):not(.fac)[data-qmode],#start button:not(.card):not(.fac)[data-qmap]{font-size:1.37em;line-height:1.45;padding:.25em 0;font-weight:400;letter-spacing:.06em;color:#a9be8f;text-shadow:none;white-space:nowrap}#start .mc button:not(.card):not(.fac):hover{color:#e2ffb4}
-#start .mc button.on:not(.card):not(.fac){color:#e2ffb4;background:linear-gradient(#b4e86c,#b4e86c) 0 calc(100% - .15em)/100% 2px no-repeat}
-#start #eloMe{margin:0 0 .2em!important;font-size:1.2em;color:#a9be8f}#start #eloMe b{color:#e2ffb4;font-size:1em;margin:0 .5em 0 .2em}#start #eloMe small{display:inline;font-size:1em;color:#a9be8f}
-.mJoin{display:flex;align-items:center;gap:1em;margin-top:.6em}#start #code{width:7.5em;min-height:0;box-sizing:border-box;margin:0;padding:.3em .5em;font:400 1.37em/1.4 "Barlow Condensed",Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:rgba(10,14,8,.8);border:1px solid #7fa052;border-radius:0;color:#e2ffb4;box-shadow:none}#start #code::placeholder{color:#8ba070}
-#start #bJoin:not(.card):not(.fac){font-size:1.37em;line-height:1.4;padding:.3em .8em;background:#b4e86c;color:#10160a;font-weight:600;letter-spacing:.06em;text-shadow:none}#start #bJoin:not(.card):not(.fac):hover:not(:disabled){background:#d0ff8c;color:#10160a}
-.mTop{position:absolute;z-index:2;right:3em;top:1.7em;display:flex;align-items:center;gap:2.4em}.mSide{display:flex;align-items:center;gap:2.4em}#start button:not(.card):not(.fac)[id^=b]:is(.mTop>*,#bHow){font-size:1.5em;line-height:1.9;font-weight:400;letter-spacing:.08em;color:#dff5bd;text-shadow:0 1px 4px #000,0 0 12px #000;white-space:nowrap}
-#start .mTop button:not(.card):not(.fac):hover{color:#fff}#start #bPatch.new::after{background:#b4e86c;color:#10160a;font-size:.6em;font-weight:600;letter-spacing:.08em;padding:.15em .5em;margin-left:.6em;vertical-align:.2em}
-#start .snd{position:static;gap:.5em}#start .snd .bMute:not(.card):not(.fac){min-width:32px;min-height:32px;color:#dff5bd;filter:drop-shadow(0 1px 3px #000)}#start .snd .vol{width:6em;accent-color:#b4e86c}
-.mFoot{margin-top:auto}.mFoot .ver{margin:0;font-size:1.06em;letter-spacing:.08em;color:#93a87a}.mFoot .net{margin:0 0 .4em;font-size:1.3em;letter-spacing:.04em;color:#e2ffb4}.mFoot .net:empty{display:none}
-#start :is(button,input):focus-visible{outline:2px solid #d6ff94;outline-offset:4px}
-@media(max-width:700px){
-.ov#start{font-size:16px}.mArt{right:auto;left:50%;margin-left:-232px;top:-4px;width:430px;-webkit-mask:linear-gradient(#000 45%,transparent 92%);mask:linear-gradient(#000 45%,transparent 92%)}
-.mShade{background:linear-gradient(rgba(8,10,7,.85),transparent 80px),linear-gradient(transparent calc(100vh - 520px),rgba(9,12,8,.8) calc(100vh - 400px),rgba(9,12,8,.95) calc(100vh - 300px))}
-.mGlow{background:radial-gradient(240px 230px at 0 var(--my,50%),rgba(140,220,60,.4),transparent 100%)}.mDots{-webkit-mask:linear-gradient(transparent calc(100vh - 480px),#000 calc(100vh - 340px));mask:linear-gradient(transparent calc(100vh - 480px),#000 calc(100vh - 340px))}
-.mMain{padding:max(110px,calc(100vh - 480px)) 0 10px 32px}@supports(height:100svh){.mMain{padding-top:max(110px,calc(100svh - 480px))}}
-#start h1{font-size:64px}#menu{margin:20px 0 14px}#menu::before{bottom:-8px}
-#menu li{padding-left:22px;margin-bottom:6px}#menu li.on{margin-bottom:26px}#menu li::before{top:20px}#menu li.on::before{top:17px}#menu li.on::after{left:-32px;bottom:-12px;width:330px}
-#start button:not(.card):not(.fac).mi{font-size:32px;line-height:46px;letter-spacing:.02em}#start li.on button.mi:not(.card):not(.fac){font-size:36px;line-height:46px}#start li.on button.mi::before{left:-24px;top:18px;width:10px;height:10px}
-#start li.lite button.mi:not(.card):not(.fac){font-size:23px;line-height:46px}#start li.lite.on button.mi:not(.card):not(.fac){font-size:27px;line-height:46px}
-.mx p{margin:0;font-size:17px;line-height:22px;letter-spacing:.03em}.mc{gap:18px}#start button:not(.card):not(.fac)[data-map],#start button:not(.card):not(.fac)[data-qmode],#start button:not(.card):not(.fac)[data-qmap]{font-size:18px;line-height:26px;padding:7px 0;letter-spacing:.03em}#menu li.on .mx{min-height:0;padding:0}#start #eloMe{margin:0!important;font-size:16px}
-#start #code,#start #bJoin:not(.card):not(.fac){font-size:18px;min-height:44px}.mJoin{margin-top:6px}
-.mTop{left:0;right:0;top:4px;justify-content:center;gap:22px}#start button:not(.card):not(.fac)[id^=b]:is(.mTop>*,#bHow){font-size:18px;line-height:44px;letter-spacing:.06em}
-.mSide{position:absolute;right:16px;top:calc(100vh - 54px);gap:12px}@supports(height:100svh){.mSide{top:calc(100svh - 54px)}}#start .snd .bMute:not(.card):not(.fac){min-width:44px;min-height:44px}#start .snd .vol{display:none}
-.mFoot .ver{font-size:13px}}
-/* slutt hovedmeny */
+/* menybilde */
+#start .hero{--px:clamp(16px,4vw,40px);margin:-24px calc(-1*var(--px)) 0;padding:24px var(--px) 34px;border-radius:3px 3px 0 0;background:linear-gradient(rgba(20,22,25,.5),rgba(20,22,25,.2) 45%,rgba(20,22,25,.2) 78%,#141619),url(art/menu-battle.jpg) 50% 0/cover no-repeat #141619}
+#start .hero .sub,#start .hero .ver{color:#f1eee6;text-shadow:0 1px 3px #000,0 0 10px #000}
+/* slutt menybilde */
 #bItems svg{width:46px;height:46px;margin-bottom:6px}#bItems svg path{fill:none;stroke:#c9ccd1;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 /* samme utseende som unit-kortene: navn øverst, motiv på blågrå bunn, svart stripe nederst. Ikonene er grå inntil videre (Aron 24.12). */
 #unlock .bc{height:auto;min-height:290px;color:#e6e8eb;white-space:normal;text-align:left;background-image:radial-gradient(circle at 50% 45%,#363c4d,#2b313f 55%,#1b1e2b)}
@@ -465,28 +424,40 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 </div>
 
 <div class="ov" id="start">
-  <div class="mArt"></div><div class="mShade"></div><div class="mGlow"></div><div class="mDots"></div>
-  <nav class="mTop" aria-label="More">
-    <button id="bUnits">Units</button><button id="bRates">Win rates</button><button id="bPatch">Patch notes</button>
-    <div class="mSide"><button id="bHow">How to play</button><span class="snd"><button class="bMute" title="Mute (M)" aria-label="Mute"></button><input class="vol" type="range" min="0" max="100" step="5" aria-label="Volume" title="Volume"></span></div>
-  </nav>
-  <div class="mMain">
-    <h1>Arena</h1>
-    <ul id="menu">
-      <li class="on"><button id="bGo" class="mi">Play 1 vs 1</button><div class="mx"><p>Fight the AI. Choose a map:</p><div class="maps mc" aria-label="Map"></div></div></li>
-      <li><button id="bQ" class="mi">Find game</button><div class="mx"><p>Play online. Choose mode and map:</p><div class="mc" id="qModes" aria-label="Mode"><button data-qmode="1v1">1 vs 1</button><button data-qmode="2v2">2 vs 2</button></div><div class="mc" id="qMaps" aria-label="Map"></div></div></li>
-      <li><button id="bHost" class="mi">Create lobby</button><div class="mx"><p>Play with friends, or join with a code:</p><div class="mJoin"><input id="code" autocomplete="off" maxlength="8" placeholder="Code" aria-label="Lobby code"><button id="bJoin">Join lobby</button></div></div></li>
-      <li class="lite"><button id="bGo2" class="mi">2 vs 2 with AI teammate</button><div class="mx"><p>Team up with an AI. Choose a map:</p><div class="maps mc" aria-label="Map"></div></div></li>
-    </ul>
-    <div class="mFoot"><p id="eloMe"></p><p class="net" id="netMsg" aria-live="polite"></p><p class="ver" id="ver"></p></div>
-    <!-- skjult for nå (Aron 23.12): fjern hidden for å vise feltet igjen -->
-    <div class="seed" hidden><label for="seed">Match seed<input id="seed" inputmode="numeric" autocomplete="off"></label><button id="bRnd">New seed</button></div>
-  </div>
-</div>
-
-<div class="ov" id="how" hidden>
   <div class="box">
-    <div class="phead"><h1>How to play</h1><button id="bHowTop">Back</button></div>
+    <div class="hero">
+      <span class="snd"><button class="bMute" title="Mute (M)" aria-label="Mute"></button><input class="vol" type="range" min="0" max="100" step="5" aria-label="Volume" title="Volume"></span>
+      <h1>Arena</h1>
+      <p class="ver" id="ver"></p>
+      <p class="sub">Two armies, one battlefield. Spend gold on squads, place them in your half, and watch both armies fight on their own. Your squads stay for the whole match and come back at full health every round.</p>
+      <div class="play">
+        <div class="top3">
+          <button id="bGo" class="primary">Play 1 vs 1</button>
+          <button id="bQ1">Find 1 vs 1</button>
+          <button id="bQ2">Find 2 vs 2</button>
+        </div>
+        <div class="maps" aria-label="Map"></div>
+        <button id="bGo2">2 vs 2 with AI teammate</button>
+        <button id="bToNet">Play with friends</button>
+        <button id="bUnits">Units</button>
+        <button id="bRates">Win rates</button>
+        <button id="bPatch">Patch notes</button>
+      </div>
+      <!-- skjult for nå (Aron 23.12): fjern style for å vise feltet igjen -->
+      <div class="seed" style="display:none"><label for="seed">Match seed<input id="seed" inputmode="numeric" autocomplete="off"></label><button id="bRnd">New seed</button></div>
+    </div>
+    <h2 id="netHead">Play with friends</h2>
+    <div class="online" id="online">
+      <p>Create a lobby and send the code to your friends, or type a code to join theirs. In the lobby you choose 1 vs 1 or 2 vs 2 and pick teams before the match starts.</p>
+      <div class="go">
+        <button id="bHost" class="primary">Create lobby</button>
+        <label for="code">Lobby code<input id="code" autocomplete="off" maxlength="8"></label>
+        <button id="bJoin">Join lobby</button>
+      </div>
+      <p id="eloMe"></p>
+      <p class="net" id="netMsg" aria-live="polite"></p>
+    </div>
+    <h2>How to play</h2>
     <div class="how">
       <p><b>Start:</b> in round 1 you choose one of two pairs of units. Both units are unlocked for free, and the first squad of each is free too.</p>
       <p><b>Unlock:</b> press the + field at the bottom to open the unit menu, then pick a unit to unlock it for 75 gold. You can have at most 6 unit types, so choose carefully.</p>
@@ -502,7 +473,6 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
       <p><b>Commander HP:</b> every enemy figure left standing after a battle damages you. Reach 0 and you lose.</p>
     </div>
     <p class="small">Your army starts at the bottom, the AI army at the top. Green HP bars are yours, red are the enemy's.</p>
-    <div class="go"><button id="bHowX" class="primary">Back</button></div>
   </div>
 </div>
 
@@ -574,17 +544,17 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "26.12 01:18";</script>
-<script src="data.js?v=1798244283"></script>
-<script src="sim.js?v=1798244283"></script>
-<script src="battle.js?v=1798244283"></script>
+<script>var GAME_VERSION = "26.12 01:27";</script>
+<script src="data.js?v=1798244852"></script>
+<script src="sim.js?v=1798244852"></script>
+<script src="battle.js?v=1798244852"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1798244283"></script>
-<script src="patchnotes.js?v=1798244283"></script>
-<script src="stats.js?v=1798244283"></script>
-<script src="sound.js?v=1798244283"></script>
-<script src="models.js?v=1798244283"></script>
-<script src="game.js?v=1798244283"></script>
+<script src="net-web.js?v=1798244852"></script>
+<script src="patchnotes.js?v=1798244852"></script>
+<script src="stats.js?v=1798244852"></script>
+<script src="sound.js?v=1798244852"></script>
+<script src="models.js?v=1798244852"></script>
+<script src="game.js?v=1798244852"></script>
 </body>
 </html>
