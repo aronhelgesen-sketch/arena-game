@@ -3041,7 +3041,7 @@ function stepThink(ms) {
 }
 function enterDeploy() {
   G.phase = 'deploy'; G.timer = A.deployTime; G.sel = null; G.ready = false;
-  if (cardRound(G.round)) G.armies.forEach(a => { a.cardOffer = drawCards(a, G.seed, G.round); });   // samme seed på alle maskiner
+  if (cardRound(G.round)) G.armies.forEach(a => { const L = drawCards(a, G.seed, G.round); a.cardOffer = L.length ? L : null; });   // samme seed på alle maskiner
   G.armies.forEach(a => a.offerTalent(G.round));   // runde 2, 5 og 8
   // AI-spillere bygger (online regner alle maskiner ut det samme fordi tilfeldighetene har samme seed)
   // AI-en får se hærene slik de er nå, ikke det spillerne kjøper mens den tenker. Da blir svaret også likt på alle maskiner.

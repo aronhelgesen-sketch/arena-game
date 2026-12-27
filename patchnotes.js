@@ -1,6 +1,9 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '27.12 01:58', title: 'No round limit', items: [
+    ['Matches', 'Matches no longer end after round 12. You play until one team is out.']
+  ] },
   { v: '27.12 01:19', title: 'Heroes, talents and four upgrades per unit', items: [
     ['Heroes', 'New: choose one of five heroes before round 1: Warlord, Warden, Warlock, Wizard or Warmonger. The hero fights in every battle, comes back each round and gets stronger every round. You can move it for free.'],
     ['Talents', 'Your hero learns one of three talents in rounds 2, 5 and 8, and earns renown by doing its job well.'],

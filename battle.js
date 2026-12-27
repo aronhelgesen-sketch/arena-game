@@ -16,7 +16,7 @@ var ARENA = {
   startHp2v2: 600,                      // HP per lag i 2 mot 2, delt av de to på laget (Aron 26.12, var 300)
   startSupply: 200,                     // Aron 25.12 (var 375)
   income: function (round) { return 350 + 150 * round; },   // supply etter hver runde: runde 1 starter med 200, runde 2 får 350, runde 3 får 500 osv. (Aron 26.12 i test)
-  deployTime: 55, battleTime: function (round) { return 60 + 10 * round; }, maxRounds: 12,
+  deployTime: 55, battleTime: function (round) { return 60 + 10 * round; }, maxRounds: Infinity,   // ingen rundegrense, matchen varer til et lag er ute (Aron 27.12, var 12)
   techMore: 200,                        // hver oppgradering har sin egen pris (data.js), og koster så mye mer for hver oppgradering samme unit alt har (Aron 26.12)
   heroGrow: 0.5,                        // helten får så mye mer HP og damage for hver runde (andel av grunntallene)
   talentGrow: 0.06,                     // talents blir så mye sterkere for hver runde
@@ -1450,7 +1450,7 @@ function aiPlaceFree(me, round) { me.free.slice().forEach(function (type) { aiPl
 // AI-ens kortvalg: et anslag på hva hvert kort er verdt i gull. Combat-kort er verdt mer jo mer av hæren de gjelder.
 function aiCard(me, round, rng) {
   if (!me.cardOffer) return;
-  var left = ARENA.maxRounds - 1 - round, best = null, bs = -1;
+  var left = Math.max(4, 14 - round), best = null, bs = -1;
   me.cardOffer.forEach(function (id) {
     var c = cardOf(id), v = c.gold || 0;
     if (c.income) v = c.income * left * 0.6;
@@ -1514,7 +1514,7 @@ function* aiThink(me, opps, round, rng, allies, limit) {
   var val0 = me.value();
   // Poeng for en plan. Ting som varer resten av matchen (oppgraderinger, levels, squads) er verdt mer enn det prøvekampen viser.
   function* test(plan) {
-    var c = aiDo(cloneArmy(me), plan, round), left = Math.min(1, (ARENA.maxRounds - 1 - round) / 4), sc = 0;
+    var c = aiDo(cloneArmy(me), plan, round), left = 1, sc = 0;
     for (var i = 0; i < foes.length; i++) sc += yield* aiScore(cloneArmy(c), mates.map(cloneArmy), foes[i], round);
     return sc / foes.length + left * (ARENA.aiKeep * (c.value() - val0 + (c.techGold || 0) - (me.techGold || 0)));
   }
