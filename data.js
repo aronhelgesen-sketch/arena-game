@@ -191,7 +191,7 @@ var DATA = {
         [{ id: 'warcry', name: 'War Cry', desc: 'Every 10 s he stuns all enemies within 4 squares for {cry} s', set: { cryR: 4 }, add: { cry: 1 } }, { id: 'rally', name: 'Rally', desc: 'Units in the aura regain {auraRegen%} of their max HP every second', add: { auraRegen: 0.012 } }, { id: 'champion', name: 'Champion', desc: '{hp%} more HP and {dmg%} more damage for the Warlord', add: { hp: 0.25, dmg: 0.25 } }]
       ] },
     warden: { pic: 'art/hero-warden.webp', name: 'Warden', hero: true, grow: 0.62, role: 'Tank hero: a moving shield protects units near him', dmgType: 'Physical', armor: 'Heavy', cost: 200, magicArmor: true,
-      hp: 850, dmg: 40, cd: 1.2, range: 1.0, speed: 1.9, size: 1.35, model: 'warden', color: '#9aa3ad', icon: 'M12 2l8 3v6c0 6-4 9-8 11-4-2-8-5-8-11V5zM12 6v12M8 10h8',
+      hp: 790, dmg: 40, cd: 1.2, range: 1.0, speed: 1.9, size: 1.35, model: 'warden', color: '#9aa3ad', icon: 'M12 2l8 3v6c0 6-4 9-8 11-4-2-8-5-8-11V5zM12 6v12M8 10h8',
       base: { shield: 0.4, shieldR: 3, shieldCd: 12 }, skill: 'Aegis', skillDesc: 'A shield around him absorbs damage to all allies within 3 squares, up to 40% of his HP. It returns 12 s after it breaks',
       renown: { cap: 80, absorb: 50, desc: 'Every time the shield has absorbed its full strength, it becomes 5% stronger' },
       talents: [

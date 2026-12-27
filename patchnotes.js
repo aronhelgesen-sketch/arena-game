@@ -1,6 +1,13 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '27.12 13:31', title: 'New stone floors, Level up all and a weaker Warden', items: [
+    ['Battlefield', 'Each map has its own new stone floor: a star on Open Field, herringbone on The Pass and rough stones on River. The steps and walls match it.'],
+    ['Placement grid', 'A new grid shows the squares on your side while you deploy, and gets clearer when you hold a unit.'],
+    ['Level up all', 'New button next to the zoom buttons. It levels up every squad with full XP, cheapest first if you cannot afford them all.'],
+    ['Warden', 'HP 850 -> 790. His shield gets weaker too, because its strength follows his HP.'],
+    ['Graphics', 'The grass around the battlefield is gone, which makes the game run smoother.']
+  ] },
   { v: '27.12 11:25', title: 'Online matches keep going, easier to select units', items: [
     ['Online', 'Matches no longer pause when a player switches to another tab or window.'],
     ['Flying units', 'Fly 25% lower, so they hide less of the units behind them.'],

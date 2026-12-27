@@ -392,6 +392,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 /* == SKIN SLUTT == */
 /* helter, talents, fire oppgraderinger og rotering (Aron 26.12) */
 #bRot{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;min-height:46px;padding:0 24px;white-space:nowrap}#bRot[hidden]{display:none}
+#app #bLvAll{width:auto;gap:16px;white-space:nowrap;background:none}#app #bLvAll[hidden]{display:none}@media (max-width:1099px){#view:has(#bLvAll:not([hidden])) #bRot{bottom:66px}}@media (max-width:480px){#app #bLvAll{gap:7px;padding:3px 8px}#app #bLvAll b{font-size:14px}#app #bLvAll small{font-size:11.5px}#app #bLvAll em{font-size:15px;gap:4px}#app #bLvAll em::before{width:11px;height:11px}}
 #app #sel .acts.up{position:static;margin:10px 0 0;padding:0;background:none}#app #sel h4{margin:4px 0 0;font-size:16px;font-weight:600;color:#a2a69e;letter-spacing:.02em}
 #app #sel .acts.up button.act.can:not(.card):not(.fac){border-image-source:var(--btnup);color:#fff}
 #app .tech.own{display:block;margin:6px 0 0!important;padding:7px 10px}#app .tech.own b::before{content:"\2713";margin-right:6px}#app #sel .act u{display:block;text-decoration:none;color:#ffb08a}
@@ -449,7 +450,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
     <div id="sel"></div>
     <div id="foe"></div>
     <div id="msg"></div>
-    <div id="zoom"><span class="snd"><button class="bMute" title="Mute (M)" aria-label="Mute"></button><input class="vol" type="range" min="0" max="100" step="5" aria-label="Volume" title="Volume"></span><button id="bZoomIn" title="Zoom in (mouse wheel or +)" aria-label="Zoom in">+</button><button id="bZoomOut" title="Zoom out (mouse wheel or -)" aria-label="Zoom out">−</button><button id="bZoom0" title="Show the whole field (0)" disabled>Reset zoom</button></div>
+    <div id="zoom"><span class="snd"><button class="bMute" title="Mute (M)" aria-label="Mute"></button><input class="vol" type="range" min="0" max="100" step="5" aria-label="Volume" title="Volume"></span><button id="bLvAll" class="act" title="Level up every squad with a full XP bar. Cheapest first if you cannot afford them all" hidden></button><button id="bZoomIn" title="Zoom in (mouse wheel or +)" aria-label="Zoom in">+</button><button id="bZoomOut" title="Zoom out (mouse wheel or -)" aria-label="Zoom out">−</button><button id="bZoom0" title="Show the whole field (0)" disabled>Reset zoom</button></div>
     <div id="unlock" hidden></div>
     <button id="bRot" title="Turn the squad 90 degrees (R)" hidden>Rotate</button>
     <button id="bCardShow" class="primary" hidden>Choose a card</button>
@@ -579,17 +580,17 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "27.12 11:25";</script>
-<script src="data.js?v=1798367157"></script>
-<script src="sim.js?v=1798367157"></script>
-<script src="battle.js?v=1798367157"></script>
+<script>var GAME_VERSION = "27.12 13:31";</script>
+<script src="data.js?v=1798374673"></script>
+<script src="sim.js?v=1798374673"></script>
+<script src="battle.js?v=1798374673"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1798367157"></script>
-<script src="patchnotes.js?v=1798367157"></script>
-<script src="stats.js?v=1798367157"></script>
-<script src="sound.js?v=1798367157"></script>
-<script src="models.js?v=1798367157"></script>
-<script src="game.js?v=1798367157"></script>
+<script src="net-web.js?v=1798374673"></script>
+<script src="patchnotes.js?v=1798374673"></script>
+<script src="stats.js?v=1798374673"></script>
+<script src="sound.js?v=1798374673"></script>
+<script src="models.js?v=1798374673"></script>
+<script src="game.js?v=1798374673"></script>
 </body>
 </html>
