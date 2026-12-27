@@ -378,7 +378,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 /* slutt menybilde */
 #bItems svg{width:46px;height:46px;margin-bottom:6px}#bItems svg path{fill:none;stroke:#c9ccd1;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 /* samme utseende som unit-kortene: navn øverst, motiv på blågrå bunn, svart stripe nederst. Ikonene er grå inntil videre (Aron 24.12). */
-#unlock .bc{height:auto;min-height:290px;color:#e6e8eb;white-space:normal;text-align:left;background-image:radial-gradient(circle at 50% 45%,#363c4d,#2b313f 55%,#1b1e2b)}
+#unlock .bc{height:auto;min-height:290px;color:#e6e8eb;white-space:normal;text-align:left;background-image:none}
 #unlock .bc .nm{font-size:19px}#unlock .bc .rl{display:block;font-size:14px}
 #unlock .bc .bot{display:block;padding:10px 12px 12px;font-size:16px;font-weight:500;line-height:1.35;min-height:88px;box-sizing:border-box}
 .bc svg{width:92px;height:92px;align-self:center;margin:-6px 0 12px;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))}.bc svg path,.cds svg path{fill:none;stroke:#c9ccd1;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -390,6 +390,38 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 /* ko */
 #queue .box{text-align:center;width:min(560px,100%)}#queue h1{font-size:clamp(30px,5vw,44px)}#queue p{margin:6px 0;font-size:18px;color:var(--dim)}#queue #qMode{font-size:22px;font-weight:700;color:var(--ink)}#queue #qCount{color:var(--ink)}#queue .go{justify-content:center;margin-top:18px}
 /* == SKIN SLUTT == */
+/* helter, talents, fire oppgraderinger og rotering (Aron 26.12) */
+#bRot{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;min-height:46px;padding:0 24px;white-space:nowrap}#bRot[hidden]{display:none}
+#app #sel .acts.up{position:static;margin:10px 0 0;padding:0;background:none}#app #sel h4{margin:4px 0 0;font-size:16px;font-weight:600;color:#a2a69e;letter-spacing:.02em}
+#app #sel .acts.up button.act.can:not(.card):not(.fac){border-image-source:var(--btnup);color:#fff}
+#app .tech.own{display:block;margin:6px 0 0!important;padding:7px 10px}#app .tech.own b::before{content:"\2713";margin-right:6px}#app #sel .act u{display:block;text-decoration:none;color:#ffb08a}
+#app #sel .act small,#app #foe .tech small{font-size:14.5px;line-height:1.25}
+/* upgrade-knappene: pris på samme linje som navnet, og teksten under i full bredde */
+#app #sel .acts.up .act{display:block;position:relative;min-height:0}#app #sel .acts.up .act b{padding-right:62px}#app #sel .acts.up .act em{position:absolute;right:6px;top:2px;font-size:17px;gap:5px}#app #sel .acts.up .act small{font-size:14px;line-height:1.2;margin-top:1px}
+#app #foe{max-height:calc(100% - 20px);overflow:auto}
+#app #unlock.heroes{width:min(1000px,calc(100% - 20px))}#app #unlock.heroes .bc{min-height:0}#app #unlock.heroes .bc{position:relative}#app #unlock.heroes .bc svg{position:absolute;right:14px;top:10px;width:46px;height:46px;margin:0}#app #unlock.heroes .hpic{position:absolute;right:8px;top:8px;width:78px;height:78px}#app #unlock.heroes .bc:has(.hpic) .top{min-height:94px;padding-right:94px}#app #sel .hpic{float:left;width:60px;height:60px;margin:0 10px 8px 0}#app #sel .hpic+h3+.st+*{clear:both}i[style*="hero-"]{background-position:62% 14%!important}i[style*="hero-wizard"]{background-position:38% 14%!important}#app #unlock.heroes .uh{margin-bottom:6px}#app #unlock.heroes .bc .top{padding-bottom:12px}#app #unlock.heroes .bc .bot{font-size:15px;min-height:0;padding:8px 12px 9px}#app #sel .row{margin:8px 0 2px;display:flex;gap:6px}#app #sel .row button{min-height:40px;padding:0 6px}#app #unlock.heroes .bc .bot b{display:block;font-size:18px;font-weight:600}#app #unlock.heroes .bc .bot small{display:block;margin-top:7px;font-size:14.5px;line-height:1.25;color:#a2a69e}
+#app #unlock .tal .bc{min-height:0}#app #unlock .tal .bc .top{padding-bottom:12px}#app #unlock .tal .bc .bot{min-height:0;height:100%;padding:9px 12px 11px}/* talentkort uten bilde (Aron 26.12) */
+@media(max-width:700px){#app #unlock .tal .bc .top{padding-bottom:8px}}
+/* kortene: blågrå bunn med fade, som gir dybde (Aron 27.12: ville ha den tilbake). Motivet er klippet ut (art/*-cut.webp) og ligger oppå. */
+#app .card.art{--fade:linear-gradient(rgba(0,0,0,.72),rgba(0,0,0,.4) 26%,transparent 52%),radial-gradient(circle at 50% 48%,#3a4256,#2b313f 55%,#1b1e2b);background-color:#1b1e2b;background-image:var(--fade)}#app .card.art .top{background:none}#app .card.art .bot{background:rgba(12,13,15,.985)}
+/* mindre unit-kort: hele motivet synes, og ikoner og pris står på samme linje (Aron 26.12: mindre tomrom) */
+#app .card.art[data-unit]{min-height:122px;background-image:var(--art),var(--fade);background-size:57px,cover,cover;background-position:50% 30px,0 0,0 0}
+#app #shop .card{flex-basis:158px;min-height:122px}#app #shop .card.art[data-unit] .nm{font-size:14px;line-height:19px}#app .card.art[data-unit] :is(.nm,.rl){white-space:nowrap}
+#app .card.art[data-unit] .top{padding:5px 24px 0 8px;gap:0}
+#app .card.art[data-unit] .bot{flex-direction:row;align-items:center;justify-content:space-between;gap:4px;padding:4px 7px;min-height:32px;box-sizing:border-box}
+#app .card.art[data-unit] .chips{flex-wrap:nowrap;gap:2px}#app .card.art[data-unit] .chip.only{padding:2px 3px}#app .card.art[data-unit] .cs{white-space:nowrap;font-size:14px}
+#app #unlock .ug{grid-template-columns:repeat(auto-fill,minmax(146px,1fr))}
+@media(max-width:380px){#app #unlock .ug{grid-template-columns:1fr 1fr}#app .card.art[data-unit] .nm{font-size:14px}}
+#app #unlock.offer .card.art[data-unit]{min-height:150px;background-size:78px,cover,cover;background-position:50% 35px,0 0,0 0}
+/* smale heltekort: alle fem på én rad når det er plass (Aron 27.12) */
+#app #unlock.heroes .bc .top{flex:none;padding-bottom:8px}#app #unlock.heroes .bc .bot{flex:1}
+@media(min-width:1000px){#app #unlock.heroes{width:min(1120px,calc(100% - 20px))}#app #unlock.heroes .bcs{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#app #unlock.heroes .hpic{width:66px;height:66px;right:7px;top:7px}#app #unlock.heroes .bc:has(.hpic) .top{min-height:80px;padding-right:76px;box-sizing:border-box}#app #unlock.heroes .bc .bot{padding:8px 10px 10px}}
+@media(max-width:700px){#app #unlock.heroes .hpic{width:56px;height:56px;top:6px}#app #unlock.heroes .bc:has(.hpic) .top{min-height:68px;padding-right:70px;box-sizing:border-box}}
+/* bunnlinja: mørk steinmur i stedet for flat grå, med skygge ned fra banen (Aron 26.12) */
+#app #shop{background:linear-gradient(rgba(6,7,8,.75),rgba(6,7,8,.12) 26px,rgba(6,7,8,.1) 60%,rgba(6,7,8,.5)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='120'%3E%3Crect width='360' height='120' fill='%230e0f11'/%3E%3Crect x='1' y='1' width='64' height='28' rx='3' fill='%231d1f23'/%3E%3Cpath d='M4 2h58' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='67' y='1' width='76' height='28' rx='3' fill='%231b1c20'/%3E%3Cpath d='M70 2h70' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='145' y='1' width='52' height='28' rx='3' fill='%231b1c20'/%3E%3Cpath d='M148 2h46' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='199' y='1' width='88' height='28' rx='3' fill='%231b1c20'/%3E%3Cpath d='M202 2h82' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='289' y='1' width='70' height='28' rx='3' fill='%23202126'/%3E%3Cpath d='M292 2h64' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='-29' y='31' width='76' height='28' rx='3' fill='%231d1f23'/%3E%3Cpath d='M-26 32h70' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='331' y='31' width='76' height='28' rx='3' fill='%231d1f23'/%3E%3Cpath d='M334 32h70' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='49' y='31' width='52' height='28' rx='3' fill='%231b1c20'/%3E%3Cpath d='M52 32h46' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='103' y='31' width='64' height='28' rx='3' fill='%23191a1e'/%3E%3Cpath d='M106 32h58' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='169' y='31' width='76' height='28' rx='3' fill='%231d1f23'/%3E%3Cpath d='M172 32h70' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='247' y='31' width='82' height='28' rx='3' fill='%231b1c20'/%3E%3Cpath d='M250 32h76' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='1' y='61' width='76' height='28' rx='3' fill='%23191a1e'/%3E%3Cpath d='M4 62h70' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='79' y='61' width='76' height='28' rx='3' fill='%23191a1e'/%3E%3Cpath d='M82 62h70' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='157' y='61' width='64' height='28' rx='3' fill='%231b1c20'/%3E%3Cpath d='M160 62h58' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='223' y='61' width='64' height='28' rx='3' fill='%231c1d20'/%3E%3Cpath d='M226 62h58' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='289' y='61' width='70' height='28' rx='3' fill='%23191a1e'/%3E%3Cpath d='M292 62h64' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='-29' y='91' width='88' height='28' rx='3' fill='%23191a1e'/%3E%3Cpath d='M-26 92h82' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='331' y='91' width='88' height='28' rx='3' fill='%23191a1e'/%3E%3Cpath d='M334 92h82' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='61' y='91' width='64' height='28' rx='3' fill='%231b1c20'/%3E%3Cpath d='M64 92h58' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='127' y='91' width='64' height='28' rx='3' fill='%231c1d20'/%3E%3Cpath d='M130 92h58' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='193' y='91' width='64' height='28' rx='3' fill='%23191a1e'/%3E%3Cpath d='M196 92h58' stroke='%23ffffff' stroke-opacity='.045'/%3E%3Crect x='259' y='91' width='70' height='28' rx='3' fill='%231b1c20'/%3E%3Cpath d='M262 92h64' stroke='%23ffffff' stroke-opacity='.045'/%3E%3C/svg%3E") 0 0/360px 120px;box-shadow:inset 0 2px #3a3d44,inset 0 3px #08090a}
+#app .dr.hero-dr i{border:2px solid #f2c14e;box-sizing:border-box}/* helter har gul ramme i Damage (Aron 26.12) */
+#app .lastc{color:#ff7a6a!important}
+#uList .uh2{grid-column:1/-1;margin:14px 0 0}.ucard.hcard{border-color:#4a4f58}
 </style>
 </head>
 <body>
@@ -419,6 +451,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
     <div id="msg"></div>
     <div id="zoom"><span class="snd"><button class="bMute" title="Mute (M)" aria-label="Mute"></button><input class="vol" type="range" min="0" max="100" step="5" aria-label="Volume" title="Volume"></span><button id="bZoomIn" title="Zoom in (mouse wheel or +)" aria-label="Zoom in">+</button><button id="bZoomOut" title="Zoom out (mouse wheel or -)" aria-label="Zoom out">−</button><button id="bZoom0" title="Show the whole field (0)" disabled>Reset zoom</button></div>
     <div id="unlock" hidden></div>
+    <button id="bRot" title="Turn the squad 90 degrees (R)" hidden>Rotate</button>
     <button id="bCardShow" class="primary" hidden>Choose a card</button>
   </div>
   <div id="shop"></div>
@@ -460,17 +493,18 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
     </div>
     <h2>How to play</h2>
     <div class="how">
-      <p><b>Start:</b> in round 1 you choose one of two pairs of units. Both units are unlocked for free, and the first squad of each is free too.</p>
+      <p><b>Heroes:</b> before round 1 you choose one hero. It fights in every battle, comes back each round and gets stronger every round. In rounds 2, 5 and 8 it learns one of three talents. Heroes also earn renown by doing their job well, for example by getting kills. You can move your hero for free every round.</p>
+      <p><b>Start:</b> then you choose one of two pairs of units. Both units are unlocked for free, and the first squad of each is free too.</p>
       <p><b>Unlock:</b> press the + field at the bottom to open the unit menu, then pick a unit to unlock it for 75 gold. You can have at most 6 unit types, so choose carefully.</p>
-      <p><b>Deploy:</b> pick an unlocked squad (keys 1–6), then click a square in your half (the blue line marks the front).</p>
+      <p><b>Deploy:</b> pick an unlocked squad (keys 1–6), then click a square in your half (the blue line marks the front). Press R, or the Rotate button, to turn the squad 90 degrees.</p>
       <p><b>Hidden placement:</b> the AI deploys at the same time. You see its new squads when the battle starts. In 2 vs 2 you see your teammate's plan while you both deploy.</p>
       <p><b>Damage:</b> Physical damage is reduced by armor (Heavy −50%, Medium −30%, Light −15%). Spell damage hits everything fully, except units with Magic armor (−40%). Read the enemy army and adapt.</p>
-      <p><b>Levels:</b> a squad can reach level 4. A level 1 squad has no star, and each level above that adds one. Each level adds +100% of its base HP and damage. Squads earn XP in battle: 50% of a kill's XP goes to the killer, 50% to the others that damaged it. Tanks and Field Priests earn 50% more XP. When the XP bar is full, the squad flashes gold and you can level it up in deploy for 50% of its base cost. At level 4 you also choose one of two effects for that squad.</p>
-      <p><b>Upgrades:</b> click one of your placed squads to buy its upgrade. It works for all your squads of that unit for the rest of the match. An upgrade costs the same as the unit itself, and every upgrade you already own adds 100 gold to the price, so choose which units to focus on.</p>
-      <p><b>Castles:</b> when your units have cleared their side of the field, they attack the enemy castle. If a castle falls, that team's units lose 60% movement speed and 67.5% damage and take 37.5% more damage for the rest of the battle. Castles are rebuilt every round and get more HP as the match goes on.</p>
+      <p><b>Levels:</b> a squad can reach level 4. A level 1 squad has no star, and each level above that adds one. Each level adds +100% of its base HP and damage. Squads earn XP in battle: 50% of a kill's XP goes to the killer, 50% to the others that damaged it. Tanks and Field Priests earn 50% more XP. When the XP bar is full, the squad flashes gold and you can level it up in deploy for 50% of its base cost.</p>
+      <p><b>Upgrades:</b> click one of your placed squads to buy upgrades. Every unit has four, and each works for all your squads of that unit for the rest of the match. They cost 100 to 400 gold, and 200 more for every upgrade that unit already has.</p>
+      <p><b>Castles:</b> when your units have cleared their side of the field, they attack the enemy castle. If a castle falls, that team's units lose 60% movement speed and 67.5% damage and take 37.5% more damage for the rest of the battle. The units that attacked a castle share 400 XP when it falls. Castles are rebuilt every round and get more HP as the match goes on.</p>
       <p><b>Elo:</b> everyone starts at 1000. Online matches in 1 vs 1 and 2 vs 2 share one rating, and a 2 vs 2 team counts with its average. Matches with AI players never change it. Leaving a ranked match counts as a loss. Your Elo is saved in this browser.</p>
       <p><b>Camera:</b> zoom with the mouse wheel, + and −, or two fingers. Move the view by dragging with the right mouse button or one finger, or with the arrow keys. Reset zoom shows the whole field again.</p>
-      <p><b>Locked in:</b> squads stay where you put them. Only squads bought this round can be refunded.</p>
+      <p><b>Locked in:</b> squads stay where you put them. Squads bought this round can still be moved, turned or refunded.</p>
       <p><b>Commander HP:</b> every enemy figure left standing after a battle damages you. If you drop to 1 HP or less, you get a last chance: you stay at 1 HP and lose the match the next time you lose a battle.</p>
     </div>
     <p class="small">Your army starts at the bottom, the AI army at the top. Green HP bars are yours, red are the enemy's.</p>
@@ -480,7 +514,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 <div class="ov" id="units" hidden>
   <div class="box">
     <div class="phead"><h1>Units</h1><button id="bUnitsTop">Back</button></div>
-    <p class="small">HP and damage are for one figure at level 1. Each level adds +100% of both. An upgrade works for all your squads of that unit, and costs 100 gold more for each upgrade you already own. At level 4 a squad chooses one of the two effects.</p>
+    <p class="small">HP and damage are for one figure at level 1. Each level adds +100% of both. An upgrade works for all your squads of that unit, and costs 200 gold more for each upgrade that unit already has. You choose one hero before round 1, and one of three talents in rounds 2, 5 and 8.</p>
     <div id="uList"></div>
     <div class="go"><button id="bUnitsX" class="primary">Back</button></div>
   </div>
@@ -545,17 +579,17 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "26.12 20:14";</script>
-<script src="data.js?v=1798312472"></script>
-<script src="sim.js?v=1798312472"></script>
-<script src="battle.js?v=1798312472"></script>
+<script>var GAME_VERSION = "27.12 01:19";</script>
+<script src="data.js?v=1798330770"></script>
+<script src="sim.js?v=1798330770"></script>
+<script src="battle.js?v=1798330770"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1798312472"></script>
-<script src="patchnotes.js?v=1798312472"></script>
-<script src="stats.js?v=1798312472"></script>
-<script src="sound.js?v=1798312472"></script>
-<script src="models.js?v=1798312472"></script>
-<script src="game.js?v=1798312472"></script>
+<script src="net-web.js?v=1798330770"></script>
+<script src="patchnotes.js?v=1798330770"></script>
+<script src="stats.js?v=1798330770"></script>
+<script src="sound.js?v=1798330770"></script>
+<script src="models.js?v=1798330770"></script>
+<script src="game.js?v=1798330770"></script>
 </body>
 </html>

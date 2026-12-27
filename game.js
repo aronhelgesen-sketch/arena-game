@@ -28,16 +28,22 @@ scene.fog = new THREE.Fog(0x7d96a6, 95, 230);
 const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 260);
 // Lys: himmel/bakke-lys, varm sol med myke skygger, og et kjølig motlys som tegner kantene på figurene
 scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x4a3a28, 0.62));
-const sun = new THREE.DirectionalLight(0xffe6c4, 1.15);
-const rim = new THREE.DirectionalLight(0x9cc4ff, 0.4);
+const sun = new THREE.DirectionalLight(0xffd9a6, 1.62);
+const rim = new THREE.DirectionalLight(0xc4d6f0, 0.5);
 rim.position.set(14, 10, -20); scene.add(rim);
-sun.position.set(W / 2 - 28, 28, D / 2 + 6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.radius = 4; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
 Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 34, bottom: -34, near: 1, far: 100 });
 sun.target.position.set(W / 2, 0, D / 2);
 scene.add(sun, sun.target);
+// Motlys (Aron 26.12): solen står lavt bak motstanderens borg, øverst til venstre på skjermen, så skyggene faller mot deg. rim = et svakt lys fra kameraets side, så forsiden av figurene ikke blir mørk.
+// Kameraet er snudd for lag 2, så lyset snus også. Det er bare utseende.
+function placeSun(f) {
+  sun.position.set(W / 2 - f * 25, 33, D / 2 - f * 25); sun.target.position.set(W / 2, 0, D / 2); rim.position.set(f * 12, 20, f * 30);
+  const q = Math.hypot(W / 2 + 6, D / 2 + 8) * 0.95; Object.assign(sun.shadow.camera, { left: -q, right: q, top: q * 0.85, bottom: -q * 0.85, near: 1, far: 120 }); sun.shadow.camera.updateProjectionMatrix(); sun.target.updateMatrixWorld();
+}
+placeSun(1);
 
 const ME = () => G.armies[G.me], SIDE = () => (G.armies[G.me] ? G.armies[G.me].side : 0);
 const OPP = () => G.armies.find(a => a.side !== SIDE());
@@ -167,6 +173,40 @@ function wallTop(g, L, y, clear, rnd) {
   g.add(R.bake().instance().root);
 }
 
+// Hvor mye av lyset som når de sidene solen ikke treffer (Aron 26.12). fill = himmellys og lyset fra kameraets side (1 = vanlig), shade = hvor sterke skyggene er (1 = vanlig).
+// dark = hvor mye av det andre lyset som også forsvinner i skyggen av muren. edge: på selve banen gjelder det bare langs kanten og foran borgene, så skyggene fra units ikke blir like mørke.
+function shadeMat(m, fill, shade, dark = 0, edge = false) {
+  if (m.userData.shaded || !m.isMeshStandardMaterial) return m; m.userData.shaded = true;
+  m.onBeforeCompile = sh => {
+    const L = THREE.ShaderChunk.lights_fragment_begin, i = L.lastIndexOf('directionalLight = directionalLights[ i ];'); let d = L.slice(i);
+    d = d.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\([^;]*\)) : 1\.0;/, `float sunHit = receiveShadow ? $1 : 1.0; directLight.color *= mix( 1.0, sunHit, mix( ${shade.toFixed(2)}, 1.0, wallK ) ); wallSh = mix( 1.0, sunHit, wallK );`)
+      .replace('RE_Direct( directLight, geometry, material, reflectedLight );', `#if ( UNROLLED_LOOP_INDEX > 0 )\n directLight.color *= ${fill.toFixed(2)} * mix( ${(1 - dark).toFixed(2)}, 1.0, wallSh );\n#endif\n RE_Direct( directLight, geometry, material, reflectedLight );`);
+    const zone = edge ? `vec2 q = min( vWp.xz, vec2( ${W.toFixed(1)}, ${D.toFixed(1)} ) - vWp.xz ); wallK = max( 1.0 - smoothstep( 0.0, 1.0, min( q.x, q.y ) ), ( 1.0 - smoothstep( 4.5, 6.0, abs( vWp.x - ${(W / 2).toFixed(1)} ) ) ) * ( 1.0 - smoothstep( 4.0, 5.5, q.y ) ) );` : `wallK = ${dark ? '1.0' : '0.0'};`;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <lights_fragment_begin>', `float wallK = 0.0, wallSh = 1.0; { ${zone} }\n` + L.slice(0, i) + d).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n float fk = ${fill.toFixed(2)} * mix( ${(1 - dark).toFixed(2)}, 1.0, wallSh ); reflectedLight.indirectDiffuse *= fk; reflectedLight.indirectSpecular *= fk;`);
+  };
+  m.customProgramCacheKey = () => ['shade', fill, shade, dark, edge ? W : 0].join('_'); return m;
+}
+const WALL_FILL = 0.38, FLAG_FILL = 0.3, UNIT_FILL = 0.66, FIELD_SHADE = 1, WALL_DARK = 0.45;   // mørke skyggesider på murer og flagg, svakere skygger på banen
+if (window.ArenaModels) for (const k of ['matte', 'metal', 'team']) shadeMat(window.ArenaModels.M[k], UNIT_FILL, 1);   // skyggesidene på figurene (Aron 26.12: litt mørkere)
+// Flagg som vaier. Tre bølger deles av alle flaggene, så det koster nesten ingenting. Vinden blåser alltid mot +x på banen.
+const FLAGS = [0, 1, 2].map(() => { const g = new THREE.PlaneGeometry(1, 1, 9, 4).translate(0.5, 0, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setX(i, x * (1 - 0.24 * (1 - Math.abs(y) * 2))); p.setY(i, y * (1 - 0.12 * x)); } g.userData.base = p.array.slice(); return g; });
+function waveFlags(t) {
+  FLAGS.forEach((g, k) => { const p = g.attributes.position, b = g.userData.base; for (let i = 0; i < p.count; i++) { const x = b[i * 3], q = t * 3.6 + k * 2.1 - x * 5.5; p.setZ(i, Math.sin(q) * 0.13 * x); p.setY(i, b[i * 3 + 1] - 0.1 * x * x + Math.sin(q * 0.7) * 0.03 * x); } p.needsUpdate = true; g.computeVertexNormals(); });
+}
+waveFlags(0);
+const POLE = mat(0x4a3220), KNOB = mat(0x6d7580, { metalness: 0.6, roughness: 0.5 });
+// stang med flagg. (x, y, z) = foten av stanga, turn = hvor mye forelderen er dreid, så flagget peker med vinden
+function flagPole(g, cloth, x, y, z, h, w, turn = 0) {
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, h, 7), POLE), top = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), KNOB);
+  pole.position.set(x, y + h / 2, z); top.position.set(x, y + h, z); const f = new THREE.Mesh(FLAGS[Math.abs(Math.round(x * 3 + z * 2)) % 3], cloth); f.scale.set(w, w * 0.6, w); f.position.set(x, y + h - 0.08 - w * 0.3, z); f.rotation.y = -turn - 0.25; f.userData.keep = true; g.add(pole, top, f);
+}
+// langt banner som henger fra en tverrstang. face = 1: synlig mot +z, -1: mot -z
+function hangBanner(g, cloth, x, y, z, w, h, face) {
+  const s = new THREE.Shape([[-w / 2, 0], [w / 2, 0], [w / 2, -h], [0, -h + w * 0.35], [-w / 2, -h]].map(q => new THREE.Vector2(q[0], q[1]))), b = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false }), cloth);
+  b.position.set(x, y, z + face * 0.05 - 0.015); const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, w + 0.2, 7).rotateZ(Math.PI / 2), POLE); bar.position.set(x, y, z + face * 0.06); g.add(b, bar);
+}
+
 // Festning, bygd med innsiden mot -z. part velger hva som bygges:
 // 'keep' = borgen i midten (port, to tårn med spir i lagfarge og et høyere hovedtårn), 'wall' = muren på hver side av den med hjørnetårn, 'side' = muren langs banens langside, med fakler.
 // Rundt banen: 1 m steingulv, så to trappetrinn opp til muren. STAIR = der første trinn begynner, dybden på hvert trinn og høyden på dem.
@@ -175,8 +215,8 @@ const SIDE_T = 0.45;          // tykkelsen på langsidemurene (Aron 23.12: tynne
 const WALL = 2.8, WZ = 3.6;   // hvor langt utenfor banen midten av langsidemurene og kortsidemurene (med borgene) står
 const STAIR = { at: 1, d: 0.5, h: 0.21 }, TOP = STAIR.h * 2;
 function stepY(x, z) { const d = Math.max(-x, x - W, -z, z - D) - STAIR.at, f = v => Math.min(1, Math.max(0, v / 0.2 + 0.5)); return STAIR.h * (f(d) + f(d - STAIR.d)); }   // høyden på underlaget, så figurer som angriper borgen går opp trinnene
-function fortress(color, width, part) {
-  const g = new THREE.Group(), tile = canvasTex(256, shingles, 6, 3), team = mat(color, { roughness: 0.8, map: tile, bumpMap: tile, bumpScale: 0.03 }), cloth = mat(color, { roughness: 0.8 }); g.userData.team = team; g.userData.cloth = cloth;
+function fortress(color, width, part, turn = 0) {
+  const g = new THREE.Group(), cloth = mat(color, { roughness: 0.8, side: THREE.DoubleSide }); g.userData.cloth = cloth;   // bare tøyet har lagfarge, steinen er grå (Aron 26.12)
   const gold = mat(0xd8a03a, { metalness: 0.6, roughness: 0.4 }), lit = mat(0xffc468, { emissive: 0xffa030, emissiveIntensity: 0.9 }), ivy = [mat(0x3c6428), mat(0x54803a)], rnd = makeRng(width + 3);
   const dark = mat(0x26221f), wood = mat(0x5a3a22), iron = mat(0x3a3a3e, { metalness: 0.6, roughness: 0.5 });
   const fire = mat(0xffa040, { emissive: 0xff7a18, emissiveIntensity: 0.9 });
@@ -205,7 +245,7 @@ function fortress(color, width, part) {
     for (const s of [-1, 1]) for (let x = clear + 0.9; x + 1.5 < L / 2; x += 3) box(2.2, 0.26, 0.26, cap, s * (x + 0.75), wallH + 0.25, gap ? 0.42 : 0);
     // få, brede støttepilarer, og bannere midt mellom dem
     for (const s of [-1, 1]) for (let x = gap ? 6 : 4.5; x < L / 2 - 1; x += 6) { box(0.7, wallH - 0.1, 0.34, stoneMat(0.4, 1, 100), s * x, wallH / 2, face - 0.13); box(0.8, 0.12, 0.44, capD, s * x, wallH - 0.08, face - 0.13).rotation.x = 0.2; }
-    if (gap) for (const s of [-1, 1]) for (let x = 9; x < L / 2 - 2; x += 6) { box(0.62, 1.05, 0.04, cloth, s * x, 0.98, -0.49); box(0.78, 0.06, 0.09, wood, s * x, 1.52, -0.5); box(0.66, 0.05, 0.05, gold, s * x, 0.47, -0.49); emblem(s * x, 1.02, -0.53, 0.8); }
+    if (gap) for (const s of [-1, 1]) for (const x of [9]) { box(0.62, 1.05, 0.04, cloth, s * x, 0.98, -0.49); box(0.78, 0.06, 0.09, wood, s * x, 1.52, -0.5); box(0.66, 0.05, 0.05, gold, s * x, 0.47, -0.49); emblem(s * x, 1.02, -0.53, 0.8); }
     for (let k = 0; k < 13; k++) { const cx = (rnd() - 0.5) * L; if (Math.abs(cx) < clear) continue; for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07 + rnd() * 0.08, 0), ivy[i % 2]); o.position.set(cx + (rnd() - 0.5) * 0.7, rnd() * rnd() * (wallH - 0.1), face - 0.02); o.scale.z = 0.5; o.rotation.z = rnd() * 3; g.add(o); } }
     for (let k = 0; k < 12; k++) { const o = stoneMesh(new THREE.DodecahedronGeometry(0.09 + rnd() * 0.13, 0), stoneMat(0.3, 0.3, 108)); const cx = (rnd() - 0.5) * L; if (Math.abs(cx) < clear) continue; o.position.set(cx, 0.06, -0.85 - rnd() * 0.5); o.rotation.set(rnd() * 3, rnd() * 3, 0); g.add(o); }
     if (part === 'side') {
@@ -218,11 +258,16 @@ function fortress(color, width, part) {
   if (part === 'keep') {
   // hovedtårn (keep) bak porten
   box(3.4, 0.6, 2.6, capD, 0, -0.3, 1.0); const keepH = 3.2; box(3.2, keepH, 2.4, stoneMat(1.6, 1.6, 136), 0, keepH / 2, 1.0);
-  for (let k = 0; k < 5; k++) for (const z of [-0.2, 2.2]) box(0.42, 0.42, 0.4, stoneMat(0.2, 0.2, 124), -1.4 + k * 0.7, keepH + 0.21, z);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.4, 4).rotateY(Math.PI / 4), team);   // dreies før den strekkes, ellers blir taket skjevt
-  roof.position.set(0, keepH + 1.1, 1.0); roof.scale.set(1, 1, 0.8); g.add(roof);
+  // flatt tak med brystvern og tinder hele veien rundt (Aron 26.12: ingen skråtak)
+  box(3.4, 0.14, 2.6, slabMat(3.4), 0, keepH + 0.02, 1.0);
+  const crown = stoneMat(0.6, 0.3, 112);
+  for (const z of [-0.2, 2.2]) { box(3.5, 0.32, 0.26, crown, 0, keepH + 0.24, z); for (let k = 0; k < 5; k++) box(0.42, 0.34, 0.28, crown, -1.54 + k * 0.77, keepH + 0.55, z); }
+  for (const x of [-1.62, 1.62]) { box(0.26, 0.32, 2.4, crown, x, keepH + 0.24, 1.0); for (let k = 1; k < 4; k++) box(0.28, 0.34, 0.4, crown, x, keepH + 0.55, -0.2 + k * 0.6); }
+  box(0.6, 0.06, 0.6, wood, 0.85, keepH + 0.12, 1.35); for (const i of [-1, 1]) box(0.62, 0.03, 0.06, iron, 0.85, keepH + 0.155, 1.35 + i * 0.17);   // luke ned i borgen
   for (const x of [-1, 0, 1]) window_(x, 2.72, -0.22);
-  box(3.4, 0.14, 2.6, stoneMat(1.6, 0.1, 100), 0, keepH - 0.08, 1.0); cyl(0.03, 0.03, 0.5, gold, 0, keepH + 1.95, 1.0, 6); { const o = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), gold); o.position.set(0, keepH + 1.86, 1.0); g.add(o); }
+  box(3.4, 0.14, 2.6, stoneMat(1.6, 0.1, 100), 0, keepH - 0.08, 1.0);
+  flagPole(g, cloth, 0, keepH + 0.05, 1.0, 2.7, 1.7, turn);
+  hangBanner(g, cloth, 0, 2.85, 2.2, 0.95, 2.0, 1);   // bak, den siden du ser av din egen borg
   // port: portåpning, treport og jerngitter
   box(2.2, 2.3, 1.3, stoneMat(1.1, 1.1, 132), 0, 1.15, -0.25);
   box(1.0, 1.3, 0.05, dark, 0, 0.65, -0.92);
@@ -238,13 +283,11 @@ function fortress(color, width, part) {
     const tx = s * 2.2, th = 2.8;
     cyl(0.8, 0.8, th, stoneMat(3, 1.6, 120), tx, th / 2, -0.3, 24);
     cyl(0.95, 0.84, 0.24, capD, tx, th + 0.1, -0.3, 24);
-    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; box(0.2, 0.3, 0.4, cap, tx + Math.cos(a) * 0.84, th + 0.36, -0.3 + Math.sin(a) * 0.84).rotation.y = -a; }
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.5, 24), team); cone.position.set(tx, th + 1.25, -0.3); g.add(cone);
-    box(0.08, 0.3, 0.08, wood, tx, th + 2.1, -0.3);
+    cyl(0.9, 0.9, 0.06, slabMat(1.8), tx, th + 0.24, -0.3, 24);
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, h = k % 2 ? 0.26 : 0.58; box(0.2, h, 0.37, crown, tx + Math.cos(a) * 0.84, th + 0.22 + h / 2, -0.3 + Math.sin(a) * 0.84).rotation.y = -a; }   // brystvern med tinder
     for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2; box(0.09, 0.22, 0.14, wood, tx + Math.cos(a) * 0.84, th - 0.1, -0.3 + Math.sin(a) * 0.84).rotation.y = -a; }
     cyl(0.92, 0.92, 0.3, capD, tx, 0.15, -0.3, 24); window_(tx, 2.35, -1.07, 0.13, 0.28);
-    { const o = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), gold); o.position.set(tx, th + 2.02, -0.3); g.add(o); }
-    const flag = box(0.45, 0.26, 0.03, cloth, tx + 0.24, th + 2.12, -0.3); g.userData['flag' + s] = flag; flag.userData.keep = true;
+
     // smale vinduer (skyteskår)
     for (const y of [1.0, 1.9]) box(0.1, 0.38, 0.05, dark, tx, y, -1.12);
     // fakler med glød ved porten
@@ -253,7 +296,7 @@ function fortress(color, width, part) {
     const glow = new THREE.Sprite(glowMat(0xff8a30, 0.8 * TORCH)); glow.scale.setScalar(0.7); glow.position.copy(fl.position); g.add(glow);
   }
   }
-  g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (m.material !== lit && m.material !== fire) shadeMat(m.material, m.material === cloth ? FLAG_FILL : WALL_FILL, 1); } });
   return window.ArenaModels ? window.ArenaModels.mergeStatic(g) : g;
 }
 // ---------- Terreng rundt banen ----------
@@ -299,7 +342,7 @@ function buildTerrain(grp) {
   // gjørmelaget: samme overflate som bakken, med et eget bilde lagt oppå
   const mud = mudTextures(), g2 = geo.clone(), uv = g2.attributes.uv; g2.deleteAttribute('color');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + W / 2 - mud.x0) / mud.w, 1 - (pos.getZ(i) + D / 2 - mud.z0) / mud.h);
-  const layer = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ map: mud.map, roughnessMap: mud.rough, bumpMap: mud.rough, bumpScale: 0.05, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }));
+  const layer = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ map: mud.map, bumpMap: mud.rough, bumpScale: 0.05, roughness: 0.95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }));
   layer.position.copy(ground.position); layer.receiveShadow = true; grp.add(layer);
 }
 // Jord rundt muren, tegnet på canvas: søle, kjerrespor (to hjulspor med vollkanter og hovavtrykk imellom) og sølepytter.
@@ -381,8 +424,16 @@ function buildMist(grp) {
   }
 }
 // Lyset er litt dempet utenfor murene, så blikket trekkes mot banen. Materialene her brukes bare av terreng og natur.
-const DIM = 0.7;
-function dimOutside(grp) { const seen = new Set(), own = window.ArenaModels ? new Set(Object.values(window.ArenaModels.M)) : seen; grp.traverse(o => { const m = o.material; if (o.isMesh && !own.has(m) && !seen.has(m)) { seen.add(m); m.color.multiplyScalar(DIM); } }); }
+const DIM = 0.28;   // lysstyrken på alt utenfor murene (Aron 26.12: mørkere, så banen kommer i fokus, var 0.7)
+function dimOutside(grp) {
+  const seen = new Set(), M = window.ArenaModels && window.ArenaModels.M, own = new Map();
+  grp.traverse(o => {
+    const m = o.material; if (!o.isMesh || seen.has(m)) return;
+    const glow = M && m === M.glow; if (glow) return;
+    if (M && Object.values(M).includes(m)) { if (!own.has(m)) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.color.multiplyScalar(DIM); own.set(m, c); seen.add(c); } o.material = own.get(m); return; }   // utstyret deler materiale med figurene, så det får sin egen mørke kopi
+    seen.add(m); m.color.multiplyScalar(DIM);
+  });
+}
 // ---------- Natur: flere tretyper, busker, steiner, gresstuster og blomster ----------
 function buildNature(grp) {
   const r = makeRng(7);
@@ -531,6 +582,7 @@ function buildCamps(grp) {
 function buildSteps(grp) {
   const r = makeRng(58), S = window.ArenaModels && window.ArenaModels.shapes, group = new THREE.Group();
   const tex = wornTex(), stone = new THREE.MeshStandardMaterial({ color: 0x534f48, map: tex, bumpMap: tex, bumpScale: 0.025, roughness: 0.95, vertexColors: true }), moss = [mat(0x3f5228), mat(0x4c6030)];
+  shadeMat(stone, 1, 1, WALL_DARK);   // trinnene, der det meste av skyggen fra muren faller
   const slab = (x0, x1, z0, z1, y0, y1) => {
     const w = x1 - x0 - 0.03, d = z1 - z0 - 0.02, h = y1 - y0, g = S ? S.box(w, h, d, 0.035) : new THREE.BoxGeometry(w, h, d), p = g.attributes.position, n = g.attributes.normal, u0 = r(), v0 = r(), k = 0.84 + r() * 0.3, warm = (r() - 0.4) * 0.07, c = [], uv = [], along = w > d;
     for (let i = 0; i < p.count; i++) { const up = n.getY(i) > 0.7, f = k * (up ? 1 : 0.55); c.push(f * (1 + warm), f, f * (1 - warm)); const a = along ? p.getX(i) : p.getZ(i), b = along ? p.getZ(i) : p.getX(i); uv.push(u0 + a / 2.4, v0 + (up ? b : p.getY(i) + 0.4) / 2.4); }
@@ -567,7 +619,7 @@ function fieldGeometry(MX, MZ) {
 // Slagmarken: ett sammenhengende dekke av steinheller, én per rute. Det går så vidt inn under det nederste trappetrinnet.
 function buildField(grp) {
   const M = STAIR.at + 0.3, tex = canvasTex(2048, (x, n) => flagstones(x, n, 96, 12), 1, 1);
-  const field = new THREE.Mesh(fieldGeometry(M, M), new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.035, roughness: 0.92, vertexColors: true })); field.receiveShadow = true; grp.add(field);
+  const field = new THREE.Mesh(fieldGeometry(M, M), new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.035, roughness: 0.92, vertexColors: true })); shadeMat(field.material, 1, FIELD_SHADE, WALL_DARK, true); field.receiveShadow = true; grp.add(field);
 }
 // ---------- Hindringer på banen (Aron 25.12). Hvor de står, bestemmes av mapRects i battle.js ----------
 const RUIN = { stone: [0x5e5a52, 0x6a655b, 0x534f48, 0x747064], moss: [0x3f5228, 0x4c6030], dark: 0x35322d };
@@ -620,7 +672,7 @@ function buildWorld() {
   if (G.world) { scene.remove(G.world); G.world.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); }); }
   W = A.width; G.worldMap = A.map;
   // skyggene må dekke hele banen (2 mot 2 er dobbelt så bred)
-  sun.position.x = W / 2 - 28; sun.target.position.x = W / 2; const sr = Math.max(32, W / 2 + 9); sun.shadow.camera.left = -sr; sun.shadow.camera.right = sr; sun.shadow.camera.updateProjectionMatrix();
+  placeSun(1);
   const grp = G.world = new THREE.Group(); scene.add(grp);
   const land = new THREE.Group(); buildTerrain(land); dimOutside(land); grp.add(land);
   buildField(grp);
@@ -641,13 +693,16 @@ function buildWorld() {
   // murer rundt hele banen: borgen står midt på hver kortside
   G.fires = [];
   for (const s of [0, 1]) {
-    const col = s ? 0xa8352c : 0x2f5fa8, z = s ? -WZ : D + WZ;
-    for (const [k, part] of [['fort', 'keep'], ['wall', 'wall']]) { const o = G[k + s] = fortress(col, W, part); o.position.set(W / 2, TOP, z); o.rotation.y = s ? Math.PI : 0; grp.add(o); }
+    const col = s ? 0x6b130e : 0x143263, z = s ? -WZ : D + WZ;
+    for (const [k, part] of [['fort', 'keep'], ['wall', 'wall']]) { const o = G[k + s] = fortress(col, W, part, s ? Math.PI : 0); o.position.set(W / 2, TOP, z); o.rotation.y = s ? Math.PI : 0; grp.add(o); }
     for (const q of [-1, 1]) G.fires.push({ x: W / 2 + q * 0.75, y: 1.88 + TOP, z: s ? 0.98 - WZ : D + WZ - 0.98, s: 0.7 });   // faklene ved porten
     const side = fortress(0x4a4440, D + WZ * 2, 'side'); const sx = WALL - (0.9 - SIDE_T) / 2; side.position.set(s ? W + sx : -sx, TOP, D / 2);   // innsiden av muren står der den sto, så trinnene går helt inn til den
     side.rotation.y = s ? Math.PI / 2 : -Math.PI / 2; grp.add(side); side.updateMatrixWorld(true);
     for (const p of side.userData.torches) { const v = side.localToWorld(p.clone()); G.fires.push({ x: v.x, y: v.y, z: v.z, s: 0.75 * TORCH }); }
   }
+  // flagg på langsidemurene: hver halvdel har fargen til laget som eier den
+  const poles = new THREE.Group(); for (const s of [0, 1]) for (const [x, d, h, w] of s ? [[-WALL, 7.5, 1.35, 0.8], [W + WALL, 14.5, 2.1, 1.35]] : [[-WALL, 15, 2.2, 1.45], [W + WALL, 6, 1.45, 0.9]]) flagPole(poles, G['wall' + s].userData.cloth, x, TOP + SIDE_WALL + 0.1, D / 2 + (s ? -d : d), h, w);   // få flagg i ulik størrelse (Aron 26.12)
+  poles.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); grp.add(window.ArenaModels ? window.ArenaModels.mergeStatic(poles) : poles);
   const nature = new THREE.Group(); buildNature(nature); buildCamps(nature); grp.add(nature);
   dimOutside(nature); if (window.ArenaModels) window.ArenaModels.mergeStatic(nature);
   if (SHOW_MIST) buildMist(grp);
@@ -1299,7 +1354,7 @@ function addOutline(model) {
   const list = []; model.traverse(o => { if (o.isMesh && !o.material.transparent && o.geometry) list.push(o); });
   for (const o of list) {
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-    const r = Math.max(0.02, o.geometry.boundingSphere.radius), s = Math.min(1.3, 1 + 0.03 / r);
+    const r = Math.max(0.02, o.geometry.boundingSphere.radius), s = Math.min(1.225, 1 + 0.0225 / r);
     const ol = new THREE.Mesh(o.geometry, outlineMat); ol.scale.setScalar(s); ol.userData.ol = true; ol.raycast = () => {};
     ol.position.copy(o.geometry.boundingSphere.center).multiplyScalar(1 - s);   // skaler rundt midten av delen
     o.add(ol);
@@ -1411,12 +1466,12 @@ function ambientFx(dt, t) {
   }
 }
 const FEL = { hot: 0xc8ff70, glow: 0x5cff30, cool: 0x0c8a18 };   // grønn demonild
-const FIRE = { dragon: 1, cinderknight: 1, blastdemon: 1, pitfiend: 1, imp: 1 };
+const FIRE = { dragon: 1, cinderknight: 1, blastdemon: 1, pitfiend: 1, imp: 1, wizard: 1, warlock: 1 };
 
 // Fargene på ild og magi. Med abilityen kjøpt (Aron 23.12) skyter Dragon blodrød ild, og Pit Fiend kaster grønn demonild.
 const FIREPAL = { glow: 0xff7a20, core: 0xffc060, hot: 0xffc050, cool: 0xe02a04, smoke: 0x3a3430 };
 const UPPAL = { dragon: { glow: 0xff1408, core: 0xff7a60, hot: 0xff4030, cool: 0x8a0002, smoke: 0x1c1416 }, pitfiend: { glow: FEL.glow, core: 0xd8ffb0, hot: FEL.hot, cool: FEL.cool, smoke: 0x1e2a1c } };
-const firePal = a => a && a.tech && a.tech.id && UPPAL[a.type] || FIREPAL;
+const firePal = a => a && a.type === 'warlock' ? UPPAL.pitfiend : a && a.tech && a.tech.id && UPPAL[a.type] || FIREPAL;
 const SHOW_RINGS = false;   // Aron 23.12: ingen ringer under units (sett true for å få dem tilbake)
 const ringGeo = new THREE.RingGeometry(0.36, 0.46, 24);
 const barGeo = new THREE.PlaneGeometry(1, 0.09);
@@ -1426,7 +1481,7 @@ function createMesh(e) {
   const root = new THREE.Group();
   const id = e.def ? e.def.model : e.variant;
   const model = MODELS[id] ? MODELS[id](e) : e.team === 'e' ? enemyModel(e) : placeholder(e);
-  model.traverse(o => { if (o.isMesh && !o.userData.ol) o.material = o.material.clone(); });
+  model.traverse(o => { if (o.isMesh && !o.userData.ol) { const m = o.material, c = o.material = m.clone(); if (m.userData.shaded) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } } });   // clone() tar ikke med skyggesidene fra shadeMat
   if (!model.userData.hd) addOutline(model);   // de detaljerte har ferdig omriss
   addGlow(model);
   root.add(model); root.userData.model = model;
@@ -1552,7 +1607,7 @@ function syncMeshes(dt, t) {
       if (lured && !m.userData.lure) { const w = m.userData.lure = textSprite('!', '#ffb040'); w.scale.set(1.5, 0.75, 1); w.position.set(0, m.userData.hb.position.y + 0.62, 0); m.add(w); }
       if (m.userData.lure) m.userData.lure.visible = lured;
       // Tipped Arrows: små grønne dråper stiger fra den som er forgiftet
-      if (fight && e.poison && e.poison.length && Math.random() < 0.5 * pDensity) { const q = Math.random() * 6.283, R = e.radius * 1.1 + 0.1; SPARKS.add(e.x + Math.cos(q) * R, fy + rnd(0.2, 1.1) * VIS * e.def.size, e.z + Math.sin(q) * R, 0, rnd(0.3, 0.7), 0, rnd(0.5, 0.9), rnd(0.16, 0.26), 0x9ad850, 0x2c6a10, 0, 0.9); }
+      if (fight && e.poison && e.poison.length && Math.random() < 0.5 * pDensity) { const q = Math.random() * 6.283, R = e.radius * 1.1 + 0.1; const bl = e.poison[Math.floor(Math.random() * e.poison.length)].bleed; SPARKS.add(e.x + Math.cos(q) * R, fy + rnd(0.2, 1.1) * VIS * e.def.size, e.z + Math.sin(q) * R, 0, bl ? rnd(-0.9, -0.4) : rnd(0.3, 0.7), 0, rnd(0.5, 0.9), rnd(0.16, 0.26), bl ? 0xff4030 : 0x9ad850, bl ? 0x700808 : 0x2c6a10, 0, 0.9); }
       const sun = fight && e.sunderT > 0;
       if (sun && !m.userData.sund) { const w = m.userData.sund = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunderTex, depthWrite: false })); w.scale.setScalar(0.36); w.position.set(-0.42, m.userData.hb.position.y + 0.22 + (m.userData.rankUp || 0), 0); m.add(w); }
       if (m.userData.sund) m.userData.sund.visible = sun;
@@ -1602,12 +1657,13 @@ function syncMeshes(dt, t) {
         m.userData.goldOn = lvl;
         model.traverse(o => { if (o.isMesh && o.material.emissive) { if (o.material.userData.em === undefined) { o.material.userData.em = o.material.emissive.getHex(); o.material.userData.ei = o.material.emissiveIntensity; } o.material.emissive.setHex(lvl ? 0xc89a20 : o.material.userData.em); o.material.emissiveIntensity = lvl ? 0.55 : o.material.userData.ei; } });
       }
-      const op = e.stealthT > 0 ? 0.25 : 1;
+      const op = e.stealthT > 0 ? 0.25 : e.spirit ? 0.7 : e.raised ? 0.62 : 1;
       if (m.userData.op !== op) {
         // gjennomsiktighet må bygges inn i materialet på nytt (needsUpdate), og omrisset skjules imens
         if (m.userData.op !== undefined || op < 1) model.traverse(o => { if (!o.isMesh) return; if (o.userData.ol) { o.visible = op === 1; return; } const u = o.material.userData; if (u.base === undefined) { u.base = o.material.opacity; u.tr = o.material.transparent; } o.material.transparent = u.tr || op < 1; o.material.opacity = u.base * op; o.material.needsUpdate = true; });
         m.userData.op = op;
       }
+      heroMarks(e, m, model, fight, fy, t);
       if (e.hitT > 0 && e.alive) model.position.y += 0.04;
       m.visible = (up || gone < 0.6) && !(G.phase === 'deploy' && !mine(e) && e.fresh === G.round);
     } catch (err) { oopsAt(e.type, err); }   // én figur som feiler, skal ikke stoppe tegningen av resten
@@ -1621,6 +1677,7 @@ function syncMeshes(dt, t) {
 const POSES = {
   dual: null,
   sword: { guard: { x: -0.55, z: 0.12, twist: 0, lean: 0 }, raised: { x: -2.75, z: 0.55, twist: 0.4, lean: -0.06 }, strike: { x: -0.15, z: -0.75, twist: -0.5, lean: 0.16 } },
+  spear: { guard: { x: -0.45, z: 0.12, twist: 0, lean: 0 }, raised: { x: 0.45, z: 0.12, twist: 0.45, lean: -0.04 }, strike: { x: -1.45, z: -0.12, hx: 1, twist: -0.5, lean: 0.22 } },   // Warden stikker rett fram
   // Slayer (Aron 24.12): øksa holdes med eggen framover, og huggene veksler mellom skrått ned (great), rett ned (chop) og fra siden (side).
   // hx (0-1): hvor mye øksa legges i forlengelsen av armene. y = armens vri, twist = overkroppen, roll = vrir øksa rundt skaftet så eggen går først i hugget (0 = mot siden, -1.57 = framover/ned).
   great: { guard: { x: -0.9, z: 0, twist: 0, lean: 0, roll: -1.57 }, raised: { x: -2.6, y: -0.55, z: 0, hx: 0.8, twist: -0.6, lean: -0.14, roll: -1.0 }, strike: { x: -0.8, y: 0.65, z: 0, hx: 1, twist: 0.6, lean: 0.32, roll: -0.85 } },
@@ -1633,8 +1690,15 @@ const ease = t => t * t * (3 - 2 * t), easeIn = t => t * t * t;
 function mixPose(a, b, f) { const m = k => (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * f; return { x: m('x'), y: m('y'), z: m('z'), hx: m('hx'), twist: m('twist'), lean: m('lean'), roll: m('roll') }; }
 const SWINGS = ['great', 'chop', 'side'], SPIN = 0.32;   // SPIN = sekunder på en hel runde (Execution)
 // Lyst spor etter øksebladet mens Slayeren snurrer, så man ser hvor langt slaget når
+// Et lysende spor i lufta der våpenet går: halen er sterkest rett bak bladet. turn = hvor langt rundt det går, to = figuren den følger
+const arcGeo = (() => { const g = new THREE.RingGeometry(0.34, 1, 40, 1, 0, 2.6), n = g.attributes.position.count, c = new Float32Array(n * 3), p = g.attributes.position; for (let i = 0; i < n; i++) { let a = Math.atan2(p.getY(i), p.getX(i)); if (a < -1e-6) a += 6.283; const k = Math.pow(1 - a / 2.6, 1.3) * (Math.hypot(p.getX(i), p.getY(i)) > 0.6 ? 1 : 0.25); c.fill(k, i * 3, i * 3 + 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; })();
+function swingArc(x, z, r, face, turn, col, to) {
+  const m = new THREE.Mesh(arcGeo, new THREE.MeshBasicMaterial({ color: col, vertexColors: true, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })), T = turn > 6 ? SPIN : 0.16;
+  m.rotation.order = 'XYZ'; m.scale.setScalar(r); m.userData.keep = true; scene.add(m);
+  fx.push({ o: m, t: 0, life: T + 0.22, upd: f => { const q = Math.min(1, f.t / T), a = face + (turn > 6 ? 0 : turn / 2) - turn * q; if (to && to.alive) { x = to.x; z = to.z; } m.position.set(x, 0.75, z); m.rotation.set(-Math.PI / 2, 0, a - Math.PI / 2); m.material.opacity = f.t < T ? 0.95 : 0.95 * (1 - (f.t - T) / 0.22); } });
+}
 function whirlTrail(e, w, now) {
-  const n = many(16); for (let i = 0; i < n; i++) { const a = w.a === undefined ? now : w.a + (now - w.a) * i / n, r = w.r * rnd(0.72, 1); SPARKS.add(e.x + Math.sin(a) * r, 0.75 + rnd(-0.06, 0.06), e.z + Math.cos(a) * r, 0, 0, 0, rnd(0.14, 0.24), rnd(0.2, 0.36), 0xffffff, 0x8a9098, 0, 0.7); }
+  const n = many(26); for (let i = 0; i < n; i++) { const a = w.a === undefined ? now : w.a + (now - w.a) * i / n, r = w.r * rnd(0.72, 1); SPARKS.add(e.x + Math.sin(a) * r, 0.75 + rnd(-0.06, 0.06), e.z + Math.cos(a) * r, 0, 0, 0, rnd(0.14, 0.24), rnd(0.2, 0.36), 0xffffff, 0x8a9098, 0, 0.7); }
   w.a = now;
 }
 function swordAnim(model, e, dt) {
@@ -1658,7 +1722,7 @@ function swordAnim(model, e, dt) {
     if (b >= 1 || !e.alive) ud.whirl = null;
   }
   else if (ud.st < T1) { const f = easeIn(ud.st / T1); pose = mixPose(P.raised, P.strike, f); lunge = f; }
-  else if (ud.st < T1 + HOLD) { pose = P.strike; lunge = 1; }
+  else if (ud.st < T1 + HOLD) { pose = mixPose(P.strike, P.strike, 0); lunge = 1; }   // mixPose fyller inn 0 der positurer mangler y og hx, ellers forsvinner armen
   else if (ud.st < T1 + HOLD + BACK) { const f = ease((ud.st - T1 - HOLD) / BACK); pose = mixPose(P.strike, P.guard, f); lunge = 1 - f; }
   else {
     if (ud.hit) { ud.hit = false; ud.cut = (ud.cut || 0) + 1; }   // neste hugg blir av en annen type
@@ -1776,7 +1840,7 @@ function infernalAnim(model, e, dt) {
   if (ud.head) { ud.head.rotation.x = N.hd; ud.head.rotation.y = -N.tw * 0.7; }
   ud.brace = N.st; const fc = e.face || 0; model.position.x = Math.sin(fc) * N.out; model.position.z = Math.cos(fc) * N.out;
   // grønn ild etter nevene på vei ned
-  if (e.alive && (fall || ud.st < 0.06)) for (const [arm, on] of [[ud.swing, mode !== 1], [ud.armL, mode !== 0]]) if (on) { arm.localToWorld(infV.set(0, -0.34, 0.04)); embers(infV.x, infV.y, infV.z, 3, 0.1, 0.2, FEL.hot, FEL.cool, 0.4); }
+  if (e.type === 'infernal' && e.alive && (fall || ud.st < 0.06)) for (const [arm, on] of [[ud.swing, mode !== 1], [ud.armL, mode !== 0]]) if (on) { arm.localToWorld(infV.set(0, -0.34, 0.04)); embers(infV.x, infV.y, infV.z, 3, 0.1, 0.2, FEL.hot, FEL.cool, 0.4); }
 }
 // Forbeina følger kroppen når den reiser seg. Kalles etter at gangen er satt, og tar over så mye som positurens w sier.
 function bearLegs(u) {
@@ -1899,6 +1963,7 @@ const CAST = {
   pitfiend: { wind: 0.8, hot: 0xffc050, cool: 0xe02a04,       // kaster ildkula over skulderen som et spyd, med hele kroppen
     guard: { ax: -0.35, az: 0.12, lx: -0.05, lz: -0.12 }, raised: { ax: -3.35, az: 0.3, lx: -1.45, lz: -0.05, tw: 0.6, ln: -0.2, hd: -0.12, out: -0.18, wz: 0.8, ww: 0.8 }, strike: { ax: -1.05, az: -0.35, lx: 0.55, lz: -0.45, tw: -0.6, ln: 0.3, hd: 0.05, out: 0.32, wz: -0.45, ww: 0.8 } }
 };
+CAST.warlock = Object.assign({}, CAST.priest, { hot: FEL.hot, cool: FEL.cool }); CAST.wizard = Object.assign({}, CAST.priest, { hot: 0xffc050, cool: 0xe02a04 });
 const CASTK = ['ax', 'az', 's', 'lx', 'lz', 'tw', 'ln', 'hd', 'out', 'wz', 'ww'], castV = new THREE.Vector3();
 function castAnim(model, e, dt) {
   const ud = model.userData, C = CAST[e.type] || CAST.priest, sp = Math.min(1, (e.cd || 1) / 1.2), HIT = 0.1 * sp, HOLD = 0.16 * sp, BACK = 0.4 * sp, WIND = C.wind * sp;
@@ -2220,19 +2285,7 @@ function dragonBurn(x, h, z, R, pal) {
     if (Math.random() < 0.16 * w) smoke(x + rnd(-R, R) * 0.4, y + 0.6, z + rnd(-R, R) * 0.4, 1, 0.6, pal.smoke, 1);
   }, end: () => spot.material.dispose() });
 }
-// ---------- Splitting Fire (Dragon) ----------
 // Når ildkula treffer, spretter tre mindre kuler videre i bue til hver sitt mål
-function splitFire(ev) {
-  const a = ev.from, pal = firePal(a), y0 = ev.flying ? AIRY : 0.4;
-  for (const o of ev.to) {
-    const p = new THREE.Mesh(projGeo, new THREE.MeshBasicMaterial({ color: pal.core })), halo = new THREE.Sprite(glowMat(pal.glow, 0.9)); halo.scale.setScalar(0.9); p.add(halo); p.visible = false; scene.add(p);
-    const up = o.to.flying, y1 = up ? AIRY : 0.5;   // o = kula i kampmotoren, den følger målet
-    fx.push({ o: p, t: 0, life: o.fly, upd: (f, q) => {
-      if (q <= 0) return; f.o.visible = true; const x = ev.x + (o.x - ev.x) * q, y = y0 + (y1 - y0) * q + Math.sin(q * Math.PI) * 1.6, z = ev.z + (o.z - ev.z) * q; f.o.position.set(x, y, z);
-      embers(x, y, z, 4, 0.08, 0.2, pal.hot, pal.cool, 0.6);
-    }, end: () => { dragonBurn(o.x, up ? y1 : 0, o.z, 0.8, pal); flash(o.x, y1, o.z, pal.glow, 1.1, 1.2); burst(o.x, y1, o.z, pal.glow, 11, 3, 0.5, 0.22); embers(o.x, y1, o.z, 8, 0.3, 0.16, pal.hot, pal.cool); } });
-  }
-}
 // ---------- Lyd (lydene selv ligger i sound.js) ----------
 // Hvilken lyd hver unit lager når den angriper, og når skuddet treffer. Nærkamp har bare den første.
 const ATK_SND = {
@@ -2256,8 +2309,6 @@ function soundFx(ev) {
     soundAt(s[0], a.x, a.z, 0, ev.twin ? v * 0.6 : v); if (s[1]) soundAt(s[1], ev.x, ev.z, fly, v);
   } else if (ev.k === 'comet') { soundAt('fall', ev.x, ev.z, Math.max(0, ev.fall - 0.85) / sp); soundAt('bigboom', ev.x, ev.z, ev.fall / sp); }
   else if (ev.k === 'airburst') { soundAt('mortar', ev.from.x, ev.from.z, 0); soundAt('boom', ev.x, ev.z, ev.ball.fly / sp, 0.8); }
-  else if (ev.k === 'ricochet') soundAt('arrowhit', ev.to.x, ev.to.z, ev.ball.fly / sp);
-  else if (ev.k === 'bounce') { const b = ev.to[0]; if (b) soundAt('firehit', b.x, b.z, b.fly / sp, 0.6); }
   else if (ev.k === 'heal') soundAt('heal', ev.to.x, ev.to.z, 0);
   else if (ev.k === 'death') soundAt(ev.e.type === 'gargoyle' || ev.e.type === 'infernal' ? 'stone' : 'down', ev.e.x, ev.e.z, 0);
   else if (EV_SND[ev.k] && ev.x !== undefined) soundAt(EV_SND[ev.k], ev.x, ev.z, 0);
@@ -2271,6 +2322,79 @@ function setSound(muted, vol) {
   document.querySelectorAll('.vol').forEach(r => { r.value = Math.round((SND.muted ? 0 : SND.vol) * 100); });
 }
 function toggleMute() { if (!SND.on) return; setSound(!SND.muted, SND.vol || 0.7); SND.wake(); if (!SND.muted) SND.play('click'); }
+// ---------- Effekter til de nye oppgraderingene og heltene (Aron 26.12) ----------
+const flatRing = (geo, col, o) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.userData.keep = true; return m; };
+const auraGeo = new THREE.RingGeometry(0.975, 1, 72), shellGeo = new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+// En bølge langs bakken ut til radiusen, så man ser nøyaktig hvor langt evnen når
+function waveFx(x, z, r, col, life = 0.45, n = 2) {
+  for (let k = 0; k < n; k++) { const w = flatRing(new THREE.RingGeometry(0.86, 1, 56), col, 0); w.userData.keep = false; w.position.set(x, 0.08 + k * 0.02, z); scene.add(w); fx.push({ o: w, t: -k * 0.1, life, upd: (f, p) => { const q = Math.max(0, p); w.scale.setScalar(0.2 + (r - 0.2) * (1 - (1 - q) * (1 - q))); w.material.opacity = p > 0 ? 0.85 * (1 - q) : 0; } }); }
+}
+const dust = (x, z, r, n = 18) => { for (let k = many(n); k > 0; k--) { const q = Math.random() * 6.283, v = rnd(0.6, 1) * r * 2; SMOKE.add(x, 0.1, z, Math.cos(q) * v, rnd(0.1, 0.5), Math.sin(q) * v, rnd(0.35, 0.6), 0.5, 0xa89a86, 0xa89a86, 0, 0.45); } };
+function stones(x, y, z, n, speed) { for (let k = 0; k < n; k++) { const c = boulder(rnd(0.05, 0.11)), q = Math.random() * 6.28, v = rnd(0.5, 1) * speed; scene.add(c); fx.push({ o: c, t: 0, life: 0.75, upd: f => { const s = f.t; c.position.set(x + Math.cos(q) * v * s, Math.max(0.06, y + 2.2 * s - 7 * s * s), z + Math.sin(q) * v * s); c.rotation.set(s * 7, q, s * 5); } }); } }
+// Takkete lyn mellom to punkter
+function bolt(a, b, col, life = 0.3) {
+  const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), n = 6, P = Array.from({ length: n + 1 }, (_, i) => new THREE.Vector3().lerpVectors(a, b, i / n).add(new THREE.Vector3(rnd(-0.22, 0.22), rnd(-0.2, 0.2), rnd(-0.22, 0.22)).multiplyScalar(i && i < n ? 1 : 0)));
+  for (let i = 0; i < n; i++) for (const w of [0.025, 0.075]) { const c = new THREE.Mesh(beamGeo, m), d = new THREE.Vector3().subVectors(P[i + 1], P[i]); c.userData.keep = true; c.scale.set(w, d.length(), w); c.position.lerpVectors(P[i], P[i + 1], 0.5); c.quaternion.setFromUnitVectors(UP, d.normalize()); g.add(c); }
+  scene.add(g); fx.push({ o: g, t: 0, life, upd: (f, p) => { m.opacity = (1 - p) * (0.6 + 0.4 * Math.random()); } });
+}
+const muzzleOf = (a, h) => { const m = meshes.get(a.id + ':' + (a.level || 0) + ':' + (a.growth || 0)), mz = m && m.userData.model.userData.muzzle, v = new THREE.Vector3(a.x, h, a.z); if (mz) { mz.updateWorldMatrix(true, false); mz.getWorldPosition(v); } return v; };
+const NEWFX = {
+  stone: ev => { const y = ev.e.flying ? AIRY : 0.6; stones(ev.e.x, y, ev.e.z, 6, 2.4); burst(ev.e.x, y, ev.e.z, 0xc8ccd2, 10, 3, 0.5, 0.2, 5, false); flash(ev.e.x, y, ev.e.z, 0xffffff, 0.9, 0.8); },
+  stoneup: ev => { const y = ev.e.flying ? AIRY : 0.6; smoke(ev.e.x, y, ev.e.z, 5, 0.5, 0x9aa0a8, 0.2); },
+  clap: ev => { waveFx(ev.x, ev.z, ev.r, 0xc8a8ff); dust(ev.x, ev.z, ev.r); flash(ev.x, 0.4, ev.z, 0xc8a8ff, 0.8, 0.8); },
+  slam: ev => { waveFx(ev.x, ev.z, ev.r, 0xe6d2b0); dust(ev.x, ev.z, ev.r, 26); stones(ev.x, 0.2, ev.z, 5, ev.r); },
+  paralyze: ev => {
+    const y = ev.flying ? AIRY : 0.4; waveFx(ev.x, ev.z, ev.r, 0xb48aff, 0.5, 3); flash(ev.x, y, ev.z, 0xb48aff, 1.6, 1.6); const a = muzzleOf(ev.from, 1.5); bolt(a, new THREE.Vector3(ev.x, y, ev.z), 0xc8a8ff);
+    for (let k = 0; k < 5; k++) { const q = k * 1.257 + Math.random(), R = ev.r * rnd(0.6, 1); bolt(new THREE.Vector3(ev.x, y + 0.3, ev.z), new THREE.Vector3(ev.x + Math.cos(q) * R, y, ev.z + Math.sin(q) * R), 0xb48aff, 0.4); }
+  },
+  wash: ev => {   // Scorching Fire: ilden fortsetter over bakken bak målet
+    const pal = firePal(ev.from), o = new THREE.Object3D(); scene.add(o); const y = ev.flying ? AIRY : 0.25, sx = ev.x - ev.dx * ev.len * 0.5, sz = ev.z - ev.dz * ev.len * 0.5;
+    fx.push({ o, t: 0, life: 0.6, upd: (f, p) => { for (let i = many(ev.from.tech.stream ? 4 : 15); i > 0; i--) { const d = Math.min(1, p * 2.2) * ev.len * Math.random(), w = rnd(-0.5, 0.5) * ev.w; SPARKS.add(ev.x + ev.dx * d - ev.dz * w, y + rnd(0, 0.35), ev.z + ev.dz * d + ev.dx * w, ev.dx * 1.6, rnd(0.4, 1.4), ev.dz * 1.6, rnd(0.25, 0.5), rnd(0.25, 0.5), pal.hot, pal.cool, -0.8, 0.9 * (1 - p * 0.6)); } } });
+  },
+  zone: ev => {   // brennende bakke
+    const q = ev.z0, spot = flatRing(blobGeo, 0xff5a10, 0); spot.material.map = glowTex; spot.material.blending = THREE.AdditiveBlending; spot.position.set(q.x, 0.07, q.z); spot.scale.setScalar(q.r * 2.3); scene.add(spot);
+    fx.push({ o: spot, t: 0, life: q.t, upd: (f, p) => { spot.material.opacity = 0.75 * Math.min(1, p * 12, (1 - p) * 6) * (0.8 + 0.2 * Math.random()); for (let i = many(q.r * 1.6); i > 0; i--) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * q.r; embers(q.x + Math.cos(a) * d, 0.15, q.z + Math.sin(a) * d, 1, 0.05, 0.24, 0xffb040, 0xd02404, 1.3); } } });
+  },
+  shard: ev => { const b = boulder(0.24); scene.add(b); fx.push({ o: b, t: 0, life: ev.ball.fly, upd: (f, p) => { const x = ev.x + (ev.ball.x - ev.x) * p, z = ev.z + (ev.ball.z - ev.z) * p, y = 0.4 + Math.sin(p * Math.PI) * 1.3; b.position.set(x, y, z); b.rotation.set(f.t * 9, 0, f.t * 7); smoke(x, y, z, 0.7, 0.22, 0x9a8a74, 0.1); }, end: () => { ringFx(ev.ball.x, ev.ball.z, ev.r, 0xc8a070); dust(ev.ball.x, ev.ball.z, ev.r, 12); } }); },
+  pop: ev => { const y = ev.flying ? AIRY : 0.4; ringFx(ev.x, ev.z, ev.r, 0xffa040); flash(ev.x, y, ev.z, 0xff8a30, 0.9, 1); embers(ev.x, y, ev.z, 9, ev.r * 0.4, 0.18); burst(ev.x, y, ev.z, 0xffc070, 7, 3, 0.35, 0.16); },
+  skewer: ev => { const y = ev.flying ? AIRY : 0.55, a = new THREE.Vector3(ev.x, y, ev.z), b = new THREE.Vector3(ev.x + ev.dx * ev.len, y, ev.z + ev.dz * ev.len); boltStreak(() => a, () => b, Math.max(0.08, ev.len / 26), 0xfff0d2); },
+  dive: ev => { smoke(ev.from.x, AIRY + 0.1, ev.from.z, 5, 0.45, 0xdfe6e0, 0.3); burst(ev.from.x, AIRY + 0.1, ev.from.z, 0xf4efe2, 8, 1.8, 0.8, 0.2, 1.2, false); },
+  cleave: ev => { swingArc(ev.x, ev.z, ev.r, ev.from.face || 0, 3.4, 0xffffff, ev.from); },
+  chain: ev => { let a = muzzleOf(ev.from, 1.5); for (const t of ev.to) { const b = new THREE.Vector3(t.x, t.flying ? AIRY : 0.6, t.z); bolt(a, b, 0xe8c8ff, 0.38); flash(b.x, b.y, b.z, 0xc8a0ff, 0.8, 0.8); a = b; } },
+  meteor: ev => {
+    const c = ev.frost ? { glow: 0xe8f4f4, hot: 0xffffff, cool: 0x9ab0b0 } : { glow: 0xff7a20, hot: 0xffc050, cool: 0xe02a04 }, b = boulder(Math.max(0.3, ev.r * 0.2)), mark = flatRing(auraGeo, c.glow, 0.8), halo = new THREE.Sprite(glowMat(c.glow, 0.9)); halo.scale.setScalar(3.4); b.add(halo);
+    mark.position.set(ev.x, 0.08, ev.z); mark.scale.setScalar(ev.r); scene.add(b, mark); const x0 = ev.x + 3.5, z0 = ev.z - 3;
+    fx.push({ o: mark, t: 0, life: ev.fall, upd: (f, p) => { mark.material.opacity = 0.25 + 0.6 * p; } });
+    fx.push({ o: b, t: 0, life: ev.fall, upd: (f, p) => { b.position.set(x0 + (ev.x - x0) * p, 12 * (1 - p) + 0.2, z0 + (ev.z - z0) * p); b.rotation.set(f.t * 6, f.t * 4, 0); embers(b.position.x, b.position.y, b.position.z, 6, 0.2, 0.34, c.hot, c.cool, 0.4); }, end: () => {
+      waveFx(ev.x, ev.z, ev.r, c.glow, 0.4, 1); flash(ev.x, 0.5, ev.z, c.glow, ev.r * 1.3, 2.2); embers(ev.x, 0.3, ev.z, 28, ev.r * 0.45, 0.24, c.hot, c.cool, 1.8); burst(ev.x, 0.3, ev.z, c.hot, 18, 4, 0.5, 0.24); dust(ev.x, ev.z, ev.r, 14); stones(ev.x, 0.2, ev.z, 4, ev.r); } });
+  },
+  blink: ev => { for (const [x, z] of [[ev.x0, ev.z0], [ev.x, ev.z]]) { smoke(x, 0.6, z, 14, 0.6, 0x1d1a22, 0.6); burst(x, 0.6, z, 0x4a3c50, 8, 2, 0.6, 0.3, 1, false); } flash(ev.x, 0.7, ev.z, 0xff3a30, 0.7, 0.8); },
+  domebreak: ev => { waveFx(ev.x, ev.z, ev.r, 0xf4f0e4, 0.5); burst(ev.x, 1.2, ev.z, 0xf4f0e4, 34, 5, 0.7, 0.2, 5, false); flash(ev.x, 1, ev.z, 0xffffff, 1.8, 1.4); },
+  domeup: ev => { waveFx(ev.x, ev.z, ev.e.dome ? ev.e.dome.r : 3, 0xf4f0e4, 0.6, 1); },
+  ghoul: ev => { embers(ev.x, 0.2, ev.z, 14, 0.3, 0.2, FEL.hot, FEL.cool, 1.6); burst(ev.x, 0.1, ev.z, 0x6a5438, 10, 1.6, 0.8, 0.4, 2, false); },
+  raise: ev => { const y = ev.e.flying ? AIRY : 0.3; ringFx(ev.x, ev.z, 0.9, FEL.glow); embers(ev.x, y, ev.z, 26, 0.45, 0.24, FEL.hot, FEL.cool, 2.2); flash(ev.x, y + 0.3, ev.z, FEL.glow, 1, 1); },
+  angel: ev => { flash(ev.x, 0.9, ev.z, 0xfff4d8, 1.4, 1.2); embers(ev.x, 0.5, ev.z, 22, 0.4, 0.2, 0xffffff, 0xd8d0b8, 2.4); }
+};
+// Ting som vises på figurene hele tiden: ringen til Warlord, skjoldet til Warden, steinhud, lamme og trege figurer
+function heroMarks(e, m, model, fight, fy, t) {
+  const u = m.userData, H = e.hero;
+  if (H && H.auraR) { let q = u.aring; if (!q) { q = u.aring = flatRing(auraGeo, 0xe04a30, 0.6); q.position.y = 0.06; const f = flatRing(new THREE.CircleGeometry(1, 48), 0xe04a30, 0.07); f.rotation.x = 0; q.add(f); m.add(q); } q.visible = fight; q.scale.setScalar(H.auraR); q.material.opacity = 0.45 + 0.2 * Math.sin(t * 3); }
+  if (e.dome) {
+    let q = u.dome; const D = e.dome; if (!q) { q = u.dome = new THREE.Group(); q.add(new THREE.Mesh(shellGeo, new THREE.MeshBasicMaterial({ color: 0xf2efe4, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }))); const g = flatRing(auraGeo, 0xf2efe4, 0.7); g.position.y = 0.06; q.add(g); m.add(q); }
+    q.visible = fight && D.hp > 0; if (q.visible) { const f = D.hp / D.max, hit = Math.max(0, D.hitT || 0) * 5; if (D.hitT > 0) D.hitT -= 0.016; q.scale.set(D.r, Math.min(D.r, 2.6), D.r); q.children[0].material.opacity = 0.05 + 0.1 * f + 0.12 * Math.min(1, hit); q.children[1].material.opacity = 0.25 + 0.5 * f; }
+  }
+  if (e.tech && e.tech.stoneskin) {   // tre steiner som kretser rundt figuren så lenge steinhuden er hel
+    let q = u.skin; if (!q) { q = u.skin = new THREE.Group(); for (let k = 0; k < 3; k++) { const b = boulder(0.13); b.position.set(Math.cos(k * 2.094) * 0.75, 0.75, Math.sin(k * 2.094) * 0.75); q.add(b); } m.add(q); } q.visible = e.alive && !!e.stone; q.rotation.y = t * 1.8;
+  }
+  if (e.wardT > 0 || u.ward) { let q = u.ward; if (!q) { q = u.ward = new THREE.Sprite(glowMat(0xcfa8ff, 0)); q.position.y = 0.9; q.scale.setScalar(3.6); m.add(q); } q.visible = fight && e.wardT > 0; q.material.opacity = Math.min(1, Math.max(0, e.wardT) * 4); }   // Spell Ward: glimt når magi blir stoppet
+  if (e.leap && e.leap.jump === 1) model.position.y += Math.sin(Math.min(1, e.leap.t / e.leap.dur) * Math.PI) * 1.2;
+  if (!fight) return;
+  const top = fy + 1.25 * VIS * e.def.size;
+  if (e.stun > 0) for (let k = 0; k < 2; k++) { const a = t * 7 + k * 3.14; SPARKS.add(e.x + Math.cos(a) * 0.34, top, e.z + Math.sin(a) * 0.34, 0, 0, 0, 0.12, 0.2, 0xffffff, 0xd8c8ff, 0, 0.95); }
+  if (e.slowT > 0 && Math.random() < 0.35 * pDensity) SMOKE.add(e.x + rnd(-0.3, 0.3), fy + 0.12, e.z + rnd(-0.3, 0.3), 0, 0.15, 0, 0.6, 0.45, 0xb8a8d8, 0x8878a8, 0, 0.45);
+  if (e.raised && Math.random() < 0.3 * pDensity) embers(e.x, fy + 0.4, e.z, 1, 0.3, 0.16, FEL.hot, FEL.cool, 1);
+  if (e.stealthT <= 0 && e.type === 'assassin' && Math.random() < 0.2 * pDensity) smoke(e.x, 0.3, e.z, 1, 0.3, 0x1d1a22, 0.3);
+}
 function spawnFx(li, ev) {
   const ox = 0;
   if (ev.k === 'castle') {
@@ -2284,7 +2408,7 @@ function spawnFx(li, ev) {
     return;
   }
   if (ev.k === 'shot') {
-    const a = ev.from, melee = a.range < 2;
+    const a = ev.from, melee = a.def.range < 2;
     const col = new THREE.Color(CSSC[a.dmgType]);
     if (melee) {
       if (a.type === 'owl') { const y = ev.to && ev.to.flying ? AIRY : ev.to && ev.to.castle ? 1.1 : 0.75; clawMarks(ox + ev.x, y, ev.z); hitSparks(ox + ev.x, y, ev.z, 0xffe6b0, a.dmgType); return; }
@@ -2304,6 +2428,7 @@ function spawnFx(li, ev) {
       if (ev.splash) { ringFx(ox + ev.x, ev.z, ev.splash, 0xd8c0a0); burst(ox + ev.x, 0.15, ev.z, 0x9a8a74, 14, 2.4, 0.9, 0.55, 1, false); burst(ox + ev.x, 0.2, ev.z, 0xffe6b0, 7, 3.4, 0.45, 0.13); }
     } else {
       if (a.type === 'flamepriest') { comets(a, ev); return; }
+      if (a.type === 'angel') return;
       if (a.type === 'gargoyle') { eyeLaser(a, ev); return; }
       const bolt = a.type === 'marksman', arrow = bolt || a.type === 'crossbowman', p = new THREE.Mesh(arrow ? arrowGeo : projGeo, new THREE.MeshBasicMaterial({ color: arrow ? 0xe8d8b0 : col })); p.userData.keep = arrow;
       const fire = a.def && FIRE[a.type], pal = firePal(a), glowC = fire ? pal.glow : col.getHex();
@@ -2327,6 +2452,7 @@ function spawnFx(li, ev) {
       const ty = ev.to && ev.to.flying ? AIRY : 0.5; let tx = ox + ev.x, tz = ev.z;
       const d = Math.hypot(tx - sx, tz - sz), lob = arrow && a.tech && a.tech.rangeMult ? 0.6 + d * 0.24 : 0, arc = lob || (a.def && a.def.splash && !straight ? 2.5 : 0);   // lob: oppgraderinger som gir lengre rekkevidde sender pila i en høy bue
       if (a.type === 'dragon') dragonBreath(a, pal, mz, tx, ty, tz);
+      if (a.type === 'dragon' && a.tech.stream) { embers(tx, ty, tz, 7, 0.45, 0.26, pal.hot, pal.cool, 1.6); if (Math.random() < 0.25) flash(tx, ty, tz, pal.glow, 1.1, 1.1); return; }   // Inferno Breath: ilden spruter uten stopp, uten ildkuler
       // munningsglimt
       const magic = a.dmgType === 'Spell' || fire;
       if (a.type === 'dragon') { /* ildspruten er nok, ingen lyskule rundt hodet (Aron 23.12) */ }
@@ -2372,20 +2498,8 @@ function spawnFx(li, ev) {
     barrierFx(ev.b);
   } else if (ev.k === 'beam') {
     arcaneBeam(ev);
-  } else if (ev.k === 'ricochet') {
-    // Piercing Arrows: pila spretter fra den første fienden til den neste, idet den treffer
-    let tx = ox + ev.to.x, tz = ev.to.z; const ex = ox + ev.x, ez = ev.z, ey = ev.flying ? AIRY : 0.5, ty = ev.to.flying ? AIRY : 0.5, d = Math.hypot(tx - ex, tz - ez);
-    const p = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0xd8c8ff })); p.userData.keep = true; p.scale.setScalar(1.5); p.visible = false;
-    const h = new THREE.Sprite(glowMat(0x9b7bff, 0.8)); h.scale.setScalar(0.35); p.add(h); scene.add(p); const arc = Math.min(1.2, d * 0.18); let hit = false;
-    fx.push({ o: p, t: 0, life: ev.ball.fly, upd: (f, u) => {
-      tx = ox + ev.ball.x; tz = ev.ball.z;
-      if (!hit) { hit = true; p.visible = true; flash(ex, ey, ez, 0x9b7bff, 0.5, 0.5); }
-      p.position.set(ex + (tx - ex) * u, ey + (ty - ey) * u + Math.sin(u * Math.PI) * arc, ez + (tz - ez) * u);
-      p.lookAt(p.position.x + (tx - ex), p.position.y + (ty - ey) + Math.cos(u * Math.PI) * Math.PI * arc, p.position.z + (tz - ez));
-      for (let i = many(3); i > 0; i--) SPARKS.add(p.position.x, p.position.y, p.position.z, rnd(-0.2, 0.2), rnd(-0.1, 0.3), rnd(-0.2, 0.2), rnd(0.2, 0.4), rnd(0.1, 0.22), 0xb09aff, 0x5a30c0, 0, 0.9);
-    } });
-  } else if (ev.k === 'bounce') {
-    splitFire(ev);
+  } else if (NEWFX[ev.k]) {
+    NEWFX[ev.k](ev);
   } else if (ev.k === 'imp') {
     // Imp: spretter opp av en ildsprekk i bakken
     flash(ev.x, 0.4, ev.z, 0xff6a18, 0.9, 0.9); embers(ev.x, 0.2, ev.z, 16, 0.25, 0.2, 0xffc050, 0xe02a04, 2); smoke(ev.x, 0.3, ev.z, 3, 0.4, 0x3a2420, 0.7); ringFx(ev.x, ev.z, 0.5, 0xff5a10);
@@ -2405,6 +2519,7 @@ function spawnFx(li, ev) {
   } else if (ev.k === 'whirl') {
     // Execution: Slayeren slår en hel runde. Gnister i alle som blir truffet, og støv langs bakken ut til radiusen
     const a = ev.from, m = meshes.get(a.id + ':' + (a.level || 0) + ':' + (a.growth || 0)); if (m) m.userData.model.userData.whirl = { t: 0, r: ev.r };
+    swingArc(ev.x, ev.z, ev.r, a.face || 0, 6.283, 0xffffff, a); ringFx(ev.x, ev.z, ev.r, 0xffffff);
     for (const h of ev.hits) hitSparks(h.x, 0.7, h.z, 0xffffff, 'Physical');
     for (let k = many(26); k > 0; k--) { const q = Math.random() * 6.283, v = rnd(1.5, 3); SMOKE.add(ev.x + Math.cos(q) * ev.r * 0.5, 0.1, ev.z + Math.sin(q) * ev.r * 0.5, Math.cos(q) * v, rnd(0.1, 0.4), Math.sin(q) * v, rnd(0.35, 0.6), 0.45, 0xa89a86, 0xa89a86, 0, 0.4); }
   } else if (ev.k === 'airburst') {
@@ -2473,7 +2588,7 @@ function oopsAt(where, err) {
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('The graphics card stopped responding. Trying to recover...', true); });
 renderer.domElement.addEventListener('webglcontextrestored', () => { if (pDensity > 0.36) pDensity *= 0.6; renderer.shadowMap.needsUpdate = true; });
 function updateFx(dt) {
-  pSize.value = renderer.domElement.height * 0.5 * camera.projectionMatrix.elements[5]; SPARKS.step(dt); SMOKE.step(dt); ambientFx(dt, clock);
+  pSize.value = renderer.domElement.height * 0.5 * camera.projectionMatrix.elements[5]; SPARKS.step(dt); SMOKE.step(dt); ambientFx(dt, clock); waveFlags(clock);
   for (let i = fx.length - 1; i >= 0; i--) {
     const f = fx[i]; f.t += dt;
     let p = Math.min(1, f.t / f.life);
@@ -2560,8 +2675,12 @@ CSSC.Melee = '#e8dcc0'; CSSC.Ranged = '#e8dcc0';
 // rekkefølgen på kortene i menyen, fire i hver rad (Aron 24.12). Bare visning, motoren bruker allUnits(). Units som ikke står her, kommer sist.
 const MENU_ORDER = ['shieldbearer', 'crossbowman', 'wolfpack', 'priest', 'barkbear', 'mortar', 'greatsword', 'gargoyle', 'cinderknight', 'marksman', 'owl', 'flamepriest', 'dragon', 'catapult', 'ogre', 'pitfiend'];
 const menuUnits = () => { const U = allUnits(); return MENU_ORDER.filter(id => U.includes(id)).concat(U.filter(id => !MENU_ORDER.includes(id))); };
-const dmgWith = id => techsOf(id).reduce((v, t) => ME().hasTech(id, t.id) && t.dmgMult ? v * t.dmgMult : v, 1);
-const rangeWith = id => techsOf(id).reduce((v, t) => ME().hasTech(id, t.id) && t.rangeMult ? v * t.rangeMult : v, DATA.units[id].range);
+const techNow = (a, id) => techStats(a, id, cardMods(a, id));   // hva kort og kjøpte oppgraderinger gjør med uniten
+const rangeWith = id => { const T = techNow(ME(), id); return DATA.units[id].range * T.rangeMult + (T.reach || 0); };
+// Heltene har ikke noe bilde ennå: et nøytralt ikon på mørk bunn brukes i panelene
+// Helter med eget bilde (pic i data.js) bruker det, de andre får ikonet sitt på mørk bunn
+const CUTS = Object.values(DATA.units).filter(d => d.art && d.art.endsWith('.jpg')).map(d => { const i = new Image(); i.src = d.art.replace('.jpg', '-cut.webp'); return i; });   // hentes med en gang, så kortene ikke står tomme et øyeblikk
+HERO_IDS.forEach(id => { const d = DATA.heroes[id]; d.art = d.pic || 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 36 36"><path fill="#1d1f22" d="M-6-6h36v36h-36z"/><path d="${d.icon}" fill="none" stroke="#e9ebe5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`).replace(/[()']/g, escape); });
 const rangeKey = d => d.range >= 2 ? 'Ranged' : 'Melee';
 const pct = v => Math.round(v * 100) + '%';
 const TIPS = {
@@ -2581,6 +2700,7 @@ document.addEventListener('pointerover', ev => {
   const o = ev.target.closest && ev.target.closest('[data-tip]'); clearTimeout(tipT); if (!o) { tipBox.hidden = true; return; }
   tipBox.textContent = o.dataset.tip; tipBox.hidden = false; const b = o.getBoundingClientRect(), w = tipBox.offsetWidth, h = tipBox.offsetHeight;
   tipBox.style.left = Math.max(6, Math.min(innerWidth - w - 6, b.left + b.width / 2 - w / 2)) + 'px'; tipBox.style.top = (b.top - h - 7 < 4 ? b.bottom + 7 : b.top - h - 7) + 'px';
+  if (o.closest('.act,.tech') && b.right + w + 16 < innerWidth) { tipBox.style.left = b.right + 14 + 'px'; tipBox.style.top = Math.max(6, Math.min(innerHeight - h - 6, b.top)) + 'px'; }   // ved siden av panelet, så den ikke dekker de andre upgradene
   if (ev.pointerType === 'touch') tipT = setTimeout(() => { tipBox.hidden = true; }, 2200);
 });
 // armor-chip, pluss en Magic-chip for units med magic armor
@@ -2594,10 +2714,10 @@ function unitCard(id, me, key) {
   const d = DATA.units[id], open = me.unlocked.includes(id);
   const keyH = key ? `<span class="key">${key}</span>` : open ? '<span class="key">✓</span>' : '';
   const chipsH = `<span class="chips">${cardChips(d)}</span>${rangeBadge(d)}`;
-  const costH = me.offer ? '' : `<span class="cs">${open ? (me.free.includes(id) ? 'First squad free' : me.priceOf(id) + ' gold') : me.unlocked.length >= A.maxUnlocked ? 'Max 6 unlocked' : me.recruit ? 'Free' : 'Unlock ' + A.unlockCost}</span>`;
+  const costH = me.offer ? '' : `<span class="cs">${open ? (me.free.includes(id) ? 'Free' : me.priceOf(id) + ' gold') : me.unlocked.length >= A.maxUnlocked ? 'Max 6' : me.recruit ? 'Free' : 'Unlock ' + A.unlockCost}</span>`;
   // Kort med splash art: bildet fyller kortet, navnet står øverst på mørk toning, typer og pris nederst på en svart stripe
-  if (d.art) return `<button class="card art c${squadCost(id)}${open ? '' : ' locked'}${G.sel === id ? ' on' : ''}" data-unit="${id}" title="${d.name}: ${d.role}" style="background-image:url('${d.art}')">
-    ${keyH}<span class="top"><span class="nm">${uname(id)}</span><span class="rl">${d.role}</span></span><span class="bot">${chipsH}${costH}</span></button>`;
+  if (d.art) return `<button class="card art c${squadCost(id)}${open ? '' : ' locked'}${G.sel === id ? ' on' : ''}" data-unit="${id}" title="${d.name}: ${d.role}" style="--art:url('${d.art.replace('.jpg', '-cut.webp')}')">
+    ${keyH}<span class="top"><span class="nm">${uname(id)}</span><span class="rl">${d.role.replace(/ \(.*\)/, '')}</span></span><span class="bot">${chipsH}${costH}</span></button>`;
   return `<button class="card c${squadCost(id)}${open ? '' : ' locked'}${G.sel === id ? ' on' : ''}" data-unit="${id}" title="${d.name}: ${d.role}">
     ${keyH}<span class="nm">${uname(id)}</span><span class="rl">${d.role}</span>
     ${chipsH}${costH}</button>`;
@@ -2641,6 +2761,17 @@ const cardIcon = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${C
 function renderUnlock() {
   const me = ME(), box = $('unlock');
   if (!me || box.hidden) return;
+  box.classList.toggle('heroes', !!me.heroOffer);
+  if (me.heroOffer) {
+    box.classList.remove('items', 'offer'); box.classList.add('pick');
+    box.innerHTML = `<div class="uh"><h3>Choose your hero</h3></div><div class="bcs">${me.heroOffer.map(id => { const d = DATA.heroes[id]; return `<button class="card art bc" data-hero="${id}"><span class="top"><span class="nm">${d.name}</span><span class="rl">${d.role.split(': ')[0]}</span></span>${d.pic ? `<img class="hpic" src="${d.pic}" alt="">` : lineIcon(d.icon)}<span class="bot"><b>${d.skill}</b>${d.skillDesc}<small>${d.renown.desc}</small></span></button>`; }).join('')}</div>`;
+    return;
+  }
+  if (me.talentOffer) {
+    const h = heroOf(me), d = DATA.heroes[h.type]; box.classList.remove('items', 'offer'); box.classList.add('pick');
+    box.innerHTML = `<div class="uh"><h3>Choose a talent</h3><button id="bCardHide">Hide</button></div><div class="bcs tal">${talentsOf(h.type).filter(t => me.talentOffer.includes(t.id)).map(t => `<button class="card art bc" data-talent="${t.id}"><span class="top"><span class="nm">${t.name}</span><span class="rl">Talent ${h.tal.length + 1} of 3</span></span><span class="bot">${talentDesc(t, G.round)}</span></button>`).join('')}</div>`;
+    return;
+  }
   box.classList.toggle('items', G.menu === 'shop' && !me.offer && !me.cardOffer); box.classList.toggle('offer', !!me.offer); box.classList.toggle('pick', !me.offer && !!me.cardOffer);
   if (!me.offer && me.cardOffer) {
     box.innerHTML = `<div class="uh"><h3>Choose a card</h3><button id="bCardHide">Hide cards</button></div><div class="bcs">${me.cardOffer.map(id => { const c = cardOf(id); return `<button class="card art bc" data-card="${id}"><span class="top"><span class="nm">${c.name}</span><span class="rl">${c.kind}</span></span>${cardIcon(id)}<span class="bot">${c.desc}</span></button>`; }).join('')}</div>`;
@@ -2658,10 +2789,10 @@ function renderUnlock() {
     <div class="ug">${menuUnits().map(id => unitCard(id, me)).join('')}</div>`;
   updateShop();
 }
-function toggleUnlock(show, menu) { G.menu = menu || 'units'; $('unlock').hidden = !show; renderUnlock(); cardButton(); }
+function toggleUnlock(show, menu) { G.menu = menu || 'units'; $('unlock').hidden = !show; renderUnlock(); cardButton(); rotButton(); }
 // Bonuskortene kan skjules så man ser banen. Da ligger det en knapp øverst som henter dem fram igjen (Aron 24.12).
-const cardPending = () => { const me = ME(); return !!me && G.phase === 'deploy' && !G.ready && !me.offer && !!me.cardOffer; };
-function cardButton() { $('bCardShow').hidden = !cardPending() || !$('unlock').hidden; }
+const cardPending = () => { const me = ME(); return !!me && G.phase === 'deploy' && !G.ready && !me.heroOffer && !me.offer && (!!me.cardOffer || !!me.talentOffer); };
+function cardButton() { $('bCardShow').hidden = !cardPending() || !$('unlock').hidden; if (cardPending()) $('bCardShow').textContent = ME().talentOffer ? 'Choose a talent' : 'Choose a card'; }
 function updateShop() {
   const me = ME(); if (!me) return;
   document.querySelectorAll('.card[data-unit]').forEach(c => {
@@ -2687,7 +2818,7 @@ function renderHud() {
   $('bStart').textContent = G.online ? (G.ready ? 'Waiting…' : 'Ready') : 'Start battle';
   const hp = a => G.strike ? Math.max(a.last ? 0 : 1, G.strike.hp[a.side]) : a.hp;   // under avslutningen faller HP-en slag for slag
   $('hMe').style.width = Math.max(0, hp(me) / K * 100) + '%'; $('hMeN').textContent = Math.max(0, hp(me));
-  $('hAi').style.width = Math.max(0, hp(ai) / K * 100) + '%'; $('hAiN').textContent = Math.max(0, hp(ai));
+  $('hAi').style.width = Math.max(0, hp(ai) / K * 100) + '%'; $('hAiN').textContent = Math.max(0, hp(ai)); [[me, 'hMeN'], [ai, 'hAiN']].forEach(([a, k]) => { const c = $(k).parentElement.classList; c.toggle('lastc', !!a.last && G.phase !== 'end'); });
   $('bStart').disabled = G.phase !== 'deploy' || G.ready;
   const hide = G.phase !== 'deploy';
   if ($('shop').hidden !== hide) $('shop').hidden = hide;
@@ -2705,7 +2836,7 @@ function renderDmg() {
   // kortene hvert lag har. Det fienden valgte denne runden, er hemmelig til kampen starter
   const cards = own => { const L = G.armies.filter(a => (a.side === SIDE()) === own).flatMap(a => a.cards.filter(id => own || fightTime() || !a.newCard || a.newCard.id !== id || a.newCard.round !== G.round));
     return L.length ? `<div class="cds">${L.map(id => `<i data-tip="${cardOf(id).name}: ${cardOf(id).desc}">${cardIcon(id)}</i>`).join('')}</div>` : ''; };
-  const rows = (L, cls) => L.map(o => { const d = DATA.units[o.id]; return `<div class="dr ${cls}" data-tip="${d.name}${o.n > 1 ? ' · ' + o.n + ' squads' : ''}: ${Math.round(o.d).toLocaleString('en-US')} damage"><i style="background-image:url(${d.art})"></i><span><b>${short(o.d)}</b><u><s style="width:${(o.d / max * 100).toFixed(1)}%"></s></u></span></div>`; }).join('');
+  const rows = (L, cls) => L.map(o => { const d = DATA.units[o.id]; return `<div class="dr ${cls}${d.hero ? ' hero-dr' : ''}" data-tip="${d.name}${o.n > 1 ? ' · ' + o.n + ' squads' : ''}: ${Math.round(o.d).toLocaleString('en-US')} damage"><i style="background-image:url(${d.art})"></i><span><b>${short(o.d)}</b><u><s style="width:${(o.d / max * 100).toFixed(1)}%"></s></u></span></div>`; }).join('');
   box.innerHTML = `<h3>Damage</h3><small>${fightTime() ? 'This round' : 'Last round'}</small><h4>${G.mode === '2v2' ? 'Your team' : 'You'}</h4>${rows(sums[0], 'me')}${cards(true)}<h4>${G.mode === '2v2' ? 'Enemies' : 'Enemy'}</h4>${rows(sums[1], 'foe')}${cards(false)}`;
 }
 // Boksen øverst til venstre i 2 mot 2: hva lagkameraten planlegger. Tallet er nye squads denne runden, gullramme er uniten hen har valgt nå.
@@ -2746,43 +2877,61 @@ function renderInfo() {
   h += `<details><summary>How damage works</summary><p>Each enemy figure still standing after a battle damages your Commander (expensive units hit harder). The side that wins the battle deals extra damage equal to the round number.</p></details>`;
   $('info').innerHTML = h;
 }
+// Handlingene i panelet: hva du får, hvem det gjelder og hva det koster. Er knappen grå, står grunnen på selve knappen.
+const techTip = t => t.short ? ` data-tip="${t.desc.replace(/"/g, '&quot;')}"` : '';   // kort tekst på knappen, hele forklaringen når musa holdes over (Aron 26.12) og på Units-siden
+const act = (attr, on, title, sub, cost) => `<button class="act${on ? ' can' : ''}" ${attr} ${on ? '' : 'disabled'}><span><b>${title}</b><small>${sub}</small></span>${cost ? `<em>${cost}</em>` : ''}</button>`;
+// Hva helten har vokst til: renown er det den har samlet ved å gjøre det bra
+const heroGrown = p => { const R = DATA.heroes[p.type].renown, v = Math.min(R.cap, (p.rn || 0) / 10); return { v, cap: R.cap, w: v / R.cap * 100 }; };
+function heroText(p, round) {
+  const d = DATA.heroes[p.type], own = talentsOf(p.type).filter(t => (p.tal || []).includes(t.id)), g = heroGrown(p);
+  return `<div class="tech own"><b>${d.skill}</b><small>${d.skillDesc}</small></div>${own.map(t => `<div class="tech own"><b>${t.name}</b><small>${talentDesc(t, round)}</small></div>`).join('')}
+    <div class="xp"><i style="width:${g.w}%"></i><span>Renown +${+g.v.toFixed(1)}% of ${g.cap}%</span></div><div class="st pf">${d.renown.desc}</div>`;
+}
+function renderHero(box, p, d, stats) {
+  const me = ME(), H = heroParams(p, G.round), k = 1 + heroGrow(p.type) * G.round, moving = G.moving === p.id;
+  box.classList.toggle('moving', moving && G.phase === 'deploy'); box.classList.remove('pick');
+  const move = G.phase === 'deploy' && !G.ready ? `<div class="acts">${act('id="bMove"', true, moving ? 'Choose a new place' : 'Move hero', moving ? 'Tap the field, or tap here to cancel' : 'Free every round')}</div>` : '';
+  if (moving && move) { box.innerHTML = move; return; }
+  const pow = p.type === 'warmonger' ? 1 + H.power : 1, dp = pow * (p.type === 'assassin' ? 1 + H.power : 1);
+  box.innerHTML = `${SEL_X}${d.pic ? `<img class="hpic" src="${d.pic}" alt="">` : ''}<h3>${d.name}</h3><div class="st">Your hero · ${d.role.split(': ')[1]}</div>${move}${heroText(p, G.round)}<div class="chips">${unitChips(d)}</div>${stats}
+    <div class="st pf">HP ${Math.round(d.hp * k * (1 + H.hp) * pow)} · damage ${Math.round(d.dmg * k * (1 + H.dmg) * dp)} · range ${d.range}. Heroes gain ${Math.round(heroGrow(p.type) * 100)}% HP and damage every round.</div>`;
+  if (G.phase !== 'deploy') { rangeRing.visible = false; return; }
+  const c = squadCenter(SIDE(), p, me.slot); rangeRing.visible = true; sizeRings(p.type, d.range); rangeRing.position.set(c.x, 0.05, c.z);
+}
 const SEL_X = '<button class="px" data-close aria-label="Close">✕</button>';   // bare synlig på mobil
 function closeSel() { G.selPid = null; G.foe = null; G.moving = null; refresh(); }
 function renderSel() {
   const box = $('sel'), me = ME();
   const p = me && me.placed.find(q => q.id === G.selPid);
   if (!p || (G.phase !== 'deploy' && G.phase !== 'battle')) { box.style.display = 'none'; rangeRing.visible = !!(G.sel && hover.visible); return; }
-  const d = DATA.units[p.type], s = rankStats(p.type, p.level, p.growth), up = squadUpCost(p.type, p.level), ready = rankReady(p), perk = perkOf(p), n = squadSize(p.type) * (d.pack || 1);
+  const d = DATA.units[p.type], s = rankStats(p.type, p.level, p.growth), up = squadUpCost(p.type, p.level), ready = rankReady(p), n = squadSize(p.type) * (d.pack || 1);
   const fmt = v => Math.round(v || 0).toLocaleString('en-US'), wl = G.phase === 'battle' ? 'this battle' : 'last battle';
   const grow = d.grow ? ` · Growth +${Math.round(d.grow * (p.growth || 0) * 100)}%` : '';
   const stats = `<div class="kills"><div><span>Damage dealt</span><b>${fmt(p.dmgDone)}</b><small>${fmt(p.waveDmg)} ${wl}</small></div>
     <div><span>Kills</span><b>${fmt(p.kills)}</b><small>${fmt(p.waveKills)} ${wl}</small></div></div>`;
   box.style.display = 'block';
+  if (p.hero) { renderHero(box, p, d, stats); return; }
   const head = `${SEL_X}<h3>${d.name}${n > 1 ? ' ×' + n : ''}</h3><div class="st">${rankImg(p.level)}Level ${p.level}${up === null ? ' (max)' : ''}${grow} · ${d.role}</div>
-    ${perk ? `<div class="tech own"><div><b>${perk.name}</b><small>${perk.desc}</small></div></div>` : ''}
     ${up === null ? '' : `<div class="xp"><i style="width:${Math.min(100, (p.xp || 0) / xpNeed(p) * 100)}%"></i><span>XP ${fmt(p.xp)} / ${fmt(xpNeed(p))}${ready ? ' · ready to level up!' : ''}</span></div>`}`;
-  const rng = +(rangeWith(p.type) * (perk && perk.range || 1)).toFixed(2);
+  const T = techNow(me, p.type), M = cardMods(me, p.type), rng = +rangeWith(p.type).toFixed(2);
   if (G.phase === 'battle') { box.classList.remove('moving'); box.innerHTML = head + stats; rangeRing.visible = false; return; }
   const fresh = p.round === G.round, few = c => `Need ${c - me.supply} more gold`;
   // Handlingene står øverst: hva du får, hvem det gjelder og hva det koster. Er knappen grå, står grunnen på selve knappen.
-  const act = (attr, on, title, sub, cost) => `<button class="act${on ? ' can' : ''}" ${attr} ${on ? '' : 'disabled'}><span><b>${title}</b><small>${sub}</small></span>${cost ? `<em>${cost}</em>` : ''}</button>`;
   const techs = techsOf(p.type).map(t => {
-    const own = me.hasTech(p.type, t.id), cost = me.techCost(p.type);
-    return `<div class="tech${own ? ' own' : ''}"><div><b>${t.name}</b><small>${t.desc}</small></div>` + (own ? `<div class="has">Active on all your squads of this unit</div>`
-      : act(`data-tech="${t.id}" data-ttype="${p.type}"`, me.canBuyTech(p.type, t.id), 'Upgrade', me.supply < cost ? few(cost) : 'All squads of this unit', cost)) + '</div>'; }).join('');
-  const wait = !ready ? `Needs a full XP bar (${Math.floor((p.xp || 0) / xpNeed(p) * 100)}%)` : me.supply < up ? few(up) : '', can = ready && me.supply >= up, last = p.level + 1 === A.maxRank && perksOf(p.type).length > 0;
-  // Til siste level velger man én av to effekter: hver knapp både kjøper levelet og velger effekten
-  const rank = up === null ? '' : !last ? act('id="bUp"', can, 'Level up', wait || '+100% HP and damage', up)
-    : `<div class="st pick">Level ${A.maxRank}: +100% HP and damage, and one effect.${wait ? ' ' + wait : ' Choose:'}</div>` + perksOf(p.type).map((k, i) => act(`data-perk="${i}"`, can, k.name, k.desc, up)).join('');
+    const own = me.hasTech(p.type, t.id), cost = me.techCost(p.type, t.id), can = me.canBuyTech(p.type, t.id);
+    return own ? `<div class="tech own"${techTip(t)}><b>${t.name}</b><small>${t.short || t.desc}</small></div>` : act(`data-tech="${t.id}" data-ttype="${p.type}"${techTip(t)}`, can, t.name, (t.short || t.desc) + (can ? '' : `<u>${few(cost)}</u>`), cost); }).join('');
+  const wait = !ready ? `Needs a full XP bar (${Math.floor((p.xp || 0) / xpNeed(p) * 100)}%)` : me.supply < up ? few(up) : '', can = ready && me.supply >= up;
+  const rank = up === null ? '' : act('id="bUp"', can, 'Level up', wait || '+100% HP and damage', up);
   const moving = G.moving === p.id, again = p.moved === G.round;
-  const move = me.canMove(p, G.round) ? act('id="bMove"', true, moving ? 'Choose a new place' : again ? 'Move again' : 'Move squad', moving ? 'Tap the field, or tap here to cancel' : again ? 'Free this round' : 'Uses your Reposition') : '';
-  box.classList.toggle('moving', moving); box.classList.toggle('pick', last);
+  const can2 = me.canMove(p, G.round), free = again || fresh ? 'Free this round' : 'Uses your Reposition';
+  const row = can2 || fresh ? `<div class="row">${can2 ? `<button id="bMove" title="${free}">Move</button>${n > 1 ? `<button id="bTurn" title="Turn the squad 90 degrees (R). ${free}">Rotate</button>` : ''}` : ''}${fresh ? '<button id="bSell">Refund</button>' : ''}</div>` : '';
+  box.classList.toggle('moving', moving); box.classList.remove('pick');
   const train = me.canTrain(p) ? act('id="bTrain"', true, 'Train squad', 'Fills the XP bar') : '';
-  if (moving) { box.innerHTML = `<div class="acts">${move}</div>`; return; }   // bare avbryt-knappen, så panelet ikke dekker banen på mobil
+  if (moving) { box.innerHTML = `<div class="acts">${act('id="bMove"', true, 'Choose a new place', 'Tap the field, or tap here to cancel')}${n > 1 ? act('id="bTurn"', true, 'Rotate squad', 'Turns it 90 degrees (R)') : ''}</div>`; return; }   // bare avbryt-knappen, så panelet ikke dekker banen på mobil
   const sell = me.held.sellorder && !fresh ? act('id="bSellFull"', true, 'Sell squad', p.paid ? 'Full price and level ups back' : 'Full price back', '+' + me.sellValue(p)) : '';
-  box.innerHTML = head + (rank || sell || move || train ? `<div class="acts">${rank}${train}${move}${sell}</div>` : '') + `<div class="chips">${unitChips(perk && perk.magic ? Object.assign({}, d, { magicArmor: true }) : d)}</div>${stats}
-    <div class="st pf">Per figure: HP ${Math.round(s.hp / (d.pack || 1) * cardMods(me, p.type).hp * (perk && perk.hp || 1))} · damage ${Math.round(s.dmg / (d.pack || 1) * dmgWith(p.type) * (perk && perk.dmg || 1))}${d.maxHpDmg ? ` + ${+(d.maxHpDmg * 100).toFixed(1)}% of the target\'s max HP` : ''}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>` + (fresh ? '<div class="row"><button id="bSell">Refund</button></div>' : '') +
-    (techs ? `<div class="acts up">${techs}</div>` : '');   // Upgrade nederst (Aron 23.12)
+  box.innerHTML = head + (rank || sell || train ? `<div class="acts">${rank}${train}${sell}</div>` : '') + row + `<div class="chips">${unitChips(T.magic ? Object.assign({}, d, { magicArmor: true }) : d)}</div>
+    <div class="st pf">Damage dealt ${fmt(p.dmgDone)} (${fmt(p.waveDmg)} ${wl}) · kills ${fmt(p.kills)}</div><div class="st pf">Per figure: HP ${Math.round(s.hp / (d.pack || 1) * M.hp)} · damage ${Math.round(s.dmg / (d.pack || 1) * T.dmgMult)}${d.maxHpDmg ? ` + ${+(d.maxHpDmg * 100).toFixed(1)}% of the target\'s max HP` : ''}${d.burst ? ' × ' + d.burst + ' shots' : ''} · range ${rng}</div>` +
+    `<div class="acts up"><h4>Upgrades for all your ${d.name}</h4>${techs}</div>`;   // Upgrade nederst (Aron 23.12)
   const c = squadCenter(SIDE(), p, ME().slot);
   rangeRing.visible = true; sizeRings(p.type, rng); rangeRing.position.set(c.x, 0.05, c.z);
 }
@@ -2801,6 +2950,9 @@ function renderFoe() {
   if (!e || (G.phase !== 'deploy' && G.phase !== 'battle')) { box.style.display = 'none'; return; }
   const d = e.def;
   box.innerHTML = `${SEL_X}<div class="who">Enemy</div><h3>${d.name}</h3><span class="chips">${chip(d.dmgType + ' damage', d.dmgType)}${armorChips(e.magic ? Object.assign({}, d, { magicArmor: true }) : d, ' armor')}${rangeChip(d, true)}</span>`;
+  const p = e.place, oa = G.armies[e.owner];
+  if (p && p.hero) box.innerHTML += heroText(p, G.phase === 'battle' ? G.round : Math.max(0, G.round - 1));
+  else if (p && oa) { const L = techsOf(e.type).filter(t => (oa.seenTechs || []).includes(e.type + ':' + t.id)); if (L.length) box.innerHTML += L.map(t => `<div class="tech own"${techTip(t)}><b>${t.name}</b><small>${t.short || t.desc}</small></div>`).join(''); }
   box.style.display = 'block';
 }
 function pickFoe(ev) {
@@ -2812,7 +2964,7 @@ function pickFoe(ev) {
   });
   return best ? best.e : null;
 }
-function refresh() { renderHud(); renderFoe(); updateShop(); renderSel(); renderInfo(); }
+function refresh() { rotButton(); renderHud(); renderFoe(); updateShop(); renderSel(); renderInfo(); }
 
 // ---------- Spillflyt ----------
 // Map: spilleren velger mot AI, verten velger i lobbyen, og i køen er det tilfeldig. Samme seed gir samme map hos alle.
@@ -2833,10 +2985,12 @@ function setupArmies(mode, starts) {
   setPlayersPerSide(n); setMap(G.mapPick, G.seed); buildWorld();
   const layout = n === 1 ? [[0, 0], [1, 0]] : [[0, 0], [1, 0], [0, 1], [1, 1]];
   G.armies = layout.map(([side, slot]) => new Army(side, null, slot));
-  G.armies.forEach((a, i) => { const packs = startPacks(G.seed); if (starts[i] != null) a.giveStart(packs[starts[i]]); else a.offer = packs; });   // AI-ene har alt valgt, spillere får valget
+  G.armies.forEach((a, i) => { const packs = startPacks(G.seed); if (starts[i] != null) a.giveStart(packs[starts[i]]); else { a.offer = packs; a.heroOffer = HERO_IDS.slice(); } });   // AI-ene har alt valgt, spillere får valget
   G.maxHp = n === 2 ? A.startHp2v2 : A.startHp;
   G.armies.forEach(a => a.hp = G.maxHp);
   G.wins = [0, 0]; G.mate = null; NET.sent = NET.seen = '';
+  // AI-ene får en tilfeldig helt. Den trekkes fra matchens seed, så alle maskiner gir samme svar.
+  G.armies.forEach((a, i) => { if (starts[i] != null) a.giveHero(HERO_IDS[Math.floor(makeRng((G.seed + 9001 + i * 137) >>> 0)() * HERO_IDS.length)], 0); });
   G.battle = new Battle(G.armies);
   for (const [k, m] of meshes) scene.remove(m);
   meshes.clear();
@@ -2850,7 +3004,7 @@ function startMatch(seed, mode) {
   $('start').hidden = true; $('end').hidden = true;
   speedButtons(); $('bRestart').hidden = G.online;   // online kan ikke én spiller starte på nytt alene, bare gå ut
   resetZoom(true); placeCamera(); colorForts(); renderShop(); enterDeploy();
-  toast(mapOf(A.map).name + '. Choose your starting units.' + (G.mode === '2v2' ? ' Your AI teammate builds on the right.' : ''));
+  toast(mapOf(A.map).name + '. Choose your hero.' + (G.mode === '2v2' ? ' Your AI teammate builds on the right.' : ''));
   toggleUnlock(true);
 }
 // Avbryter kampen og går tilbake til startmenyen. Online forlates rommet, så de andre får beskjed om at en spiller har gått.
@@ -2888,18 +3042,19 @@ function stepThink(ms) {
 function enterDeploy() {
   G.phase = 'deploy'; G.timer = A.deployTime; G.sel = null; G.ready = false;
   if (cardRound(G.round)) G.armies.forEach(a => { a.cardOffer = drawCards(a, G.seed, G.round); });   // samme seed på alle maskiner
+  G.armies.forEach(a => a.offerTalent(G.round));   // runde 2, 5 og 8
   // AI-spillere bygger (online regner alle maskiner ut det samme fordi tilfeldighetene har samme seed)
   // AI-en får se hærene slik de er nå, ikke det spillerne kjøper mens den tenker. Da blir svaret også likt på alle maskiner.
   const now = G.armies.map(cloneArmy), ais = G.armies.map((a, i) => i).filter(i => !G.human.includes(i)), jobs = ais.map(i => { const a = G.armies[i], S = a.side;
     return aiThink(a, now.filter(o => o.side !== S), G.round, G.rng, G.armies.map((o, k) => k === i || o.side !== S ? null : G.human.includes(k) ? now[k] : o).filter(Boolean), A.aiLimit / Math.sqrt(ais.length)); });   // flere AI-spillere deler på tenketiden
   G.think = jobs.length ? jobs : null; G.hurry = false; stepThink(4);
   clearStrike(); G.battle.reset(); G.battle.events = [];
-  renderShop(); if (ME().cardOffer) toggleUnlock(true); refresh();
+  renderShop(); if (ME().cardOffer || ME().talentOffer) toggleUnlock(true); refresh();
 }
 function startBattle() {
   if (G.phase !== 'deploy') return;
   // Ikke valgt eller plassert den gratis squaden? Da gjøres det automatisk, så ingen starter uten den.
-  const me = ME(); if (!G.ready) { if (me.offer) me.giveStart(me.offer[0]); if (me.cardOffer) { me.giveCard(me.cardOffer[0], G.round); toggleUnlock(false); } if (me.free.length) { aiPlaceFree(me, G.round); G.battle.reset(); renderShop(); } }
+  const me = ME(); if (!G.ready) { if (me.heroOffer) me.giveHero(me.heroOffer[Math.floor(Math.random() * me.heroOffer.length)], G.round); if (me.talentOffer) { me.giveTalent(me.talentOffer[0]); toggleUnlock(false); } if (me.offer) me.giveStart(me.offer[0]); if (me.cardOffer) { me.giveCard(me.cardOffer[0], G.round); toggleUnlock(false); } if (me.free.length) { aiPlaceFree(me, G.round); G.battle.reset(); renderShop(); } if ($('unlock').classList.contains('heroes') || $('unlock').classList.contains('offer')) toggleUnlock(false); }
   if (G.online && !G.ready) { G.ready = true; G.sel = null; hover.visible = false; netSendReady(); refresh(); return; }
   if (G.online) return;   // venter på vennen (netCheck starter kampen)
   beginBattle();
@@ -2908,6 +3063,7 @@ function beginBattle() {
   if (G.think) { if (!G.hurry) { G.hurry = true; toast('The AI is placing its last units...'); } return; }   // stepThink starter kampen når AI-en er ferdig
   warmFel();
   G.phase = 'battle'; G.sel = null; hover.visible = false; rangeRing.visible = false;
+  G.armies.forEach(a => { a.seenTechs = a.techs.slice(); });   // oppgraderinger motstanderen har brukt i kamp, vises når du trykker på uniten
   G.battle.start(G.round); SND.play('start');
   const strong = [true, false].filter(own => G.armies.some(a => a.walls && (a.side === SIDE()) === own));   // begge lag får vite om forsterkede borger når kampen starter
   toast('Round ' + (G.round + 1) + ': battle!' + (strong.length === 2 ? ' Both castles are reinforced' : strong.length ? (strong[0] ? ' Your' : ' The enemy') + ' castle is reinforced' : ''));
@@ -2987,10 +3143,11 @@ function endBattle() {
   G.armies.forEach(a => { a.supply += a.income(G.round); a.walls = false; });   // Reinforced Walls varer bare én kamp
   G.last = (won ? 'you won the battle. ' : lost ? foe + ' won the battle. ' : 'time ran out. ') + us + ' lost ' + res.dmg[meS] + ' HP, ' + foe + ' lost ' + res.dmg[opS] + ' HP.';
   if (res.winner >= 0) G.wins[res.winner]++;
+  if (b.gold[G.me]) G.last += ' Your Warmonger earned ' + Math.floor(b.gold[G.me]) + ' gold.';
   statBattle(res.winner);
   G.round++;
   if (G.armies.some(a => a.hp <= 0) || G.round >= A.maxRounds) return endMatch();
-  toast((won ? 'Battle won! ' : lost ? 'Battle lost. ' : 'Draw. ') + '+' + inc + ' gold' + (ups.length ? ' · Ready to level up: ' + ups.map(u => DATA.units[u.p.type].name).join(', ') : ''));
+  toast((won ? 'Battle won! ' : lost ? 'Battle lost. ' : 'Draw. ') + '+' + inc + ' gold' + (b.gold[G.me] >= 1 ? ' and ' + Math.floor(b.gold[G.me]) + ' from your Warmonger' : '') + (ups.length ? ' · Ready to level up: ' + ups.map(u => DATA.units[u.p.type].name).join(', ') : ''));
   if (fell.includes(meS)) toast('Last chance! ' + us + (G.mode === '2v2' ? ' is' : ' are') + ' down to 1 HP. Lose the next battle and the match is over', true);
   else if (fell.includes(opS)) toast('Last chance for the enemy: win the next battle to win the match', true);
   enterDeploy();
@@ -3009,7 +3166,7 @@ function endMatch() {
   $('eElo').hidden = !G.online;
   $('eElo').innerHTML = !elo ? 'Not ranked: Elo needs a real player in every place.' : elo.void ? `No Elo change · <b>${elo.r}</b>` : `Elo <b>${elo.r}</b> <i class="${elo.d < 0 ? 'down' : 'up'}">${elo.d < 0 ? '−' : '+'}${Math.abs(elo.d)}</i>`;
   $('eRes').textContent = G.left ? (quit ? who + ' left the match.' : 'The connection to another player was lost.') : ai.hp <= 0 && me.hp > 0 ? 'The enemy Commander has fallen.' : me.hp <= 0 && ai.hp > 0 ? 'Your Commander fell in round ' + G.round + '.' : 'The match is over after ' + G.round + ' rounds.';
-  const st = [[G.mode === '2v2' ? 'Your team HP' : 'Your HP', Math.max(0, me.hp)], ['Enemy HP', Math.max(0, ai.hp)], ['Battles won', G.wins[SIDE()]], ['Battles lost', G.wins[1 - SIDE()]], ['Your squads at the end', me.placed.length], ['Mode', G.mode === '2v2' ? '2 vs 2' : '1 vs 1']];
+  const st = [[G.mode === '2v2' ? 'Your team HP' : 'Your HP', Math.max(0, me.hp)], ['Enemy HP', Math.max(0, ai.hp)], ['Battles won', G.wins[SIDE()]], ['Battles lost', G.wins[1 - SIDE()]], ['Your squads at the end', me.placed.filter(p => !p.hero).length], ['Mode', G.mode === '2v2' ? '2 vs 2' : '1 vs 1']];
   $('eGrid').innerHTML = st.map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
   // Online: rommet lever videre, så alle kan gå tilbake til samme lobby. Er verten borte, finnes ikke lobbyen lenger.
   const back = G.online && !!NET.room && (NET.role === 'host' || !!netHost());
@@ -3019,9 +3176,9 @@ function endMatch() {
   refresh();
 }
 function colorForts() {
-  const s = SIDE();
-  for (const m of ['team', 'cloth']) for (const o of [G.fort0, G.wall0]) o.userData[m].color.setHex(s === 0 ? 0x2f5fa8 : 0xa8352c);
-  for (const m of ['team', 'cloth']) for (const o of [G.fort1, G.wall1]) o.userData[m].color.setHex(s === 1 ? 0x2f5fa8 : 0xa8352c);
+  const s = SIDE(); placeSun(s === 0 ? 1 : -1);
+  for (const o of [G.fort0, G.wall0]) o.userData.cloth.color.setHex(s === 0 ? 0x143263 : 0x6b130e);
+  for (const o of [G.fort1, G.wall1]) o.userData.cloth.color.setHex(s === 1 ? 0x143263 : 0x6b130e);
   G.edge0.material.color.setHex(s === 0 ? 0x3d8bfd : 0xe0453a); G.edge1.material.color.setHex(s === 1 ? 0x3d8bfd : 0xe0453a);
 }
 
@@ -3042,8 +3199,13 @@ function openUnits() {
     const d = DATA.units[id], row = (tag, x) => `<li><small>${tag}</small><b>${x.name}</b><span>${x.desc}</span></li>`;
     return `<article class="ucard c${squadCost(id)}"><header><i style="background-image:url('${d.art}')"></i><div><h3>${uname(id)}</h3><p>${d.role}</p><span class="chips">${unitChips(d)}</span></div><em>${squadCost(id)} gold</em></header>
       <dl>${unitStats(id).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
-      <ul>${techsOf(id).map(t => row(`Upgrade · ${A.techCost(id, 0)} gold`, t)).join('')}${perksOf(id).map((x, i) => row('Level 4 effect ' + (i + 1), x)).join('')}</ul></article>`;
-  }).join('');
+      <ul>${techsOf(id).map(t => row(`Upgrade · ${t.price} gold`, t)).join('')}</ul></article>`;
+  }).join('') + '<h2 class="uh2">Heroes</h2>' + HERO_IDS.map(id => {
+    const d = DATA.heroes[id];
+    return `<article class="ucard hcard"><header><i style="background-image:url('${d.art}')"></i><div><h3>${d.name}</h3><p>${d.role}</p><span class="chips">${unitChips(d)}</span></div></header>
+      <dl>${unitStats(id).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+      <ul><li><small>Ability</small><b>${d.skill}</b><span>${d.skillDesc}</span></li><li><small>Renown</small><b>Up to ${d.renown.cap}%</b><span>${d.renown.desc}</span></li>${d.talents.map((T, k) => T.map(t => `<li><small>Talent · round ${[2, 5, 8][k]}</small><b>${t.name}</b><span>${talentDesc(t, [1, 4, 7][k])}</span></li>`).join('')).join('')}</ul>
+      <p class="small">You choose one hero before round 1, and one of three talents in rounds 2, 5 and 8. Heroes gain ${pct(heroGrow(id))} HP and damage every round, and talents get ${pct(A.talentGrow)} stronger every round.</p></article>`; }).join('');
   $('start').hidden = true; $('units').hidden = false; $('units').scrollTop = 0;
 }
 // ---------- Patch notes ----------
@@ -3059,7 +3221,11 @@ function openPatch() {
 // Bare ekte spilleres hærer telles, og bare kamper med minst én ekte spiller på hvert lag. Kamper mot AI ville gjort tallene skjeve.
 const STATS = window.ArenaStats, STAT = { mode: 'all', sort: 'match', i: 0, sent: '', heard: {} };
 let statLog = null;
-const statList = () => statLog || (statLog = STATS.merge(store.get('arenaMatches'), []));
+const statList = () => {
+  if (statLog) return statLog;
+  if (!store.get('arenaMatchesOld') && store.get('arenaMatches')) store.set('arenaMatchesOld', store.get('arenaMatches'));   // kopi av kampene fra før nullstillingen 27.12
+  return statLog = STATS.merge(store.get('arenaMatches'), []);
+};
 function statAdd(L) {
   // En annen fane kan ha lagret kamper siden sist, og de skal ikke skrives over.
   const old = statList(), now = STATS.merge(STATS.merge(old, L), store.get('arenaMatches')); if (STATS.hash(now) === STATS.hash(old)) return;
@@ -3070,7 +3236,7 @@ function statStart(d) {
 }
 function statBattle(winner) {   // kalles etter hvert slag: hvilke units hver spiller hadde på banen, og om laget vant
   if (!G.stat) return; G.stat.n++;
-  G.armies.forEach((a, i) => { const o = G.stat.seats[i]; if (o) new Set(a.placed.map(p => p.type)).forEach(id => { const q = o[id] || (o[id] = [0, 0, 0, 0]), pts = winner < 0 ? 1 : winner === a.side ? 2 : 0; q[0]++; q[1] += pts; if (a.techs.some(t => t.startsWith(id + ':'))) { q[2]++; q[3] += pts; } }); });
+  G.armies.forEach((a, i) => { const o = G.stat.seats[i]; if (o) new Set(a.placed.filter(p => !p.hero).map(p => p.type)).forEach(id => { const q = o[id] || (o[id] = [0, 0, 0, 0]), pts = winner < 0 ? 1 : winner === a.side ? 2 : 0; q[0]++; q[1] += pts; if (a.techs.some(t => t.startsWith(id + ':'))) { q[2]++; q[3] += pts; } }); });
 }
 function statEnd(win) {   // win: 0 eller 1 = laget som vant, 'd' = uavgjort, 'x' = forbindelsen røk
   const q = G.stat; G.stat = null; if (!q || !q.n) return;
@@ -3166,21 +3332,24 @@ const NET = { api: null, room: null, role: null, code: null, mode: '1v1', lostT:
   if (NET.api) { btns.forEach(b => b.disabled = false); netStatus(''); }
   else netStatus('Online play is not available in this view. Reload the page and try again.');
 })();
-const UIDX = id => allUnits().indexOf(id), UID = i => allUnits()[i];
-function packArmy(a) { return { u: a.unlocked.map(UIDX), c: a.cards.slice(), w: a.walls ? 1 : 0, t: a.techs.map(s => { const [ty, id] = s.split(':'); return [UIDX(ty), id]; }), p: a.placed.map(p => [p.id, UIDX(p.type), p.gx, p.gz, p.level, p.round, p.growth || 0, Math.round((p.xp || 0) * 1000) / 1000, p.paid || 0, perkOf(p) ? p.perk : -1]) }; }
+const UIDS = allUnits().concat(HERO_IDS), UIDX = id => UIDS.indexOf(id), UID = i => UIDS[i];
+function packArmy(a) { return { u: a.unlocked.map(UIDX), c: a.cards.slice(), w: a.walls ? 1 : 0, t: a.techs.map(s => { const [ty, id] = s.split(':'); return [UIDX(ty), id]; }), p: a.placed.map(p => [p.id, UIDX(p.type), p.gx, p.gz, p.level, p.round, p.growth || 0, Math.round((p.xp || 0) * 1000) / 1000, p.paid || 0, p.rot ? 1 : 0].concat(p.hero ? [p.tal, p.rn || 0, p.moved === undefined ? -1 : p.moved] : [])) }; }
 function unpackArmy(a, d) {
   if (!d || !Array.isArray(d.p) || !Array.isArray(d.u)) return;
   const ok = i => Number.isInteger(i) && UID(i);
-  a.unlocked = d.u.filter(ok).map(UID).slice(0, A.maxUnlocked);
+  a.unlocked = d.u.filter(ok).map(UID).filter(id => !DATA.heroes[id]).slice(0, A.maxUnlocked);
   a.techs = (Array.isArray(d.t) ? d.t : []).filter(q => Array.isArray(q) && ok(q[0]) && techsOf(UID(q[0])).some(t => t.id === q[1])).map(q => UID(q[0]) + ':' + q[1]);
   a.walls = !!d.w;
   const had = a.cards; a.cards = (Array.isArray(d.c) ? d.c : []).filter((id, i, L) => typeof id === 'string' && cardOf(id) && L.indexOf(id) === i).slice(0, Math.floor((G.round + 1) / 3));
   a.cards.forEach(id => { if (!had.includes(id)) a.newCard = { id, round: G.round }; });
   const old = new Map(a.placed.map(p => [p.id, p]));   // skadetallene fra forrige runde sendes ikke, så de beholdes herfra
-  a.placed = d.p.filter(q => Array.isArray(q) && ok(q[1])).slice(0, A.cols * A.rows).map(q => Object.assign({}, old.get(q[0] | 0), {
+  let heroes = 0;   // høyst én helt per spiller
+  a.placed = d.p.filter(q => Array.isArray(q) && ok(q[1]) && (!DATA.heroes[UID(q[1])] || ++heroes === 1)).slice(0, A.cols * A.rows).map(q => Object.assign({}, old.get(q[0] | 0), {
     id: q[0] | 0, type: UID(q[1]), gx: Math.max(0, Math.min(A.cols - 1, q[2] | 0)), gz: Math.max(0, Math.min(A.rows - 1, q[3] | 0)),
-    level: Math.max(1, Math.min(A.maxRank, q[4] | 0)), round: q[5] | 0, growth: Math.max(0, Math.min(5, q[6] | 0)), xp: Math.max(0, +q[7] || 0), paid: Math.max(0, q[8] | 0), perk: q[9] === 0 || q[9] === 1 ? q[9] : undefined   // valgt effekt på level 4
-  }));
+    level: Math.max(1, Math.min(A.maxRank, q[4] | 0)), round: q[5] | 0, growth: Math.max(0, Math.min(5, q[6] | 0)), xp: Math.max(0, +q[7] || 0), paid: Math.max(0, q[8] | 0), rot: q[9] === 1 ? 1 : 0
+  }, DATA.heroes[UID(q[1])] ? { hero: true, level: 1, round: 0, moved: q[12] >= 0 ? q[12] | 0 : undefined, rn: Math.max(0, Math.min(DATA.heroes[UID(q[1])].renown.cap * 10, +q[11] || 0)),
+    tal: DATA.heroes[UID(q[1])].talents.filter((T, k) => G.round >= [1, 4, 7][k]).map(T => (T.find(t => Array.isArray(q[10]) && q[10].includes(t.id)) || {}).id).filter(Boolean) } : {}));
+  a.heroOffer = null; a.talentOffer = null;
 }
 $('lName').addEventListener('change', ev => setName(ev.target.value));
 async function copyCode(b) {
@@ -3303,7 +3472,7 @@ function startOnlineMatch(d) {
   speedButtons(); $('bRestart').hidden = G.online;   // online kan ikke én spiller starte på nytt alene, bare gå ut
   resetZoom(true); placeCamera(); colorForts(); renderShop(); enterDeploy();
   const mate = MATE();
-  toast('Connected! Map: ' + mapOf(A.map).name + '. ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? nameOf(mate) || 'a friend' : 'the AI') + '.' : 'Good luck.') + ' Choose your starting units.');
+  toast('Connected! Map: ' + mapOf(A.map).name + '. ' + (G.mode === '2v2' ? 'Your teammate is ' + (G.human.includes(mate) ? nameOf(mate) || 'a friend' : 'the AI') + '.' : 'Good luck.') + ' Choose your hero.');
   toggleUnlock(true);
 }
 // Er spilleren klar i denne runden av denne kampen? Kampens seed (m) er med, så noe som henger igjen fra forrige kamp i samme lobby aldri teller.
@@ -3424,8 +3593,8 @@ function groundAt(ev) {
   return ray.ray.intersectPlane(plane, hit) ? hit.clone() : null;
 }
 // Squaden legges med musruten i midten av feltet sitt, flyttet inn hvis den er nær kanten
-function anchorFor(type, c) {
-  const f = footprint(type);
+function anchorFor(type, c, rot) {
+  const f = footprint(type, rot);
   return { gx: Math.max(0, Math.min(A.cols - f.w, c.gx - Math.floor((f.w - 1) / 2))), gz: Math.max(0, Math.min(A.rows - f.h, c.gz - Math.floor((f.h - 1) / 2))) };
 }
 function cellAt(ev) {
@@ -3439,22 +3608,37 @@ function movingSquad() {
   const p = G.moving && G.phase === 'deploy' && !G.ready && !G.sel && G.selPid === G.moving && ME().placed.find(q => q.id === G.moving);
   if (!p) G.moving = null; return p || null;
 }
+let lastMove = null;   // der musa sist var, så feltet snur seg med en gang når man trykker R
 renderer.domElement.addEventListener('pointermove', ev => {
+  if (ev.isTrusted) lastMove = ev;
+  hoverAt(ev);
+});
+function hoverAt(ev) {
   const mv = movingSquad();
   if (mv) {
     const c = cellAt(ev); hover.visible = !!c; if (!c) return;
-    const an = anchorFor(mv.type, c), f = footprint(mv.type), p = squadCenter(SIDE(), { type: mv.type, gx: an.gx, gz: an.gz }, ME().slot);
-    hover.position.set(p.x, 0.05, p.z); hover.scale.set(f.w, f.h, 1); hover.material.color.setHex(ME().roomFor(mv, an.gx, an.gz) ? 0x7fe08a : 0xe0453a);
-    rangeRing.visible = true; sizeRings(mv.type, rangeWith(mv.type) * ((perkOf(mv) || {}).range || 1)); rangeRing.position.copy(hover.position); return;
+    const an = anchorFor(mv.type, c, G.rot), f = footprint(mv.type, G.rot), p = squadCenter(SIDE(), { type: mv.type, gx: an.gx, gz: an.gz, rot: G.rot }, ME().slot);
+    hover.position.set(p.x, 0.05, p.z); hover.scale.set(f.w, f.h, 1); hover.material.color.setHex(ME().roomFor(mv, an.gx, an.gz, G.rot) ? 0x7fe08a : 0xe0453a);
+    rangeRing.visible = true; sizeRings(mv.type, rangeWith(mv.type)); rangeRing.position.copy(hover.position); return;
   }
   if (G.phase !== 'deploy' || !G.sel) { hover.visible = false; if (!G.selPid) rangeRing.visible = false; return; }
   const c = cellAt(ev);
   if (!c) { hover.visible = false; rangeRing.visible = false; return; }
-  const me = ME(), an = anchorFor(G.sel, c), f = footprint(G.sel);
-  const ok = me.canPlace(G.sel, an.gx, an.gz) && me.supply >= me.priceOf(G.sel), p = squadCenter(SIDE(), { type: G.sel, gx: an.gx, gz: an.gz }, me.slot);
+  const me = ME(), an = anchorFor(G.sel, c, G.rot), f = footprint(G.sel, G.rot);
+  const ok = me.canPlace(G.sel, an.gx, an.gz, G.rot) && me.supply >= me.priceOf(G.sel), p = squadCenter(SIDE(), { type: G.sel, gx: an.gx, gz: an.gz, rot: G.rot }, me.slot);
   hover.visible = true; hover.position.set(p.x, 0.05, p.z); hover.scale.set(f.w, f.h, 1); hover.material.color.setHex(ok ? 0x7fe08a : 0xe0453a);
   rangeRing.visible = true; sizeRings(G.sel, rangeWith(G.sel)); rangeRing.position.copy(hover.position);
-});
+}
+// Snu squaden 90 grader (Aron 26.12): før den settes ut, mens den flyttes, eller når den er valgt
+const turnable = () => { if (G.phase !== 'deploy' || G.ready || !G.armies.length || !$('unlock').hidden) return null; const mv = movingSquad(), id = G.sel || mv && mv.type; return id && figs(id) > 1 ? id : null; };
+function turnSquad() {
+  if (turnable()) { G.rot = !G.rot; SND.play('click'); if (lastMove && lastMove.pointerType === 'mouse') hoverAt(lastMove); rotButton(); return; }
+  if (G.phase !== 'deploy' || G.ready || !G.selPid) return;
+  const me = ME(), p = me.placed.find(q => q.id === G.selPid); if (!p || figs(p.type) < 2) return;
+  if (!me.canMove(p, G.round)) toast('Squads from earlier rounds stay where they are. Buy Reposition in the shop to turn one');
+  else if (me.rotate(p.id, G.round)) { SND.play('place'); G.battle.reset(); refresh(); } else toast('Not enough room to turn here');
+}
+function rotButton() { const b = $('bRot'), id = turnable(); b.hidden = !id; if (id) b.textContent = G.rot ? 'Rotated 90°' : 'Rotate'; }
 // Zoom: musehjul eller to fingre. Flytte: hold inne høyre eller midterste museknapp og dra, eller dra med én finger når man har zoomet.
 const touch = new Map(); let drag = null, tap = null, lastFinger = null;
 const pt = q => ({ clientX: q.clientX, clientY: q.clientY });
@@ -3515,11 +3699,11 @@ function choose(e) {
   G.selPid = e.pid; if (G.phase === 'deploy') { G.sel = null; hover.visible = false; refresh(); } else renderSel();
 }
 function press(ev) {
-  if (!$('unlock').hidden && !ME().offer) { toggleUnlock(false); if (!(G.sel && cellAt(ev))) return; }   // et trykk utenfor menyen lukker den
+  if (!$('unlock').hidden && !ME().offer && !ME().heroOffer) { toggleUnlock(false); if (!(G.sel && cellAt(ev))) return; }   // et trykk utenfor menyen lukker den
   const mv = movingSquad();
   if (mv) {
-    const c = cellAt(ev); if (!c) return; const an = anchorFor(mv.type, c);
-    if (ME().move(mv.id, an.gx, an.gz, G.round)) { G.moving = null; hover.visible = false; SND.play('place'); G.battle.reset(); toast(DATA.units[mv.type].name + ' moved'); refresh(); }
+    const c = cellAt(ev); if (!c) return; const an = anchorFor(mv.type, c, G.rot);
+    if (ME().move(mv.id, an.gx, an.gz, G.round, G.rot)) { G.moving = null; hover.visible = false; SND.play('place'); G.battle.reset(); toast(DATA.units[mv.type].name + ' moved'); refresh(); }
     else if (mv.gx !== an.gx || mv.gz !== an.gz) toast('Not enough room here');
     return;
   }
@@ -3543,9 +3727,9 @@ function press(ev) {
   if (ex) { G.selPid = ex.id; G.sel = null; hover.visible = false; refresh(); return; }
   if (G.sel) {
     if (me.supply < me.priceOf(G.sel)) { toast('Not enough gold'); return; }
-    const an = anchorFor(G.sel, c);
+    const an = anchorFor(G.sel, c, G.rot);
     const free = me.free.includes(G.sel), deal = me.deal === G.sel;
-    if (me.buy(G.sel, an.gx, an.gz, G.round)) { SND.play('place'); G.battle.reset(); if (free) { if (me.free.length) { G.sel = me.free[0]; toast('Now place your free squad: ' + DATA.units[G.sel].name); } renderShop(); } else if (deal) renderShop(); refresh(); }
+    if (me.buy(G.sel, an.gx, an.gz, G.round, G.rot)) { SND.play('place'); G.battle.reset(); if (free) { if (me.free.length) { G.sel = me.free[0]; toast('Now place your free squad: ' + DATA.units[G.sel].name); } renderShop(); } else if (deal) renderShop(); refresh(); }
     else toast('Not enough room here');
   } else { G.selPid = null; refresh(); }
 }
@@ -3556,11 +3740,19 @@ document.addEventListener('change', ev => { if (ev.target.classList.contains('vo
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.classList.contains('bMute')) { toggleMute(); return; }
-  if (!['bUp', 'bSell', 'bSellFull'].includes(b.id) && !b.dataset.perk && !b.dataset.tech && !b.dataset.item) SND.play('click');
+  if (!['bUp', 'bSell', 'bSellFull'].includes(b.id) && !b.dataset.tech && !b.dataset.item) SND.play('click');
   if ('close' in b.dataset) { closeSel(); return; }
   if (b.dataset.card) {
     const me = ME(), id = b.dataset.card; if (G.ready || !me.giveCard(id, G.round)) return;
     G.battle.reset(); renderShop(); toggleUnlock(id === 'recruiter'); toast(id === 'recruiter' ? 'Choose a unit to unlock for free' : cardOf(id).name + ' chosen'); refresh(); return;
+  }
+  if (b.dataset.hero) {
+    const me = ME(); if (G.ready || !me.heroOffer || !me.giveHero(b.dataset.hero, G.round)) return;
+    G.battle.reset(); toggleUnlock(!!me.offer); toast(DATA.heroes[b.dataset.hero].name + ' chosen. Now choose your starting units'); refresh(); return;
+  }
+  if (b.dataset.talent) {
+    const me = ME(), id = b.dataset.talent; if (G.ready || !me.giveTalent(id)) return;
+    SND.play('upgrade'); G.battle.reset(); toggleUnlock(false); toast(talentsOf(heroOf(me).type).find(t => t.id === id).name + ' chosen'); refresh(); return;
   }
   if (b.dataset.unit) {
     if (G.ready) return;
@@ -3579,7 +3771,7 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bZoomIn') zoomBy(1.4);
   else if (b.id === 'bZoomOut') zoomBy(1 / 1.4);
   else if (b.id === 'bZoom0') resetZoom();
-  else if (b.id === 'bStart') { if (cardPending() && $('unlock').hidden) { toggleUnlock(true); toast('Choose a card first'); } else startBattle(); }   // skjulte kort skal ikke glemmes
+  else if (b.id === 'bStart') { if (cardPending() && $('unlock').hidden) { toggleUnlock(true); toast(ME().talentOffer ? 'Choose a talent first' : 'Choose a card first'); } else startBattle(); }   // skjulte kort skal ikke glemmes
   else if (b.id === 'bToNet') $('netHead').scrollIntoView({ behavior: 'smooth' });
   else if (b.id === 'bRnd') $('seed').value = newSeed();
   else if (b.id === 'bPatch') openPatch();
@@ -3615,11 +3807,11 @@ document.addEventListener('click', ev => {
   else if (b.id === 'bQStop') { queueStop(); $('start').hidden = false; }
   else if (b.id === 'bQAgain') { const m = NET.queued; toMenu(); queueStart(m); }
   else if (b.id === 'bNew') toMenu();
-  else if ((b.id === 'bUp' || b.id === 'bSell' || b.id === 'bSellFull' || b.id === 'bMove' || b.id === 'bTrain' || b.dataset.tech || b.dataset.perk) && G.ready) return;
+  else if ((b.id === 'bUp' || b.id === 'bSell' || b.id === 'bSellFull' || b.id === 'bMove' || b.id === 'bTrain' || b.id === 'bTurn' || b.dataset.tech) && G.ready) return;
   else if (b.dataset.tech) { if (ME().buyTech(b.dataset.ttype, b.dataset.tech)) { SND.play('upgrade'); toast(DATA.units[b.dataset.ttype].techs.find(t => t.id === b.dataset.tech).name + ' bought'); for (const p of ME().placed) if (p.type === b.dataset.ttype) p.calm = G.round; G.battle.reset(); refresh(); } }
   else if (b.id === 'bUp') { if (ME().upgrade(G.selPid)) { SND.play('rankup'); G.battle.reset(); refresh(); } }
-  else if (b.dataset.perk) { if (ME().upgrade(G.selPid, +b.dataset.perk)) { SND.play('rankup'); G.battle.reset(); refresh(); } }
-  else if (b.id === 'bMove') { G.moving = G.moving === G.selPid ? null : G.selPid; hover.visible = false; if (G.moving) toast('Tap where the squad should stand'); refresh(); }
+  else if (b.id === 'bMove') { G.moving = G.moving === G.selPid ? null : G.selPid; if (G.moving) G.rot = !!ME().placed.find(q => q.id === G.moving).rot; hover.visible = false; if (G.moving) toast('Tap where the squad should stand'); refresh(); }
+  else if (b.id === 'bTurn' || b.id === 'bRot') turnSquad();
   else if (b.id === 'bTrain') { if (ME().train(G.selPid)) { SND.play('rankup'); toast('XP bar full: ready to level up'); refresh(); } }
   else if (b.id === 'bSellFull') { const v = ME().sell(G.selPid); if (v) { SND.play('coin'); G.selPid = null; G.battle.reset(); toast('Sold for ' + v + ' gold'); renderShop(); refresh(); } }
   else if (b.id === 'bSell') { const v = ME().refund(G.selPid, G.round); if (v || ME().free.length || ME().deal) { SND.play('coin'); G.selPid = null; G.battle.reset(); toast(v ? 'Refunded ' + v + ' gold' : 'Taken back: place it again for free'); renderShop(); refresh(); } }
@@ -3630,10 +3822,11 @@ document.addEventListener('keydown', ev => {
   if (mv) { if (ZOOM.to.z > 1) { const s = (SIDE() === 0 ? 1 : -1) * 5 / ZOOM.to.z; ev.preventDefault(); ZOOM.to.px += mv[0] * s; ZOOM.to.pz += mv[1] * s; clampZoom(); } return; }
   if (ev.key === '+' || ev.key === '-') { zoomBy(ev.key === '+' ? 1.25 : 0.8); return; }
   if (ev.key === '0') { resetZoom(); return; }
+  if (ev.key === 'r' || ev.key === 'R') { if (!ev.ctrlKey && !ev.metaKey) turnSquad(); return; }
   if (ev.key === 'm' || ev.key === 'M') { toggleMute(); return; }
   const n = parseInt(ev.key, 10), un = G.armies.length ? ME().unlocked : [];
   if (n >= 1 && n <= un.length && G.phase === 'deploy') { G.sel = un[n - 1]; G.selPid = null; refresh(); }
-  else if (ev.key === 'Escape') { toggleUnlock(false); G.sel = null; G.selPid = null; G.moving = null; hover.visible = false; refresh(); }
+  else if (ev.key === 'Escape') { if (!ME().heroOffer && !ME().offer) toggleUnlock(false); G.sel = null; G.selPid = null; G.moving = null; hover.visible = false; refresh(); }
   else if (ev.key === ' ' && G.phase === 'deploy') { ev.preventDefault(); startBattle(); }
 });
 

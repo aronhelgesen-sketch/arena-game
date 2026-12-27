@@ -1,6 +1,30 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '27.12 01:19', title: 'Heroes, talents and four upgrades per unit', items: [
+    ['Heroes', 'New: choose one of five heroes before round 1: Warlord, Warden, Warlock, Wizard or Warmonger. The hero fights in every battle, comes back each round and gets stronger every round. You can move it for free.'],
+    ['Talents', 'Your hero learns one of three talents in rounds 2, 5 and 8, and earns renown by doing its job well.'],
+    ['Upgrades', 'Every unit now has four upgrades to buy, for 100 to 400 gold each. Each one costs 200 gold more for every upgrade that unit already has. The effects you chose at level 4 are now upgrades, and level 4 only gives stats.'],
+    ['Commander HP', '300 in 1 vs 1 (was 150) and 600 per team in 2 vs 2 (was 300).'],
+    ['Gold', 'You get 150 more gold each round instead of 200 more: 200, 350, 500, 650 and so on.'],
+    ['Battlefield', 'The empty middle is half as long, so both players have more room to deploy.'],
+    ['Rotate', 'Press R or the Rotate button to turn a squad 90 degrees.'],
+    ['Movement', 'Melee units find their way around each other better and stand still less.'],
+    ['Castles', 'Destroying a castle gives 400 XP, shared by the units that attacked it.'],
+    ['Cards', 'Trade Route gives 100 gold per round (was 60). The first squad from Recruiter is 50 gold cheaper (was 100).'],
+    ['Golem', 'The Ogre is now a stone Golem. HP 2070 -> 2300, damage 140 -> 155.'],
+    ['Mortars', 'HP 180 -> 210, damage 18 -> 24 per shell. They cannot hit enemies closer than 3 squares.'],
+    ['Mage', 'HP 630 -> 720, damage 80 -> 92. Attacks slow enemies by 20%.'],
+    ['Dragon', 'HP 1680 -> 1900, damage 45 -> 52.'],
+    ['Field Priest', 'HP 150 -> 170, healing 44 -> 50.'],
+    ['Catapult', 'Reloads faster (4 s -> 3.4 s) and boulders fly 50% faster.'],
+    ['Slayers', 'HP 525 -> 490, damage 157 -> 148.'],
+    ['Bears', 'HP 940 -> 870, damage 52 -> 49.'],
+    ['Wolves', 'HP and damage about 7% lower.'],
+    ['Pit Fiend', 'Infernals have about 40% less HP and deal about a third less damage.'],
+    ['Win rates', 'All win rates are reset, so they only count matches from this version on.'],
+    ['Look', 'Low sun from behind the enemy castle, darker surroundings, flags, castles with flat roofs, and smaller unit cards.']
+  ] },
   { v: '26.12 20:14', title: 'Zoom fix on phones', items: [
     ['Phones', 'Fixed a bug where the battlefield could suddenly zoom when you used only one finger.']
   ] },

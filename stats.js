@@ -4,10 +4,11 @@
 // Vinnerlag: 0 eller 1, d = uavgjort, x = avbrutt (teller ikke som kamp, men slagene teller). Poeng: 2 per vunnet slag, 1 per uavgjort.
 // Spiller nummer i er på lag i % 2, samme plasser som ellers i spillet.
 (function () {
+  var SINCE = 1798330770000;   // win rates er nullstilt: kamper fra før dette tidspunktet teller ikke lenger (Aron 27.12)
   var MAX = 400, RE = /^1\|[a-z0-9]{1,24}\|\d{12,14}\|(1v1|2v2)\|[01dx]\|[a-z0-9.,;]{1,1000}$/, UNIT = /^[a-z]{2,20}\.\d{1,2}\.\d{1,2}(\.\d{1,2}\.\d{1,2})?$/;
   function parse(s) {   // returnerer null for alt som ikke ser ut som en ekte kamp, for noe av dette kommer fra andre spillere
     if (typeof s !== 'string' || !RE.test(s)) return null;
-    var f = s.split('|'), seats = f[5].split(';'); if (seats.length !== (f[3] === '2v2' ? 4 : 2) || +f[2] > Date.now() + 864e5) return null;
+    var f = s.split('|'), seats = f[5].split(';'); if (seats.length !== (f[3] === '2v2' ? 4 : 2) || +f[2] > Date.now() + 864e5 || +f[2] < SINCE) return null;
     var P = [];
     for (var i = 0; i < seats.length; i++) {
       var L = seats[i] ? seats[i].split(',') : [], seen = {}, out = [];
