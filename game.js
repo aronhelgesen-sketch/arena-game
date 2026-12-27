@@ -54,7 +54,7 @@ const oppName = () => G.online ? 'Your friend' : 'The AI';
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85 }, o));
 
 // Myk rund lysflekk (brukes til glød, gnister og røyk)
-const FLY = 2.4, AIRY = FLY + 0.3;   // flyhøyde, og midt på en flygende figur der skudd treffer (dobbel høyde, Aron 23.12)
+const FLY = 1.8, AIRY = FLY + 0.3;   // flyhøyde, og midt på en flygende figur der skudd treffer (25 % lavere, Aron 27.12)
 const glowTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
   const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -2982,7 +2982,7 @@ function newSeed() { return Math.floor(Math.random() * 900000) + 100000; }
 // Setter opp hærene. 1 mot 1: [deg, motstander]. 2 mot 2: [lag 0 venstre, lag 1 venstre, lag 0 høyre, lag 1 høyre].
 function setupArmies(mode, starts) {
   const n = mode === '2v2' ? 2 : 1;
-  setPlayersPerSide(n); setMap(G.mapPick, G.seed); buildWorld();
+  setPlayersPerSide(n); setMap(G.mapPick, G.seed); buildWorld(); tuftCount(); holdQuality(10000);
   const layout = n === 1 ? [[0, 0], [1, 0]] : [[0, 0], [1, 0], [0, 1], [1, 1]];
   G.armies = layout.map(([side, slot]) => new Army(side, null, slot));
   G.armies.forEach((a, i) => { const packs = startPacks(G.seed); if (starts[i] != null) a.giveStart(packs[starts[i]]); else { a.offer = packs; a.heroOffer = HERO_IDS.slice(); } });   // AI-ene har alt valgt, spillere får valget
@@ -3040,6 +3040,7 @@ function stepThink(ms) {
   if (G.hurry) { G.hurry = false; beginBattle(); }
 }
 function enterDeploy() {
+  holdQuality(3000);
   G.phase = 'deploy'; G.timer = A.deployTime; G.sel = null; G.ready = false;
   if (cardRound(G.round)) G.armies.forEach(a => { const L = drawCards(a, G.seed, G.round); a.cardOffer = L.length ? L : null; });   // samme seed på alle maskiner
   G.armies.forEach(a => a.offerTalent(G.round));   // runde 2, 5 og 8
@@ -3061,7 +3062,7 @@ function startBattle() {
 }
 function beginBattle() {
   if (G.think) { if (!G.hurry) { G.hurry = true; toast('The AI is placing its last units...'); } return; }   // stepThink starter kampen når AI-en er ferdig
-  warmFel();
+  warmFel(); holdQuality(3000);
   G.phase = 'battle'; G.sel = null; hover.visible = false; rangeRing.visible = false;
   G.armies.forEach(a => { a.seenTechs = a.techs.slice(); });   // oppgraderinger motstanderen har brukt i kamp, vises når du trykker på uniten
   G.battle.start(G.round); SND.play('start');
@@ -3675,23 +3676,40 @@ renderer.domElement.addEventListener('lostpointercapture', ev => { touch.delete(
 renderer.domElement.addEventListener('touchmove', ev => { if (ev.targetTouches.length < touch.size) for (const id of [...touch.keys()]) if (id !== lastFinger) touch.delete(id); }, { passive: true });
 const dropFingers = () => { touch.clear(); tap = null; };
 window.addEventListener('blur', dropFingers); document.addEventListener('visibilitychange', dropFingers);
-// Flygende units henger høyt over ruten sin, så de velges etter der figuren vises på skjermen (Aron 23.12).
-// near = false: musa er rett på figuren. near = true: musa er i nærheten av den, med ekstra slingringsmonn på berøringsskjerm.
-const flyBox = new THREE.Box3(), flyV = new THREE.Vector3();
-function pickFlyer(ev, near) {
-  if (!G.battle || !groundAt(ev)) return null;   // groundAt retter også strålen (ray) mot musa
-  const r = renderer.domElement.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, pad = ev.pointerType === 'touch' ? 16 : 8;
-  let best = null, bd = Infinity;
+// Hvilken unit trykker du på? Alle figurer måles der de vises på skjermen, og den du er nærmest midten av, vinner (Aron 27.12).
+// Slik kan du treffe en liten unit bak vingen til en drage. Trykker du en gang til på samme sted, velges den som er bak eller foran den flygende.
+const flyBox = new THREE.Box3(), flyV = new THREE.Vector3(), TAP = { x: 0, y: 0, key: '' };
+const tapKey = e => e.side + ':' + e.owner + ':' + e.pid;
+function unitsUnder(ev) {
+  if (!G.battle) return [];
+  const r = renderer.domElement.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, pad = ev.pointerType === 'touch' ? 16 : 8, L = new Map();
+  const px = (x, y, z) => { flyV.set(x, y, z).project(camera); return [(flyV.x + 1) / 2 * r.width, (1 - flyV.y) / 2 * r.height]; };
   for (const e of G.battle.entities) {
-    if (!e.flying || !e.alive || !(own(e) || !mine(e)) || (!mine(e) && G.phase === 'deploy' && e.fresh === G.round)) continue;
-    const m = meshes.get(e.id + ':' + (e.level || 0) + ':' + (e.growth || 0)); if (!m) continue;
-    const model = m.userData.model;
-    if (!near) { const h = ray.intersectObject(model, true).find(q => q.object.isMesh); if (h && h.distance < bd) { bd = h.distance; best = e; } continue; }
-    flyBox.setFromObject(model); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (let k = 0; k < 8; k++) { flyV.set(k & 1 ? flyBox.max.x : flyBox.min.x, k & 2 ? flyBox.max.y : flyBox.min.y, k & 4 ? flyBox.max.z : flyBox.min.z).project(camera); const x = (flyV.x + 1) / 2 * r.width, y = (1 - flyV.y) / 2 * r.height; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    const d = Math.hypot((mx - (x0 + x1) / 2) / ((x1 - x0) / 2 + pad), (my - (y0 + y1) / 2) / ((y1 - y0) / 2 + pad)); if (d < 1 && d < bd) { bd = d; best = e; }
+    if (!e.alive || !(own(e) || !mine(e)) || (!mine(e) && G.phase === 'deploy' && e.fresh === G.round)) continue;
+    let d;   // 0 = midt på figuren, 1 = kanten av den, 2 = ytterst i slingringsmonnet
+    if (e.flying) {
+      const m = meshes.get(e.id + ':' + (e.level || 0) + ':' + (e.growth || 0)); if (!m) continue;
+      flyBox.setFromObject(m.userData.model); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (let k = 0; k < 8; k++) { const [x, y] = px(k & 1 ? flyBox.max.x : flyBox.min.x, k & 2 ? flyBox.max.y : flyBox.min.y, k & 4 ? flyBox.max.z : flyBox.min.z); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const q = Math.hypot((mx - (x0 + x1) / 2) / ((x1 - x0) / 2 + pad), (my - (y0 + y1) / 2) / ((y1 - y0) / 2 + pad)); d = q < 0.6 ? q / 0.6 : 1 + (q - 0.6) / 0.4;   // kroppen er midt i boksen, vingespissene ytterst
+    } else {
+      const y = stepY(e.x, e.z), [ax, ay] = px(e.x, y + 0.15, e.z), [bx, by] = px(e.x, y + 1.25 * (e.def.size || 1), e.z), [cx, cy] = px(e.x + Math.max(0.35, e.radius || 0.4), y + 0.15, e.z);
+      const vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((mx - ax) * vx + (my - ay) * vy) / (vx * vx + vy * vy || 1))), dist = Math.hypot(mx - ax - vx * t, my - ay - vy * t), w = Math.max(4, Math.hypot(cx - ax, cy - ay));
+      d = dist < w ? 0.7 * dist / w : 1 + (dist - w) / pad;   // 0.7: på bakken er figurene små, så de får litt forrang foran store vinger
+    }
+    if (d >= 2) continue;
+    const key = tapKey(e), had = L.get(key); if (!had || d < had.d) L.set(key, { e, d, key });
   }
-  return best;
+  return [...L.values()].sort((a, b) => a.d - b.d);
+}
+function pickUnit(ev) {
+  const L = unitsUnder(ev); if (!L.length) { TAP.key = ''; return null; }
+  let p = L[0];
+  if (TAP.key && Math.hypot(ev.clientX - TAP.x, ev.clientY - TAP.y) < 24) {
+    const i = L.findIndex(q => q.key === TAP.key), sel = G.foe ? tapKey(G.foe) : G.selPid;
+    if (i >= 0 && sel && (sel === TAP.key || sel === L[i].e.pid)) p = L[i].e.flying ? L.find(q => !q.e.flying) || L[i] : L.find(q => q.e.flying) || L[i];
+  }
+  TAP.x = ev.clientX; TAP.y = ev.clientY; TAP.key = p.key; return p.e;
 }
 function choose(e) {
   if (!mine(e)) { G.foe = e; G.selPid = null; renderSel(); renderFoe(); return; }
@@ -3709,7 +3727,7 @@ function press(ev) {
   }
   // står du med et kort klart til å plassere, gjelder ruten, ellers får du ikke satt noe under en drage
   const placing = G.phase === 'deploy' && G.sel && cellAt(ev), open = (G.phase === 'deploy' && !G.ready) || G.phase === 'battle';
-  const fly = open && !placing ? pickFlyer(ev, false) : null; if (fly) { choose(fly); return; }
+  const hitU = open && !placing ? pickUnit(ev) : null; if (hitU) { choose(hitU); return; }
   const foe = pickFoe(ev);
   if (foe && !(G.phase === 'deploy' && G.sel && cellAt(ev))) { G.foe = foe; G.selPid = null; renderSel(); renderFoe(); return; }
   if (G.foe) { G.foe = null; renderFoe(); }
@@ -3717,12 +3735,10 @@ function press(ev) {
     const h = groundAt(ev); if (!h) return;
     let best = null, bd = 1.4;
     G.battle.entities.forEach(e => { if (own(e) && e.alive) { const d = Math.hypot(e.x - h.x, e.z - h.z); if (d < bd) { bd = d; best = e; } } });
-    if (!best) { const f = pickFlyer(ev, true); if (f) { choose(f); return; } }
     G.selPid = best ? best.pid : null; renderSel(); return;
   }
   if (G.phase !== 'deploy' || G.ready) return;
   const c = cellAt(ev), me = ME(), ex = c && me.squadAt(c.gx, c.gz);
-  if (!ex && !placing) { const f = pickFlyer(ev, true); if (f) { choose(f); return; } }
   if (!c) { if (G.selPid) { G.selPid = null; refresh(); } return; }   // trykk utenfor din halvdel lukker panelet
   if (ex) { G.selPid = ex.id; G.sel = null; hover.visible = false; refresh(); return; }
   if (G.sel) {
@@ -3840,24 +3856,43 @@ const fightTime = () => G.phase === 'battle' || G.phase === 'strike', playSpeed 
 // 4x fart mot slutten av slaget (Aron 23.12, før 2x; har du selv valgt 4x, går det i 8x som før): de siste LATE sekundene på klokka (Aron 23.12: 35, før 15). Bare avspillingen går fortere, utfallet er det samme.
 const LATE = 35, lateBoost = () => G.phase === 'battle' && G.battle && G.battle.maxT - G.battle.t <= LATE ? Math.max(4, baseSpeed() * 2) / baseSpeed() : 1;
 let last = performance.now(), clock = 0, hudT = 0;
-// Går spillet tregt i tre sekunder på rad, skrus kvaliteten ned ett hakk: først lavere oppløsning, så uten skygger
-const QUAL = { step: 0, from: 0, n: 0, prev: 0 };
+// Går spillet tregt lenge (tre målinger på tre sekunder på rad), skrus kvaliteten ned ett hakk: først lavere oppløsning, så uten skygger.
+// Flyter det godt igjen, går den opp (Aron 27.12). Starten av matchen og AI-ens tenketid måles ikke, for da er det tungt uansett.
+const QUAL = { step: 0, from: 0, n: 0, prev: 0, slow: 0, good: 0, need: 5, wait: 0 };
+function holdQuality(ms) { QUAL.wait = Math.max(QUAL.wait, performance.now() + ms); }
+function tuftCount() { if (G.tufts) { const u = G.tufts.userData; u.full = u.full || G.tufts.count; G.tufts.count = Math.round(u.full * [1, 0.45, 0.2][QUAL.step]); } }
+function setQuality(step) {
+  if (step < QUAL.step) QUAL.need = Math.min(60, QUAL.need * 3);   // går den opp og så ned igjen, venter den lenger før neste forsøk
+  QUAL.step = step; QUAL.slow = QUAL.good = 0; holdQuality(6000);
+  pDensity = [1, 0.6, 0.36][step]; tuftCount(); sun.castShadow = step < 2;
+  const r = step ? 1 : Math.min(devicePixelRatio, 2); if (renderer.getPixelRatio() !== r) { renderer.setPixelRatio(r); placeCamera(); }
+}
 function autoQuality(now) {
-  if (now - QUAL.prev > 500) { QUAL.from = now; QUAL.n = 0; }       // fanen har vært skjult, eller noe tungt ble lastet: start målingen på nytt
+  if (now - QUAL.prev > 500 || now < QUAL.wait || G.think) { QUAL.from = now; QUAL.n = 0; }       // fanen har vært skjult, eller noe tungt ble lastet: start målingen på nytt
   QUAL.prev = now; QUAL.n++;
   if (now - QUAL.from < 3000) return;
   const fps = QUAL.n / (now - QUAL.from) * 1000; QUAL.from = now; QUAL.n = 0;
-  if (fps > 27 || QUAL.step > 1) return;
-  pDensity *= 0.6; if (G.tufts) G.tufts.count = Math.round(G.tufts.count * 0.45);
-  if (++QUAL.step === 1) { if (renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); placeCamera(); return; } QUAL.step = 2; }
-  sun.castShadow = false;
+  QUAL.slow = fps <= 27 ? QUAL.slow + 1 : 0; QUAL.good = fps > 50 ? QUAL.good + 1 : 0;
+  const one = Math.min(devicePixelRatio, 2) <= 1;   // vanlig skjerm: det finnes ingen lavere oppløsning, så hakk 1 hoppes over
+  if (QUAL.slow >= 3 && QUAL.step < 2) setQuality(one ? 2 : QUAL.step + 1);
+  else if (QUAL.good >= QUAL.need && QUAL.step > 0) setQuality(one ? 0 : QUAL.step - 1);
 }
-function frame(now) {
-  try { drawFrame(now); } catch (err) { oopsAt('frame', err); }
-  requestAnimationFrame(frame);
+// Selve spillet, uten tegning. Online går klokka videre når fanen ligger i bakgrunnen (Aron 27.12): da slutter nettleseren å tegne, så bakgrunnspulsen under
+// kaller advance i stedet. Tid som er gått tapt (owed) spilles av fort, uten lyd og effekter. Mot AI står spillet fortsatt stille når du er borte.
+let owed = 0;
+const liveOnline = () => G.online && G.phase !== 'end';
+function advance(now, budget) {
+  const gap = Math.max(0, (now - last) / 1000), dt = Math.min(0.1, gap); last = now; clock += dt;
+  stepNet(Math.min(1, gap));
+  if (!liveOnline()) { owed = 0; if (document.hidden) return dt; }
+  else if (document.hidden || gap > 0.5) {
+    owed = Math.min(900, owed + gap); const t0 = performance.now();
+    while (owed > 0.001 && liveOnline() && performance.now() - t0 < budget) { const d = Math.min(0.1, owed); owed -= d; stepGame(d, true); }
+    return dt;
+  } else if (owed > 0) { const t0 = performance.now(); while (owed > 0.001 && liveOnline() && performance.now() - t0 < budget) { const d = Math.min(0.1, owed); owed -= d; stepGame(d, true); } }
+  return stepGame(dt, false) === false ? null : dt;
 }
-function drawFrame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000); last = now; clock += dt;
+function stepNet(dt) {
   if (NET.room && inLobby()) { G.netT = (G.netT || 0) - dt; if (G.netT <= 0) { G.netT = 0.5; netCheck(); } }
   if (G.online && G.phase !== 'end') {
     G.netT = (G.netT || 0) - dt;
@@ -3866,8 +3901,10 @@ function drawFrame(now) {
     const gone = G.phase === 'deploy' && G.human.some(i => i !== G.me && !netPeer(G.roster[i]));
     if (gone) { NET.lostT += dt; if (NET.lostT > 15) { G.left = true; endMatch(); } } else NET.lostT = 0;
   }
+}
+function stepGame(dt, quiet) {
   if (G.phase === 'deploy') {
-    stepThink(G.hurry ? 40 : 7); if (G.phase !== 'deploy') return;
+    stepThink(G.hurry || document.hidden ? 40 : 7); if (G.phase !== 'deploy') return false;
     const was = G.timer; G.timer -= dt;
     if (was > DEPLOY_WARN && G.timer <= DEPLOY_WARN && !G.ready) { toast(DEPLOY_WARN + ' seconds left!', true); SND.play('warn'); }   // varsel før tiden går ut
     if (G.timer <= 0 && !G.ready) startBattle();
@@ -3876,9 +3913,20 @@ function drawFrame(now) {
     G.acc += dt * baseSpeed() * lateBoost();
     let n = 0;
     while (G.acc >= STEP && n++ < 40) { G.acc -= STEP; G.battle.step(STEP); }
-    const evs = G.battle.events; G.battle.events = []; for (const ev of evs) try { soundFx(ev); spawnFx(0, ev); } catch (err) { oopsAt(ev.k, err); }
+    const evs = G.battle.events; G.battle.events = []; if (!quiet) for (const ev of evs) try { soundFx(ev); spawnFx(0, ev); } catch (err) { oopsAt(ev.k, err); }
     if (!G.battle.active) startStrike();
   } else if (G.phase === 'strike') stepStrike(dt * baseSpeed());
+}
+// Bakgrunnspulsen: en egen tråd (Worker), fordi nettleseren bremser vanlige klokker i skjulte faner. Får vi ikke lage den, brukes en vanlig klokke.
+const pulse = () => { if (document.hidden && NET.room) try { advance(performance.now(), 150); } catch (err) { oopsAt('background', err); } };
+setInterval(pulse, 500);
+try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},200)'], { type: 'text/javascript' }))); w.onmessage = pulse; w.onerror = () => {}; } catch (e) {}
+function frame(now) {
+  try { drawFrame(now); } catch (err) { oopsAt('frame', err); }
+  requestAnimationFrame(frame);
+}
+function drawFrame(now) {
+  const dt = advance(now, 25); if (dt === null) return;
   const part = (name, f) => { try { f(); } catch (err) { oopsAt(name, err); } };   // bildet skal tegnes selv om en del feiler
   autoQuality(now); stepZoom(Math.min(0.1, dt));
   part('figures', () => syncMeshes(dt, clock));

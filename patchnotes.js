@@ -1,6 +1,12 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '27.12 11:25', title: 'Online matches keep going, easier to select units', items: [
+    ['Online', 'Matches no longer pause when a player switches to another tab or window.'],
+    ['Flying units', 'Fly 25% lower, so they hide less of the units behind them.'],
+    ['Selecting units', 'Clicks and taps now pick the unit you are closest to on the screen, also behind flying units. Tap the same spot again to switch between a flying unit and the one behind it.'],
+    ['Graphics', 'A short stutter at the start of a match no longer lowers the graphics quality, and the quality goes back up when the game runs well.']
+  ] },
   { v: '27.12 01:58', title: 'No round limit', items: [
     ['Matches', 'Matches no longer end after round 12. You play until one team is out.']
   ] },
