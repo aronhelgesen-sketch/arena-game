@@ -392,6 +392,11 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 /* == SKIN SLUTT == */
 /* helter, talents, fire oppgraderinger og rotering (Aron 26.12) */
 #bRot{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;min-height:46px;padding:0 24px;white-space:nowrap}#bRot[hidden]{display:none}
+#clock{position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;padding:4px 16px 5px;background:#141619;border:1px solid #33373e;border-top:0;border-radius:0 0 6px 6px;pointer-events:none;white-space:nowrap}#clock[hidden],#clock b[hidden]{display:none}
+#clock span{font-size:15px;color:#c9ccd1}#clock b{font-size:28px;line-height:1;min-width:1.1em;text-align:center;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+#clock.warn{background:#a3211b;border-color:#c8463d;padding:4px 22px 6px}#clock.warn span{color:#fff}#clock.warn b{font-size:40px}#clock b.beat{animation:beat .45s ease-out}@keyframes beat{from{transform:scale(1.35)}to{transform:none}}@media(prefers-reduced-motion:reduce){#clock b.beat{animation:none}}
+#msg{top:78px}@media(max-width:700px){#clock{gap:8px;padding:3px 12px 4px}#clock span{font-size:13px}#clock b{font-size:23px}#clock.warn{padding:3px 16px 5px}#clock.warn b{font-size:36px}#msg{top:66px}}
+#view:has(#clock:not([hidden])) #unlock{max-height:calc(100% - 64px)}#view:has(#clock:not([hidden])) :is(#unlock.offer,#unlock.pick){top:calc(50% + 22px)}
 #app #bLvAll{width:auto;gap:16px;white-space:nowrap;background:none}#app #bLvAll[hidden]{display:none}@media (max-width:1099px){#view:has(#bLvAll:not([hidden])) #bRot{bottom:66px}}@media (max-width:480px){#app #bLvAll{gap:7px;padding:3px 8px}#app #bLvAll b{font-size:14px}#app #bLvAll small{font-size:11.5px}#app #bLvAll em{font-size:15px;gap:4px}#app #bLvAll em::before{width:11px;height:11px}}
 #app #sel .acts.up{position:static;margin:10px 0 0;padding:0;background:none}#app #sel h4{margin:4px 0 0;font-size:16px;font-weight:600;color:#a2a69e;letter-spacing:.02em}
 #app #sel .acts.up button.act.can:not(.card):not(.fac){border-image-source:var(--btnup);color:#fff}
@@ -429,7 +434,6 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 <div id="app">
   <div id="hud">
     <span class="wave sc" id="hRound">Round 1</span>
-    <span class="phase" id="hPhase">Deploy</span>
     <span class="stat gold" id="hSup">0 gold</span>
     <span class="inc" id="hInc"></span>
     <span class="cmd"><span id="hMeL">You</span><span class="bar"><i id="hMe"></i></span><span id="hMeN"></span></span>
@@ -449,6 +453,7 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
     <div id="mate" hidden></div>
     <div id="sel"></div>
     <div id="foe"></div>
+    <div id="clock" hidden><span id="hPhase">Deploy</span><b id="hTime"></b></div>
     <div id="msg"></div>
     <div id="zoom"><span class="snd"><button class="bMute" title="Mute (M)" aria-label="Mute"></button><input class="vol" type="range" min="0" max="100" step="5" aria-label="Volume" title="Volume"></span><button id="bLvAll" class="act" title="Level up every squad with a full XP bar. Cheapest first if you cannot afford them all" hidden></button><button id="bZoomIn" title="Zoom in (mouse wheel or +)" aria-label="Zoom in">+</button><button id="bZoomOut" title="Zoom out (mouse wheel or -)" aria-label="Zoom out">−</button><button id="bZoom0" title="Show the whole field (0)" disabled>Reset zoom</button></div>
     <div id="unlock" hidden></div>
@@ -580,17 +585,17 @@ button.act.can:not(.card):not(.fac){border-image-source:var(--btnon);color:#fff4
 </div>
 
 <div id="strike"></div>
-<script>var GAME_VERSION = "27.12 13:31";</script>
-<script src="data.js?v=1798374673"></script>
-<script src="sim.js?v=1798374673"></script>
-<script src="battle.js?v=1798374673"></script>
+<script>var GAME_VERSION = "28.12 22:34";</script>
+<script src="data.js?v=1798493693"></script>
+<script src="sim.js?v=1798493693"></script>
+<script src="battle.js?v=1798493693"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="net-web.js?v=1798374673"></script>
-<script src="patchnotes.js?v=1798374673"></script>
-<script src="stats.js?v=1798374673"></script>
-<script src="sound.js?v=1798374673"></script>
-<script src="models.js?v=1798374673"></script>
-<script src="game.js?v=1798374673"></script>
+<script src="net-web.js?v=1798493693"></script>
+<script src="patchnotes.js?v=1798493693"></script>
+<script src="stats.js?v=1798493693"></script>
+<script src="sound.js?v=1798493693"></script>
+<script src="models.js?v=1798493693"></script>
+<script src="game.js?v=1798493693"></script>
 </body>
 </html>

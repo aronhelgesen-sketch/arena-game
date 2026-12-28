@@ -219,7 +219,7 @@ var DATA = {
       ] },
     wizard: { pic: 'art/hero-wizard.webp', name: 'Wizard', hero: true, grow: 0.45, role: 'Ranged hero: area spells', dmgType: 'Spell', armor: 'Light', cost: 200,
       hp: 520, dmg: 40, cd: 1.4, range: 7.5, speed: 1.8, size: 1.15, model: 'wizard', color: '#7a5cc0', icon: 'M12 2l2.500 6.500L21 11l-6.500 2.500L12 20l-2.500-6.500L3 11l6.500-2.500zM19 16v5M16.500 18.500h5',
-      base: { spell: 2.2, spellR: 2, spellEvery: 6, spells: 1 }, skill: 'Meteor', skillDesc: 'Every 6 s a meteor hits the largest group of enemies: 2.2x his damage within 2 squares',
+      base: { spell: 2.2, spellR: 2, spellEvery: 6, spells: 1 }, skill: 'Meteor', skillDesc: 'Every 6 s a meteor hits the largest group of enemies on the ground: 2.2x his damage within 2 squares. Cannot hit flying units',
       renown: { cap: 80, hit: 5, desc: 'Every enemy hit by his spells makes the spells 0.5% stronger' },
       talents: [
         [{ id: 'frost', name: 'Frostfall', desc: 'Meteors slow enemies by {spellSlow%} for 3 s, both movement and attacks', add: { spellSlow: 0.4 } }, { id: 'bigmeteor', name: 'Great Meteor', desc: 'Meteors hit a {spellWide%} larger radius', add: { spellWide: 0.3 } }, { id: 'focus', name: 'Focus', desc: 'Casts meteors 1.5 s sooner', set: { spellEvery: -1.5 } }],

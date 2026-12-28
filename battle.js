@@ -20,6 +20,7 @@ var ARENA = {
   techMore: 200,                        // hver oppgradering har sin egen pris (data.js), og koster så mye mer for hver oppgradering samme unit alt har (Aron 26.12)
   heroGrow: 0.5,                        // helten får så mye mer HP og damage for hver runde (andel av grunntallene)
   talentGrow: 0.06,                     // talents blir så mye sterkere for hver runde
+  castleRush: 40,                       // er en borg tatt, er det høyst så mange sekunder igjen på klokka, og de spilles av i minst 4x (Aron 28.12)
   castleXp: 400,                        // XP for å ødelegge borgen, delt som XP for et drap (Aron 26.12)
   maxUnlocked: 6, unlockCost: 75,       // alle units i én pool: start med én type, lås opp flere (maks 6)
   // hvor mange figurer en kjøpt squad har. Prisen (cost i data.js) gjelder hele squaden, og stats (hp, dmg) gjelder hver figur.
@@ -431,7 +432,7 @@ Battle.prototype.hitCastle = function (src, c, amount) {
   if (src.place) { src.place.dmgDone = (src.place.dmgDone || 0) + done; src.place.waveDmg = (src.place.waveDmg || 0) + done; }
   c.hp -= amount; c.hitT = 0.15;
   if (src.place) { c.hitBy = c.hitBy || []; if (c.hitBy.indexOf(src.place) < 0) c.hitBy.push(src.place); }
-  if (c.hp <= 0) { this.shareXp(ARENA.castleXp, src, c.hitBy); this.siegePay(src.side); c.hp = 0; c.alive = false; this.events.push({ k: 'castle', side: c.side, x: c.x, z: c.z }); }
+  if (c.hp <= 0) { this.shareXp(ARENA.castleXp, src, c.hitBy); this.siegePay(src.side); c.hp = 0; c.alive = false; this.maxT = Math.min(this.maxT, this.t + ARENA.castleRush); this.events.push({ k: 'castle', side: c.side, x: c.x, z: c.z }); }
 };
 Battle.prototype.start = function (round) {
   this.armies.forEach(function (A) { A.placed.forEach(function (p) { p.waveDmg = 0; p.waveKills = 0; }); });
@@ -594,12 +595,12 @@ Battle.prototype.area = function (e, x, z, r, dmg, o) {
   return hits;
 };
 // Fienden med flest andre rundt seg innen rekkevidde (ved likt antall: den nærmeste). skip = plasser som alt er valgt.
-Battle.prototype.crowd = function (e, reach, r, skip) {
+Battle.prototype.crowd = function (e, reach, r, skip, ground) {   // ground = bare bakkeunits teller
   var spot = null, sn = 0, sd = 0, ents = this.entities;
   for (var i = 0; i < ents.length; i++) {
-    var c = ents[i]; if (!c.alive || c.side === e.side || c.stealthT > 0) continue;
+    var c = ents[i]; if (!c.alive || c.side === e.side || c.stealthT > 0 || ground && c.flying) continue;
     var d = d2(c, e); if (d > reach * reach || skip && skip.some(function (q) { return d2(q, c) < r * r * 2; })) continue;
-    var n = 0; for (var j = 0; j < ents.length; j++) if (ents[j].alive && ents[j].side !== e.side && !ents[j].spirit && d2(ents[j], c) <= r * r) n++;
+    var n = 0; for (var j = 0; j < ents.length; j++) if (ents[j].alive && ents[j].side !== e.side && !ents[j].spirit && !(ground && ents[j].flying) && d2(ents[j], c) <= r * r) n++;
     if (n > sn || n === sn && d < sd) { spot = c; sn = n; sd = d; }
   }
   return spot;
@@ -661,12 +662,12 @@ Battle.prototype.stepHero = function (e, dt) {
   if (H.spell) {
     if ((e.spellT -= dt) <= 0) {
       var R = H.spellR * (1 + (H.spellWide || 0)), at = [];
-      for (i = 0; i < H.spells; i++) { var c = this.crowd(e, 13, R, at); if (!c) break; at.push({ x: c.x, z: c.z }); }
+      for (i = 0; i < H.spells; i++) { var c = this.crowd(e, 13, R, at, true); if (!c) break; at.push({ x: c.x, z: c.z }); }
       e.spellT = at.length ? H.spellEvery : 0.3; if (at.length) e.atk = 0.25;
       var dmg = e.dmg * H.spell * (1 + H.power) * (1 + (H.spellUp || 0)) * (1 - (H.spellCut || 0));
       at.forEach(function (q, k) {
         self.falling.push({ from: e, x: q.x, z: q.z, t: 0.8 + k * 0.2, land: function (c) {
-          var hit = this.area(e, c.x, c.z, R, dmg, { spell: true, stun: H.spellStun || 0, slow: H.spellSlow ? Math.min(0.6, H.spellSlow) : 0, slowT: 3 }); this.addRenown(e, e.def.renown.hit * hit.length);
+          var hit = this.area(e, c.x, c.z, R, dmg, { spell: true, ground: true, stun: H.spellStun || 0, slow: H.spellSlow ? Math.min(0.6, H.spellSlow) : 0, slowT: 3 }); this.addRenown(e, e.def.renown.hit * hit.length);
           if (H.scorch) this.zones.push({ from: e, side: e.side, x: c.x, z: c.z, r: R, t: 4, dps: dmg * H.scorch, tick: 0.5 }), this.events.push({ k: 'zone', from: e, z0: this.zones[this.zones.length - 1] });
         } });
         self.events.push({ k: 'meteor', from: e, x: q.x, z: q.z, r: R, fall: 0.8 + k * 0.2, frost: !!H.spellSlow });

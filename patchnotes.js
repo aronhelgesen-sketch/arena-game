@@ -1,6 +1,11 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '28.12 22:34', title: 'Faster finish after a castle falls, clearer clock', items: [
+    ['Castles', 'When a castle is destroyed, at most 40 seconds are left on the clock, and the rest of the battle plays at 4x speed or faster.'],
+    ['Clock', 'The clock is now at the top middle of the battlefield. It turns red and gets bigger when 10 seconds or less are left.'],
+    ['Wizard', 'His meteors can no longer hit flying units. Chain Lightning still can.']
+  ] },
   { v: '27.12 13:31', title: 'New stone floors, Level up all and a weaker Warden', items: [
     ['Battlefield', 'Each map has its own new stone floor: a star on Open Field, herringbone on The Pass and rough stones on River. The steps and walls match it.'],
     ['Placement grid', 'A new grid shows the squares on your side while you deploy, and gets clearer when you hold a unit.'],

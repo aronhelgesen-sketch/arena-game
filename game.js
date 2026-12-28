@@ -1606,8 +1606,8 @@ function syncCastles(dt) {
   if (G.castleWorld !== G.world) { G.castleWorld = G.world; makeCastles(G.world); }
   for (const c of G.castleFx) {
     const s = G.battle.castles[c.side], my = c.side === SIDE(), near = my, f = Math.max(0, s.hp / s.maxHp);
-    // din egen borg står nærmest kameraet, så baren ligger foran muren. Motstanderens svever over porten.
-    c.hb.position.set(W / 2, near ? 0.5 : 4.6, near ? c.z + (c.side ? 1 : -1) * 2.1 : c.z); c.hb.quaternion.copy(camera.quaternion); c.hb.visible = s.alive && (G.phase === 'battle' || G.phase === 'deploy');
+    // din egen borg står nærmest kameraet, så baren ligger foran muren. Motstanderens henger foran porten, så klokka øverst ikke dekker den (Aron 28.12).
+    c.hb.position.set(W / 2, near ? 0.5 : 1, c.z + (c.side ? 1 : -1) * (near ? 2.1 : 1.9)); c.hb.quaternion.copy(camera.quaternion); c.hb.visible = s.alive && (G.phase === 'battle' || G.phase === 'deploy');
     c.fg.scale.x = Math.max(0.001, f); c.fg.position.x = -(1 - f) / 2; c.fg.material.color.setHex(my ? 0x3dff5a : 0xff2e22);
     c.k = s.alive ? 0 : Math.min(1, c.k + dt / 1.1);
     const e = c.k * c.k; c.fort.scale.y = 1 - e * 0.62; c.fort.rotation.z = Math.sin(e * 3) * 0.012; c.fort.position.x = W / 2 + (c.k > 0 && c.k < 1 ? rnd(-0.08, 0.08) : s.hitT > 0 && s.alive ? rnd(-0.02, 0.02) : 0);
@@ -2872,12 +2872,20 @@ function updateShop() {
   const p = $('bPlus'); if (p) p.disabled = G.phase !== 'deploy' || G.ready || me.supply < me.unlockPrice();
 }
 const DEPLOY_WARN = 10;   // sekunder igjen av deploy når spilleren får varsel
+// Klokka øverst i midten av banen (Aron 28.12). Under 10 sekunder blir den rød og større, og i deploy banker den for hvert sekund.
+function renderClock() {
+  const box = $('clock'), dep = G.phase === 'deploy' && !G.ready, bat = G.phase === 'battle', on = dep || bat;
+  const s = on ? Math.max(0, Math.ceil(dep ? G.timer : G.battle.maxT - G.battle.t)) : 0, warn = on && s <= DEPLOY_WARN;
+  box.hidden = !(on || G.phase === 'deploy' || G.phase === 'strike');
+  $('hPhase').textContent = G.phase === 'deploy' ? (G.ready ? 'Waiting for the others' : 'Deploy') : G.phase === 'strike' ? 'Final strikes' : 'Battle' + (lateBoost() > 1 ? ' · ' + playSpeed() + '× speed' : '');
+  const t = $('hTime'), txt = on ? String(s) : ''; if (t.textContent !== txt) { t.textContent = txt; if (warn && dep) { t.classList.remove('beat'); void t.offsetWidth; t.classList.add('beat'); } }
+  t.hidden = !on; box.classList.toggle('warn', warn);
+}
 function renderHud() {
   const me = ME(), ai = OPP(), K = G.maxHp || A.startHp;
   if (!me) return;
   $('hRound').textContent = 'Round ' + (G.round + 1);
-  $('hPhase').textContent = G.phase === 'deploy' ? (G.ready ? 'Waiting for the others' : 'Deploy · ' + Math.max(0, Math.ceil(G.timer)) + ' s') : G.phase === 'strike' ? 'Final strikes' : G.phase === 'battle' ? 'Battle · ' + Math.max(0, Math.ceil(G.battle.maxT - G.battle.t)) + ' s' + (lateBoost() > 1 ? ' · ⏩ ' + playSpeed() + '× speed' : '') : '';
-  $('hPhase').classList.toggle('warn', G.phase === 'deploy' && !G.ready && G.timer <= DEPLOY_WARN);
+  renderClock();
   $('hSup').textContent = Math.floor(me.supply) + ' gold';
   $('hud').classList.toggle('duo', G.mode === '2v2'); $('hInc').textContent = 'Next round +' + me.income(G.round);
   $('hOppL').textContent = G.mode === '2v2' ? 'Enemy team' : G.online ? 'Friend' : 'AI';
@@ -3937,8 +3945,8 @@ const STEP = 1 / 30;
 function baseSpeed() { return G.online ? 1 : G.speed; }
 function speedButtons() { document.querySelectorAll('[data-speed]').forEach(x => { x.hidden = G.online; }); }
 const fightTime = () => G.phase === 'battle' || G.phase === 'strike', playSpeed = () => fightTime() ? baseSpeed() * lateBoost() : 1;
-// 4x fart mot slutten av slaget (Aron 23.12, før 2x; har du selv valgt 4x, går det i 8x som før): de siste LATE sekundene på klokka (Aron 23.12: 35, før 15). Bare avspillingen går fortere, utfallet er det samme.
-const LATE = 35, lateBoost = () => G.phase === 'battle' && G.battle && G.battle.maxT - G.battle.t <= LATE ? Math.max(4, baseSpeed() * 2) / baseSpeed() : 1;
+// 4x fart mot slutten av slaget (Aron 23.12, før 2x; har du selv valgt 4x, går det i 8x som før): de siste LATE sekundene på klokka (Aron 23.12: 35, før 15), og resten av slaget når en borg er tatt (Aron 28.12). Bare avspillingen går fortere, utfallet er det samme.
+const LATE = 35, lateBoost = () => G.phase === 'battle' && G.battle && (G.battle.maxT - G.battle.t <= LATE || G.battle.castles.some(c => !c.alive)) ? Math.max(4, baseSpeed() * 2) / baseSpeed() : 1;
 let last = performance.now(), clock = 0, hudT = 0;
 // Går spillet tregt lenge (tre målinger på tre sekunder på rad), skrus kvaliteten ned ett hakk: først lavere oppløsning, så uten skygger.
 // Flyter det godt igjen, går den opp (Aron 27.12). Starten av matchen og AI-ens tenketid måles ikke, for da er det tungt uansett.
