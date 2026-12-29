@@ -1,6 +1,10 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '29.12 16:22', title: 'Soldiers and Field Priests level up slower', items: [
+    ['Soldiers', 'Need 25% more XP for each level (level 2: 400 -> 500 XP).'],
+    ['Field Priest', 'Needs 25% more XP for each level (level 2: 400 -> 500 XP).']
+  ] },
   { v: '28.12 22:34', title: 'Faster finish after a castle falls, clearer clock', items: [
     ['Castles', 'When a castle is destroyed, at most 40 seconds are left on the clock, and the rest of the battle plays at 4x speed or faster.'],
     ['Clock', 'The clock is now at the top middle of the battlefield. It turns red and gets bigger when 10 seconds or less are left.'],

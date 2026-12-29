@@ -44,7 +44,7 @@ ARENA.xpNeedMul = 4;                    // XP som trengs for neste rank = 4 x gr
 function squadUpCost(type, level) { return level >= ARENA.maxRank || DATA.units[type].hero ? null : Math.round(squadCost(type) * 0.5); }
 function rankReady(p) { return p.level < ARENA.maxRank && !p.hero && (p.xp || 0) >= xpNeed(p); }
 function figures(type) { return squadSize(type) * (DATA.units[type].pack || 1); }
-function xpNeed(p) { return ARENA.xpNeedMul * squadCost(p.type) * p.level; }
+function xpNeed(p) { return ARENA.xpNeedMul * squadCost(p.type) * p.level * (DATA.units[p.type].xpNeed || 1); }   // xpNeed i data.js: Priest og Footmen trenger 25 % mer (Aron 29.12)
 // XP en squad er verdt når den dør: 2 x grunnpris per rank, delt på figurene i squaden
 function xpValue(type, rank) { return 2 * squadCost(type) * rank / figures(type); }
 function rankStats(type, rank, growth) {

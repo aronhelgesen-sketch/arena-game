@@ -49,7 +49,7 @@ var DATA = {
   // De gjelder alle squads av typen. mul = ting som ganges sammen (hp, dmg, rapid, speed, splash, range, heal, air), resten leses av kampmotoren.
   // Den første i lista er den som gir uniten nytt utseende.
   units: {
-    shieldbearer: { name: 'Soldiers', role: 'Tank', dmgType: 'Physical', armor: 'Heavy', cost: 100, xpMult: 1.5,
+    shieldbearer: { name: 'Soldiers', role: 'Tank', dmgType: 'Physical', armor: 'Heavy', cost: 100, xpMult: 1.5, xpNeed: 1.25,
       hp: 183, dmg: 7.5, cd: 1.0, range: 0.9, speed: 2.2, size: 1.1, model: 'shieldbearer', art: 'art/shieldbearer-steel.jpg',   // art = splash art på kortet (kvadratisk bilde i mappen art/)
       techs: [
         { id: 'shieldwall', name: 'Shield Wall', price: 100, short: '-35% projectile damage', desc: '-35% damage from projectiles', projectileResist: 0.35 },
@@ -70,7 +70,7 @@ var DATA = {
         { id: 'napalm', name: 'Napalm', price: 300, short: 'First shell burns the ground for 4 s', desc: 'The first shell of each attack sets the ground on fire for 4 s. Enemies on the ground inside take 25% of a shell\'s damage every second as Spell damage', napalm: 0.25, napalmT: 4 },
         { id: 'heavyshells', name: 'Heavy Shells', price: 200, short: '+30% hit radius', desc: 'Shells hit a 30% larger radius', mul: { splash: 1.3 } },
         { id: 'fastloading', name: 'Fast Loading', price: 200, desc: '+25% attack speed', mul: { rapid: 1.25 } }] },
-    priest: { name: 'Field Priest', role: 'Healer', dmgType: 'Spell', armor: 'Light', cost: 100, xpMult: 1.5,
+    priest: { name: 'Field Priest', role: 'Healer', dmgType: 'Spell', armor: 'Light', cost: 100, xpMult: 1.5, xpNeed: 1.25,
       hp: 170, dmg: 22.5, cd: 1.33, range: 6, speed: 2.0, size: 0.75, heal: 50, healCd: 2.08, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg',
       techs: [
         { id: 'barrier', name: 'Barrier', price: 200, short: 'Every 5 s: magic armor zone on a hurt ally', desc: 'Every 5 s, places a barrier on the ally with the lowest HP % within 6 squares. It stays in place for 5 s, and allies inside it have magic armor (40% less Spell damage)', barrier: true, barrierR: 3.5, barrierReach: 6, barrierCd: 5, barrierDur: 5 },
