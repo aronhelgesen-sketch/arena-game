@@ -1,6 +1,13 @@
 // Patch notes som vises i spillet (knappen «Patch notes» i menyen). Nyeste øverst.
 // Nye endringer legges i en blokk med versjon NEXT. release.sh bytter NEXT ut med versjonsnummeret.
 window.PATCH_NOTES = [
+  { v: '30.12 17:32', title: 'Rangers, Wolves and Gargoyles hit harder', items: [
+    ['Rangers', '+10% damage (9.7 -> 10.7).'],
+    ['Wolves', '+10% damage (70 -> 77 for the whole pack).'],
+    ['Gargoyles', '+10% damage (18 -> 19.8).'],
+    ['Mortars', 'Need 15% more XP for each level (level 2: 800 -> 920 XP).'],
+    ['Field Priest', 'Barrier is placed every 7 seconds instead of every 5.']
+  ] },
   { v: '29.12 16:22', title: 'Soldiers and Field Priests level up slower', items: [
     ['Soldiers', 'Need 25% more XP for each level (level 2: 400 -> 500 XP).'],
     ['Field Priest', 'Needs 25% more XP for each level (level 2: 400 -> 500 XP).']

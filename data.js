@@ -57,13 +57,13 @@ var DATA = {
         { id: 'hardened', name: 'Hardened', price: 200, short: '-20% damage taken', desc: 'Takes 20% less damage from everything', less: 0.2 },
         { id: 'bash', name: 'Shield Bash', price: 100, desc: '+50% attack speed', mul: { rapid: 1.5 } }] },
     crossbowman: { name: 'Rangers', role: 'Ranged DPS', dmgType: 'Physical', armor: 'Medium', cost: 100,
-      hp: 58, dmg: 9.7, cd: 1.0, range: 7.5, speed: 2.0, size: 0.85, model: 'crossbowman', art: 'art/ranger-bow2.jpg',
+      hp: 58, dmg: 10.67, cd: 1.0, range: 7.5, speed: 2.0, size: 0.85, model: 'crossbowman', art: 'art/ranger-bow2.jpg',
       techs: [
         { id: 'pierce', name: 'Piercing Arrows', price: 200, short: 'Every 4th shot: Spell damage + 3% max HP', desc: 'Every 4th shot deals Spell damage, plus 3% of the target\'s max HP', spellEvery: 4, hpShot: 0.03 },
         { id: 'explosive', name: 'Explosive Arrows', price: 300, short: '40% splash damage around the target', desc: 'Arrows explode: other enemies within 1.2 squares of the target take 40% of the damage', blast: 0.4, blastRad: 1.2 },
         { id: 'quickdraw', name: 'Quick Draw', price: 200, desc: '+30% attack speed', mul: { rapid: 1.3 } },
         { id: 'eagleeye', name: 'Eagle Eye', price: 200, desc: '+30% range', mul: { range: 1.3 } }] },
-    mortar: { name: 'Mortars', role: 'Ranged AoE DPS (min. range 3, can miss moving enemies)', dmgType: 'Physical', armor: 'Medium', cost: 200,
+    mortar: { name: 'Mortars', role: 'Ranged AoE DPS (min. range 3, can miss moving enemies)', dmgType: 'Physical', armor: 'Medium', cost: 200, xpNeed: 1.15,
       hp: 210, dmg: 24, cd: 3.0, burst: 3, burstGap: 0.25, range: 9, minRange: 3, speed: 1.6, size: 0.95, splash: 1.5, groundOnly: true, aimed: true, model: 'mortar', art: 'art/mortar-shell2.jpg',
       techs: [
         { id: 'airburst', name: 'Airburst', price: 200, short: 'Every 8 s: 3x damage shell at flying units', desc: 'Every 8 s each mortar also fires a powerful shell at a flying enemy (3x the damage of a normal shell). It hits all flying enemies within 3 squares and has double range', airburst: 3, airburstR: 3, airburstRange: 2, airburstCd: 8 },
@@ -73,7 +73,7 @@ var DATA = {
     priest: { name: 'Field Priest', role: 'Healer', dmgType: 'Spell', armor: 'Light', cost: 100, xpMult: 1.5, xpNeed: 1.25,
       hp: 170, dmg: 22.5, cd: 1.33, range: 6, speed: 2.0, size: 0.75, heal: 50, healCd: 2.08, healRange: 6.75, model: 'priest', art: 'art/priest-cross.jpg',
       techs: [
-        { id: 'barrier', name: 'Barrier', price: 200, short: 'Every 5 s: magic armor zone on a hurt ally', desc: 'Every 5 s, places a barrier on the ally with the lowest HP % within 6 squares. It stays in place for 5 s, and allies inside it have magic armor (40% less Spell damage)', barrier: true, barrierR: 3.5, barrierReach: 6, barrierCd: 5, barrierDur: 5 },
+        { id: 'barrier', name: 'Barrier', price: 200, short: 'Every 7 s: magic armor zone on a hurt ally', desc: 'Every 7 s, places a barrier on the ally with the lowest HP % within 6 squares. It stays in place for 5 s, and allies inside it have magic armor (40% less Spell damage)', barrier: true, barrierR: 3.5, barrierReach: 6, barrierCd: 7, barrierDur: 5 },
         { id: 'angel', name: 'Guardian Angel', price: 200, short: 'Heals as an angel for 5 s after death', desc: 'When a Field Priest dies it becomes an angel for 5 s. The angel cannot be harmed and heals twice as fast, 50% more each time', angel: 1.5, angelT: 5 },
         { id: 'greaterheal', name: 'Greater Healing', price: 200, short: '+50% healing', desc: 'Heals 50% more', mul: { heal: 1.5 } },
         { id: 'holywrath', name: 'Holy Wrath', price: 100, desc: '+100% damage', mul: { dmg: 2 } }] },
@@ -102,7 +102,7 @@ var DATA = {
         { id: 'thickhide', name: 'Thick Hide', price: 200, desc: '+30% HP', mul: { hp: 1.3 } },
         { id: 'maul', name: 'Maul', price: 200, desc: '+75% damage', mul: { dmg: 1.75 } }] },
     wolfpack: { name: 'Wolves', role: 'Melee DPS', dmgType: 'Physical', armor: 'Light', cost: 100,
-      hp: 740, dmg: 70, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 6, model: 'wolf', art: 'art/wolfpack-jaws2.jpg',
+      hp: 740, dmg: 77, cd: 0.8, range: 0.9, speed: 3.36, size: 0.75, pack: 6, model: 'wolf', art: 'art/wolfpack-jaws2.jpg',
       techs: [
         { id: 'frenzy', name: 'Frenzy', price: 200, short: 'Per dead wolf: +35% attack speed, +10% damage', desc: 'Each time a wolf dies, the remaining wolves in its squad attack 35% faster and deal 10% more damage. This stacks', packRage: 0.35, packDmg: 0.1 },
         { id: 'pounce', name: 'Pounce', price: 200, short: 'Leaps 6 squares for 2x damage', desc: 'Wolves leap over other units at an enemy up to 6 squares away and bite for 2x damage. 8 s cooldown', pounce: 6, pounceDmg: 2, pounceCd: 8, chargeSpeed: 12 },
@@ -110,7 +110,7 @@ var DATA = {
         { id: 'elusive', name: 'Elusive', price: 100, short: '-30% projectile damage', desc: '-30% damage from projectiles', projectileResist: 0.3 }] },
     // Gargoyle: tre flygende steinfigurer som skyter rød laser fra øynene (Aron 22.12, erstatter Grove)
     gargoyle: { name: 'Gargoyles', role: 'Flying ranged DPS', dmgType: 'Spell', armor: 'Medium', cost: 200, flying: true,
-      hp: 137, dmg: 18, cd: 1.2, range: 5.25, speed: 2.4, size: 0.8, splits: true, model: 'gargoyle', art: 'art/gargoyle-head.jpg',
+      hp: 137, dmg: 19.8, cd: 1.2, range: 5.25, speed: 2.4, size: 0.8, splits: true, model: 'gargoyle', art: 'art/gargoyle-head.jpg',
       techs: [
         { id: 'gaze', name: 'Burning Gaze', price: 300, desc: '+50% attack speed', mul: { rapid: 1.5 } },
         { id: 'stoneskin', name: 'Stoneskin', price: 200, short: 'Blocks a hit, returns after 10 s unharmed', desc: 'Blocks the first hit completely. The stone skin grows back after 10 s without taking damage. Burning, bleeding and poison do not break it', stoneskin: 10 },
